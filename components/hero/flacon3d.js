@@ -3,6 +3,8 @@
    (30 / 50 / 100 ml): thick glass walls and base, a gold sprayer and tall gold
    cap, a layered liquid fill and the Urban Virtue emblem printed on the glass.
    Driven imperatively by blend.js through the handle createFlacon3D returns.
+   It is lit and coloured to stand on the site's gold fields, with no ground under
+   it: the flacon hangs in front of whatever is behind its transparent canvas.
 */
 
 import * as THREE from "three";
@@ -21,7 +23,6 @@ const SWAP_TIME = 1.15; // seconds for one half-turn of the size carousel
 
 const LABEL_W = 800;
 const LABEL_H = 980;
-const LIQUID_TINT = new THREE.Color("#fff6e8");
 
 function easeInOutCubic(x) {
   return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
@@ -33,8 +34,8 @@ function damp(a, b, lambda, dt) {
 
 // Wall, base and shoulder thicknesses of a flacon, plus the inner cavity
 function anatomy(spec) {
-  const t = 0.2 + spec.w * 0.02;
-  const base = spec.h * 0.13;
+  const t = 0.11 + spec.w * 0.012;
+  const base = spec.h * 0.1;
   const shoulder = 0.32;
   const cavBottom = base + 0.04;
   const cavTop = spec.h - shoulder;
@@ -53,9 +54,9 @@ function anatomy(spec) {
   };
 }
 
-// Dark, edge-weighted glass: nearly clear face-on, denser and greener at grazing
-// angles, with specular highlights kept bright regardless of the base opacity.
-function glassMaterial({ side, opacity, edge, tint = 0x2c3833 }) {
+// Edge-weighted glass: nearly clear face-on, denser and paler at grazing angles, with
+// specular highlights kept bright regardless of the base opacity.
+function glassMaterial({ side, opacity, edge, tint = 0xfff4dc }) {
   const m = new THREE.MeshPhysicalMaterial({
     color: tint,
     metalness: 0,
@@ -73,30 +74,13 @@ function glassMaterial({ side, opacity, edge, tint = 0x2c3833 }) {
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <opaque_fragment>",
       `float uvFres = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 3.0);
-      outgoingLight = mix(outgoingLight, outgoingLight * vec3(0.88, 0.95, 0.92), uvFres);
+      outgoingLight = mix(outgoingLight, outgoingLight * vec3(1.0, 0.98, 0.93), uvFres);
       float uvSpec = dot(totalSpecular, vec3(0.2126, 0.7152, 0.0722));
       diffuseColor.a = clamp(max(diffuseColor.a + uvFres * ${edge.toFixed(2)}, uvSpec * 1.3), 0.0, 0.94);
       #include <opaque_fragment>`
     );
   };
   return m;
-}
-
-// stops: [[offset, cssColor], ...] from the centre outwards. The gradient stops short
-// of the canvas edge and mipmaps are off, so the plane's border is always fully clear.
-function radialTexture(stops) {
-  const c = document.createElement("canvas");
-  c.width = c.height = 256;
-  const ctx = c.getContext("2d");
-  const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 108);
-  stops.forEach(([at, color]) => g.addColorStop(at, color));
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 256, 256);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.generateMipmaps = false;
-  tex.minFilter = THREE.LinearFilter;
-  return tex;
 }
 
 function cssFont(varName, fallback) {
@@ -136,49 +120,30 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-// Navy plate in the emblem's colours with large cream & gold lettering, so the
+// A flat navy plate in the emblem's colours with large ivory and gold lettering, so the
 // print reads at a glance over any liquid colour behind the glass
 function drawLabel(ctx, logo, fonts, text, volume) {
   const cx = LABEL_W / 2;
   const navy = "#14213d";
-  const cream = "#fbf3e2";
-  const gold = "#f0cf8a";
-  const foil = "#c9a14a";
+  const ivory = "#fbf7ec";
+  const gold = "#c9aa55";
   const plateTop = 250;
   ctx.clearRect(0, 0, LABEL_W, LABEL_H);
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
 
   // Plate
-  ctx.save();
-  ctx.shadowColor = "rgba(10, 14, 30, 0.35)";
-  ctx.shadowBlur = 14;
-  ctx.shadowOffsetY = 5;
-  roundRect(ctx, 14, plateTop, LABEL_W - 28, LABEL_H - plateTop - 20, 30);
+  roundRect(ctx, 14, plateTop, LABEL_W - 28, LABEL_H - plateTop - 20, 44);
   ctx.fillStyle = navy;
   ctx.fill();
-  ctx.restore();
-  roundRect(ctx, 14, plateTop, LABEL_W - 28, LABEL_H - plateTop - 20, 30);
-  ctx.lineWidth = 7;
-  ctx.strokeStyle = foil;
-  ctx.stroke();
-  roundRect(ctx, 32, plateTop + 18, LABEL_W - 64, LABEL_H - plateTop - 56, 20);
-  ctx.lineWidth = 2.5;
-  ctx.strokeStyle = "rgba(201, 161, 74, 0.6)";
-  ctx.stroke();
 
   // Official emblem medallion, overlapping the top of the plate
   const r = 150;
   const ey = 160;
-  ctx.save();
-  ctx.shadowColor = "rgba(10, 14, 30, 0.4)";
-  ctx.shadowBlur = 16;
-  ctx.shadowOffsetY = 5;
   ctx.beginPath();
   ctx.arc(cx, ey, r, 0, Math.PI * 2);
   ctx.fillStyle = navy;
   ctx.fill();
-  ctx.restore();
   if (logo && logo.complete && logo.naturalWidth) {
     const n = logo.naturalWidth;
     const sr = n * 0.47;
@@ -192,37 +157,30 @@ function drawLabel(ctx, logo, fonts, text, volume) {
   ctx.beginPath();
   ctx.arc(cx, ey, r, 0, Math.PI * 2);
   ctx.lineWidth = 8;
-  ctx.strokeStyle = foil;
+  ctx.strokeStyle = gold;
   ctx.stroke();
 
-  const maxW = LABEL_W - 110;
-  printText(ctx, text.name, cx, 448, 118, maxW, "italic 700 {s}px " + fonts.display, cream, 0);
+  const maxW = LABEL_W - 120;
+  printText(ctx, text.name.toUpperCase(), cx, 462, 124, maxW, "600 {s}px " + fonts.display, ivory, 1);
 
   // Notes: one or two lines, kept large
-  const notesFont = "800 {s}px " + fonts.body;
+  const notesFont = "500 {s}px " + fonts.body;
   ctx.letterSpacing = "2px";
-  ctx.font = notesFont.replace("{s}", 54);
+  ctx.font = notesFont.replace("{s}", 50);
   const lines = splitNotes(ctx, text.notes.toUpperCase(), maxW);
-  let y = lines.length > 1 ? 526 : 542;
+  let y = lines.length > 1 ? 540 : 556;
   lines.forEach((line) => {
-    printText(ctx, line, cx, y, 54, maxW, notesFont, gold, 2);
-    y += 62;
+    printText(ctx, line, cx, y, 50, maxW, notesFont, gold, 2);
+    y += 60;
   });
 
-  // Gold divider
-  const dy = lines.length > 1 ? 648 : 618;
-  ctx.strokeStyle = foil;
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(cx - 230, dy);
-  ctx.lineTo(cx - 36, dy);
-  ctx.moveTo(cx + 36, dy);
-  ctx.lineTo(cx + 230, dy);
-  ctx.stroke();
-  printText(ctx, "✦", cx, dy + 15, 40, 90, "{s}px " + fonts.body, foil, 0);
+  // A short gold rule
+  const dy = lines.length > 1 ? 656 : 628;
+  ctx.fillStyle = gold;
+  ctx.fillRect(cx - 70, dy - 3, 140, 6);
 
-  printText(ctx, "EXTRAIT DE PARFUM", cx, dy + 112, 66, maxW, "700 {s}px " + fonts.display, cream, 4);
-  printText(ctx, volume, cx, dy + 196, 54, maxW, "800 {s}px " + fonts.body, gold, 3);
+  printText(ctx, "EXTRAIT DE PARFUM", cx, dy + 112, 66, maxW, "500 {s}px " + fonts.display, ivory, 5);
+  printText(ctx, volume, cx, dy + 190, 50, maxW, "500 {s}px " + fonts.body, gold, 3);
 }
 
 function buildFlacon(spec, shared) {
@@ -245,7 +203,7 @@ function buildFlacon(spec, shared) {
   const base = new THREE.Mesh(baseGeo, shared.glassBase);
   base.renderOrder = 2;
 
-  // Liquid: three stacked tiers, one per poured note
+  // Liquid: three stacked tiers, one per poured note, each as tall as its share of the blend
   const liqGeo = new THREE.BoxGeometry(w - a.t * 2 - 0.03, 1, d - a.t * 2 - 0.03);
   liqGeo.translate(0, 0.5, 0);
   const tiers = shared.liquid.map((mat) => {
@@ -313,15 +271,7 @@ function buildFlacon(spec, shared) {
   label.position.set(0, a.cavBottom + (a.cavTop - a.cavBottom) * 0.5, d / 2 + 0.006);
   label.renderOrder = 6;
 
-  // Soft contact shadow and the coloured light the liquid throws on the surface
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.8, d * 2.7), shared.shadow);
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.position.y = 0.004;
-  const caustic = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.6, d * 2.6), shared.caustic);
-  caustic.rotation.x = -Math.PI / 2;
-  caustic.position.set(w * 0.12, 0.008, d * 1.05);
-
-  body.add(shadow, caustic, glassBack, base, tube, glassFront, neck, collar, actuator, nozzle, capPivot, label);
+  body.add(glassBack, base, tube, glassFront, neck, collar, actuator, nozzle, capPivot, label);
 
   return {
     spec,
@@ -343,7 +293,9 @@ function buildFlacon(spec, shared) {
 }
 
 // still: no render loop or observers; the caller poses the flacon, then settle() + snapshot()
-export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, still = false }) {
+// liquidOpacity: how solid the perfume is; lower it where something behind the flacon should
+// show through (the home page's headline)
+export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, still = false, liquidOpacity = 0.92 }) {
   const canvas = document.createElement("canvas");
   canvas.className = "flacon-canvas";
   canvas.setAttribute("aria-hidden", "true");
@@ -373,9 +325,9 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
 
   const shared = {
     anisotropy: renderer.capabilities.getMaxAnisotropy(),
-    glassBack: glassMaterial({ side: THREE.BackSide, opacity: 0.04, edge: 0.14 }),
-    glassFront: glassMaterial({ side: THREE.FrontSide, opacity: 0.05, edge: 0.22 }),
-    glassBase: glassMaterial({ side: THREE.FrontSide, opacity: 0.12, edge: 0.16, tint: 0x8fb3a2 }),
+    glassBack: glassMaterial({ side: THREE.BackSide, opacity: 0.07, edge: 0.2 }),
+    glassFront: glassMaterial({ side: THREE.FrontSide, opacity: 0.1, edge: 0.4 }),
+    glassBase: glassMaterial({ side: THREE.FrontSide, opacity: 0.22, edge: 0.24, tint: 0xfff0cc }),
     gold: new THREE.MeshPhysicalMaterial({
       color: 0xd2a347,
       metalness: 1,
@@ -391,34 +343,17 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
         new THREE.MeshPhysicalMaterial({
           color: 0xc88a55,
           emissive: 0xc88a55,
-          emissiveIntensity: 0.16,
-          roughness: 0.08,
-          clearcoat: 1,
-          envMapIntensity: 0.8,
+          emissiveIntensity: 0.6,
+          roughness: 0.14,
+          clearcoat: 0.5,
+          envMapIntensity: 0.22,
           transparent: true,
-          opacity: 0.8,
+          opacity: liquidOpacity,
+          // Outside tone mapping, like the label, so a note keeps the colour it has on the page
+          toneMapped: false,
           depthWrite: false,
         })
     ),
-    shadow: new THREE.MeshBasicMaterial({
-      map: radialTexture([
-        [0, "rgba(40, 22, 10, 0.55)"],
-        [0.38, "rgba(40, 22, 10, 0.26)"],
-        [1, "rgba(40, 22, 10, 0)"],
-      ]),
-      transparent: true,
-      depthWrite: false,
-    }),
-    caustic: new THREE.MeshBasicMaterial({
-      map: radialTexture([
-        [0, "rgba(255, 255, 255, 1)"],
-        [1, "rgba(255, 255, 255, 0)"],
-      ]),
-      color: 0xc88a55,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-    }),
   };
 
   const turn = new THREE.Group(); // pointer / drag / shake rotation, pivoting on the base
@@ -476,10 +411,16 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
   let frameH = anatomy(active.spec).frameH;
   let labelText = { name: "Your Blend", notes: "Pick 2 to 3 notes" };
 
+  // The flacon sways while something is happening and for a while after. Then it comes to rest
+  // facing front and stops drawing, until wake() says something has changed.
+  const REST_AFTER = 12; // seconds of quiet before it is at rest
+  let lastActivity = 0;
+  let woke = true;
+
   // ---------- Label printing
   const fonts = {
-    display: cssFont("--font-playfair", "'Playfair Display', Georgia, serif"),
-    body: cssFont("--font-manrope", "Manrope, 'Segoe UI', sans-serif"),
+    display: cssFont("--font-oswald", "Oswald, 'Arial Narrow', sans-serif"),
+    body: cssFont("--font-jost", "Jost, Futura, 'Segoe UI', sans-serif"),
   };
   const logo = new Image();
   logo.decoding = "async";
@@ -491,6 +432,7 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
       drawLabel(f.ctx, logo, fonts, labelText, f.volume);
       f.texture.needsUpdate = true;
     });
+    wake();
   }
   printLabels();
   const logoReady = new Promise((resolve) => {
@@ -499,9 +441,9 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
   const fontsReady =
     document.fonts && document.fonts.ready
       ? Promise.all([
-          document.fonts.load("italic 700 118px " + fonts.display),
-          document.fonts.load("700 66px " + fonts.display),
-          document.fonts.load("800 54px " + fonts.body),
+          document.fonts.load("600 124px " + fonts.display),
+          document.fonts.load("500 66px " + fonts.display),
+          document.fonts.load("500 50px " + fonts.body),
         ])
           .catch(() => {})
           .then(printLabels)
@@ -516,6 +458,7 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
     renderer.setSize(r.width, r.height, false);
     camera.aspect = r.width / r.height;
     camera.updateProjectionMatrix();
+    wake();
   }
   const ro = new ResizeObserver(resize);
   ro.observe(host);
@@ -524,7 +467,7 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
   let visible = true;
   const io = new IntersectionObserver((entries) => {
     visible = entries[0].isIntersecting;
-    if (visible) kick();
+    if (visible) wake();
   });
   io.observe(host);
 
@@ -535,6 +478,7 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
     dragVel = 0;
     canvas.setPointerCapture(e.pointerId);
     canvas.classList.add("is-dragging");
+    wake();
   });
   canvas.addEventListener("pointermove", (e) => {
     if (!dragging) return;
@@ -543,11 +487,13 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
     dragYaw += dx * 0.012;
     dragVel = dx * 0.012 * 60;
     lastDragAt = time;
+    wake();
   });
   const endDrag = () => {
     dragging = false;
     lastDragAt = time;
     canvas.classList.remove("is-dragging");
+    wake();
   };
   canvas.addEventListener("pointerup", endDrag);
   canvas.addEventListener("pointercancel", endDrag);
@@ -557,12 +503,22 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
     if (!still && !raf) raf = requestAnimationFrame(tick);
   }
 
+  // Something changed: draw again, and count the quiet from now
+  function wake() {
+    woke = true;
+    kick();
+  }
+
   function tick() {
     raf = 0;
     if (!visible) return;
     timer.update();
     const dt = Math.min(timer.getDelta(), 1 / 30);
     time = timer.getElapsed();
+    if (woke) {
+      lastActivity = time;
+      woke = false;
+    }
     step(dt);
     renderer.render(scene, camera);
     if (!drawn) {
@@ -570,12 +526,15 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
       drawn = true;
       canvas.classList.add("is-drawn");
     }
-    raf = requestAnimationFrame(tick);
+    // At rest nothing is moving, so there is nothing to draw until wake()
+    if (dragging || time - lastActivity < REST_AFTER + 1.5) raf = requestAnimationFrame(tick);
   }
 
   // Advance every animation by dt seconds and pose the scene
   function step(dt) {
     const motion = reduceMotion ? 0 : 1;
+    // The sway dies away over the last four seconds before rest
+    const sway = 1 - THREE.MathUtils.smoothstep(time - lastActivity, REST_AFTER - 4, REST_AFTER);
 
     // Camera framing eases between sizes so larger flacons genuinely read larger
     const own = anatomy(active.spec).frameH;
@@ -608,7 +567,8 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
     tiers.forEach((tier, k) => {
       tier.h = damp(tier.h, tier.target, reduceMotion ? 60 : 2.6, dt);
       tier.color.lerp(tier.goal, 1 - Math.exp(-(blended ? 2.2 : 6) * dt));
-      shared.liquid[k].color.copy(tier.color).lerp(LIQUID_TINT, 0.16);
+      // Mostly self-lit, so each layer keeps the colour of its note instead of bleaching under the lamps
+      shared.liquid[k].color.copy(tier.color).multiplyScalar(0.28);
       shared.liquid[k].emissive.copy(tier.color);
       Object.keys(flacons).forEach((id) => {
         const f = flacons[id];
@@ -620,14 +580,12 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
       });
       stack += tier.h;
     });
-    shared.caustic.color.copy(mixedColor);
-    shared.caustic.opacity = damp(shared.caustic.opacity, liquidColors.length ? 0.22 + stack * 0.2 : 0, 3, dt);
 
     // Cap floats aside while pouring
     capLift = damp(capLift, capOpen ? 1 : 0, reduceMotion ? 60 : 4.5, dt);
     Object.keys(flacons).forEach((id) => {
       const f = flacons[id];
-      const bob = capOpen ? Math.sin(time * 2.1) * 0.06 * motion : 0;
+      const bob = capOpen ? Math.sin(time * 2.1) * 0.06 * motion * sway : 0;
       f.capPivot.position.set(capLift * (f.spec.capR * 2.4 + 0.3), f.a.capSeat + capLift * f.a.lift + bob, 0);
       f.capPivot.rotation.z = -capLift * 0.32;
     });
@@ -662,7 +620,7 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
         dragYaw = damp(dragYaw, home, 2.2, dt);
       }
     }
-    const idle = pointerOn ? 0 : Math.sin(time * 0.45) * 0.38 * motion;
+    const idle = pointerOn ? 0 : Math.sin(time * 0.45) * 0.38 * motion * sway;
     yaw = damp(yaw, (pointerOn ? pointerYaw : idle) + dragYaw, 5, dt);
     pitch = damp(pitch, pointerOn ? pointerPitch : 0, 5, dt);
 
@@ -718,25 +676,30 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
       next.to = 0;
       next.t0 = time;
       active = next;
-      kick();
+      wake();
     },
-    setLiquid(colors, max, mixed) {
+    // fills[k]: the fraction of the flacon layer k takes up (see tierFills in lib/catalog)
+    setLiquid(colors, fills, mixed) {
       liquidColors = colors;
       mixedColor = new THREE.Color(mixed);
       tiers.forEach((tier, k) => {
-        tier.target = k < colors.length ? 1 / max : 0;
+        tier.target = k < colors.length ? fills[k] : 0;
         if (k < colors.length) tier.goal.set(blended ? mixed : colors[k]);
         if (tier.h < 0.002 && k < colors.length) tier.color.set(colors[k]);
       });
+      wake();
     },
     setBlended(on) {
       blended = on;
       tiers.forEach((tier, k) => {
         if (k < liquidColors.length) tier.goal.set(on ? mixedColor : liquidColors[k]);
       });
+      wake();
     },
     setCapOpen(open) {
+      if (capOpen === open) return;
       capOpen = open;
+      wake();
     },
     reset() {
       capOpen = false;
@@ -752,7 +715,7 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
         f.capPivot.position.set(0, f.a.capSeat, 0);
         f.capPivot.rotation.z = 0;
       });
-      kick();
+      wake();
     },
     setLabel(text) {
       if (text.name === labelText.name && text.notes === labelText.notes) return;
@@ -762,23 +725,29 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
     pour(color) {
       pourColor = new THREE.Color(color);
       pourAt = time;
+      wake();
     },
     shake() {
       shakeAt = time;
+      wake();
     },
     ping() {
       pingAt = time;
+      wake();
     },
     shine() {
       shineAt = time;
+      wake();
     },
     pointer(px, py) {
       pointerOn = true;
       pointerYaw = px * 0.9;
       pointerPitch = py * 0.16;
+      wake();
     },
     pointerLeave() {
       pointerOn = false;
+      wake();
     },
     // Jump every animation to its resting state: no carousel swing, pour or fill
     settle() {
@@ -791,8 +760,6 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
         tier.h = tier.target;
         tier.color.copy(tier.goal);
       });
-      const fill = tiers.reduce((sum, tier) => sum + tier.target, 0);
-      shared.caustic.opacity = liquidColors.length ? 0.22 + fill * 0.2 : 0;
       capLift = capOpen ? 1 : 0;
       frameH = anatomy(LARGEST).frameH * 0.25 + anatomy(active.spec).frameH * 0.75;
       pourAt = shakeAt = pingAt = shineAt = -1;

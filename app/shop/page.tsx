@@ -1,42 +1,35 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import CustomBlend from "@/components/hero/CustomBlend";
 import ShopBrowser, { ShopBrowserFromUrl } from "@/components/shop/ShopBrowser";
+import PageHead from "@/components/site/PageHead";
 import { getCategories, getProducts, toCard } from "@/lib/products";
 
 export const metadata: Metadata = {
-  title: "Shop | Urban Virtue",
+  title: "Shop",
   description:
-    "Compose a custom Urban Virtue parfum in the 3D studio, or browse our parfums, body musks and imported single-note oils.",
+    "Every Urban Virtue fragrance: house signatures, body musks and imported single-note oils, as perfume oil roll-ons and extrait de parfum sprays.",
 };
 
-// Static: the studio boots on the client behind its skeletons, and the collection's URL filters
-// (?category=…&q=…&sort=…) are applied on the client
+// Static: the family, search and sort in the address (?category=…&q=…&sort=…) are applied in the
+// browser, and the unfiltered collection is what gets prerendered.
 export default function ShopPage() {
   const products = getProducts().map(toCard);
   const categories = getCategories();
 
   return (
-    <main>
-      {/* The 3D blend studio opens the shop, so patrons can start composing straight away */}
-      <CustomBlend variant="shop" />
+    <main id="main">
+      <PageHead title="The collection">
+        <p className="lede">
+          {products.length} fragrances in {categories.length} families. Most come as a perfume oil roll-on or an
+          extrait de parfum spray.
+        </p>
+      </PageHead>
 
-      <section id="collection" className="wrap shop-page shop-collection" aria-labelledby="collection-title">
-        <header className="shop-head">
-          <p className="shop-eyebrow">✦ The Collection</p>
-          <h2 id="collection-title" className="shop-title">
-            Shop the Parfumerie
-          </h2>
-          <p className="shop-sub">
-            Signature parfums, body musks and imported single-note oils from the Urban Virtue atelier.
-          </p>
-        </header>
-
-        {/* Prerendered unfiltered; the URL-aware browser takes over on the client */}
+      <div className="wrap">
         <Suspense fallback={<ShopBrowser products={products} categories={categories} />}>
           <ShopBrowserFromUrl products={products} categories={categories} />
         </Suspense>
-      </section>
+      </div>
     </main>
   );
 }

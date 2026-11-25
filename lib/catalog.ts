@@ -1,5 +1,9 @@
-/* Urban Virtue: fragrance catalog shared by the blend studio (client) and the bag API (server).
-   The server prices bag items from this file, never from what the browser sends. */
+/* Urban Virtue: the custom blend studio's notes, flacon sizes and blend arithmetic, shared by
+   the studio (browser) and the bag API (server). The server prices blends from this file, never
+   from what the browser sends.
+
+   TO CONFIRM with the client: the nine notes, their origins and the three flacon prices below
+   are the ones from the demo they approved. They are not taken from the house's price list. */
 
 export const NOTES = [
   {
@@ -14,8 +18,6 @@ export const NOTES = [
     adj: "Velvet",
     noun: "Rose",
     accords: { floral: 85, fresh: 15, woody: 0, oriental: 0, gourmand: 0 },
-    image: "/images/30_taifi-rose-imported.png",
-    thumb: "/hero/note-rose.webp",
   },
   {
     id: "bergamot",
@@ -29,8 +31,6 @@ export const NOTES = [
     adj: "Golden",
     noun: "Citron",
     accords: { floral: 0, fresh: 80, woody: 0, oriental: 0, gourmand: 20 },
-    image: "/images/39_lemon-imported.jpeg",
-    thumb: "/hero/note-bergamot.webp",
   },
   {
     id: "oud",
@@ -44,8 +44,6 @@ export const NOTES = [
     adj: "Royal",
     noun: "Oud",
     accords: { floral: 0, fresh: 0, woody: 75, oriental: 25, gourmand: 0 },
-    image: "/images/10_black-oud-by-urban-virtue.jpeg",
-    thumb: "/hero/note-oud.webp",
   },
   {
     id: "vanilla",
@@ -59,8 +57,6 @@ export const NOTES = [
     adj: "Silken",
     noun: "Vanilla",
     accords: { floral: 10, fresh: 0, woody: 0, oriental: 30, gourmand: 60 },
-    image: "/images/02_egyptian-vanilla-imported.jpeg",
-    thumb: "/hero/note-vanilla.webp",
   },
   {
     id: "lavender",
@@ -74,8 +70,6 @@ export const NOTES = [
     adj: "Twilight",
     noun: "Lavender",
     accords: { floral: 40, fresh: 50, woody: 10, oriental: 0, gourmand: 0 },
-    image: "/images/33_lavender-imported.png",
-    thumb: "/hero/note-lavender.webp",
   },
   {
     id: "seasalt",
@@ -89,8 +83,6 @@ export const NOTES = [
     adj: "Azure",
     noun: "Tide",
     accords: { floral: 0, fresh: 90, woody: 10, oriental: 0, gourmand: 0 },
-    image: "/images/27_vetiver-tonic-by-urban-virtue.jpeg",
-    thumb: "/hero/note-seasalt.webp",
   },
   {
     id: "sandalwood",
@@ -104,8 +96,6 @@ export const NOTES = [
     adj: "Imperial",
     noun: "Sandal",
     accords: { floral: 0, fresh: 0, woody: 70, oriental: 20, gourmand: 10 },
-    image: "/images/36_sandalwood-imported.png",
-    thumb: "/hero/note-sandalwood.webp",
   },
   {
     id: "amber",
@@ -119,8 +109,6 @@ export const NOTES = [
     adj: "Gilded",
     noun: "Amber",
     accords: { floral: 10, fresh: 0, woody: 20, oriental: 70, gourmand: 0 },
-    image: "/images/08_amberwood-musk-by-urban-virtue.jpeg",
-    thumb: "/hero/note-amber.webp",
   },
   {
     id: "vetiver",
@@ -134,15 +122,13 @@ export const NOTES = [
     adj: "Verdant",
     noun: "Vetiver",
     accords: { floral: 0, fresh: 30, woody: 60, oriental: 10, gourmand: 0 },
-    image: "/images/34_patchouli-imported.png",
-    thumb: "/hero/note-vetiver.webp",
   },
 ];
 
 export const SIZES = [
   { id: "30", label: "30 ml", volume: "1.0 FL. OZ.", name: "Travel Flacon", price: "$48.00", rawPrice: 48 },
   { id: "50", label: "50 ml", volume: "1.7 FL. OZ.", name: "Signature Flacon", price: "$85.00", rawPrice: 85 },
-  { id: "100", label: "100 ml", volume: "3.4 FL. OZ.", name: "Millésime Grand", price: "$145.00", rawPrice: 145 },
+  { id: "100", label: "100 ml", volume: "3.4 FL. OZ.", name: "Grand Flacon", price: "$145.00", rawPrice: 145 },
 ];
 
 export const MIN = 2;
@@ -180,24 +166,83 @@ export function formulaNumber(notes: Note[]): string {
   return (n < 10 ? "0" : "") + n;
 }
 
-// The blended liquid colour: an even average of each note's colour
-export function mixColor(notes: { color: string }[]): string {
+// ---------- Parts
+// A blend is measured the way perfumers measure it: each note goes in as 1 to MAX_PARTS parts.
+
+export const MAX_PARTS = 4;
+
+// The parts for `count` notes, or equal parts if what was sent doesn't fit them
+export function cleanParts(raw: unknown, count: number): number[] {
+  const ok =
+    Array.isArray(raw) &&
+    raw.length === count &&
+    raw.every((p) => Number.isInteger(p) && p >= 1 && p <= MAX_PARTS);
+  return ok ? (raw as number[]) : Array.from({ length: count }, () => 1);
+}
+
+// Each note's fraction of the whole blend
+export function shares(parts: number[]): number[] {
+  const total = parts.reduce((a, b) => a + b, 0) || 1;
+  return parts.map((p) => p / total);
+}
+
+// How much of the flacon each note's layer takes up. Every note poured adds a third of the
+// flacon (two notes fill two thirds, three fill it); the parts decide how that volume is shared.
+export function tierFills(parts: number[]): number[] {
+  return shares(parts).map((share) => (share * parts.length) / MAX);
+}
+
+// "2 parts Taifi Rose, 1 part Cambodian Oud"
+export function partsLabel(notes: { name: string }[], parts: number[]): string {
+  return notes.map((n, i) => `${parts[i]} part${parts[i] === 1 ? "" : "s"} ${n.name}`).join(", ");
+}
+
+// The blended liquid colour: each note's colour weighted by its parts (equal parts by default)
+export function mixColor(notes: { color: string }[], parts?: number[]): string {
   if (!notes.length) return "#c88a55";
+  const weights = shares(cleanParts(parts, notes.length));
   const sum = [0, 0, 0];
-  notes.forEach((n) => {
+  notes.forEach((n, k) => {
     [1, 3, 5].forEach((at, i) => {
-      sum[i] += parseInt(n.color.slice(at, at + 2), 16);
+      sum[i] += parseInt(n.color.slice(at, at + 2), 16) * weights[k];
     });
   });
-  return (
-    "#" +
-    sum
-      .map((v) => {
-        const s = Math.round(v / notes.length).toString(16);
-        return s.length < 2 ? "0" + s : s;
-      })
-      .join("")
-  );
+  return "#" + sum.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
+}
+
+// ---------- Accords
+
+export const ACCORDS = [
+  { key: "floral", label: "Floral", color: "#e25c80" },
+  { key: "woody", label: "Woody", color: "#ba7b43" },
+  { key: "fresh", label: "Fresh", color: "#3fa7ba" },
+  { key: "gourmand", label: "Gourmand", color: "#dca74e" },
+  { key: "oriental", label: "Oriental", color: "#c96218" },
+] as const;
+
+export type AccordKey = (typeof ACCORDS)[number]["key"];
+export type Accords = Record<AccordKey, number>;
+
+// The blend's balance as whole percentages that always add up to 100 (all zero with no notes)
+export function accordsOf(notes: { accords: Accords }[], parts?: number[]): Accords {
+  const keys = ACCORDS.map((a) => a.key);
+  const raw = Object.fromEntries(keys.map((k) => [k, 0])) as Accords;
+  if (!notes.length) return raw;
+
+  const weights = shares(cleanParts(parts, notes.length));
+  notes.forEach((n, i) => keys.forEach((k) => (raw[k] += n.accords[k] * weights[i])));
+  const total = keys.reduce((sum, k) => sum + raw[k], 0) || 1;
+
+  // Largest-remainder rounding: round down, then hand the leftover points to the biggest fractions
+  const exact = keys.map((k) => (raw[k] / total) * 100);
+  const out = exact.map(Math.floor);
+  let left = 100 - out.reduce((a, b) => a + b, 0);
+  const order = keys.map((_, i) => i).sort((a, b) => exact[b] - out[b] - (exact[a] - out[a]) || a - b);
+  for (const i of order) {
+    if (left-- <= 0) break;
+    out[i]++;
+  }
+  return Object.fromEntries(keys.map((k, i) => [k, out[i]])) as Accords;
 }
 
 // Note line printed on the flacon label, e.g. "Bergamot · Rose · Cambodian Oud"

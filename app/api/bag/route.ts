@@ -1,11 +1,12 @@
-import { BagFullError, addToBag, clearBag, getBagAndSyncCount, parseBlend } from "@/lib/bag";
+import { BagFullError, addToBag, clearBag, getBagAndSyncCount, parseAddRequest } from "@/lib/bag";
 
-// GET /api/bag: the patron's bag, priced from the catalog
+// GET /api/bag: the shopper's bag, priced from the catalogue
 export async function GET() {
   return Response.json(await getBagAndSyncCount());
 }
 
-// POST /api/bag { notes: string[], size: string, inscription?: string }: add a custom blend
+// POST /api/bag: add a ready-made fragrance  { kind: "product", slug, variant, qty? }
+//                or a custom blend           { notes, size, parts?, inscription?, qty? }
 export async function POST(request: Request) {
   let body: unknown;
   try {
@@ -14,11 +15,11 @@ export async function POST(request: Request) {
     return Response.json({ error: "Expected a JSON body." }, { status: 400 });
   }
 
-  const parsed = parseBlend(body);
+  const parsed = parseAddRequest(body);
   if ("error" in parsed) return Response.json({ error: parsed.error }, { status: 400 });
 
   try {
-    const { bag, itemId } = await addToBag(parsed.blend);
+    const { bag, itemId } = await addToBag(parsed.item);
     return Response.json({ ...bag, itemId }, { status: 201 });
   } catch (err) {
     if (err instanceof BagFullError) {

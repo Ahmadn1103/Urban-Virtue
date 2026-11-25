@@ -1,10 +1,17 @@
 /* Urban Virtue: the ready-made collection, read from assests/products.csv.
    Each row's "Local image file" (images/NN_slug.ext) is served from public/images, and its
-   filename (minus the NN_ order prefix) becomes the product's URL slug. Server-only: uses fs.
-   Client components may `import type` from here. */
+   filename (minus the NN_ order prefix) becomes the product's URL slug. The "Sizes" column lists
+   what each fragrance is sold in and at what price (see lib/variants.ts); "Availability" is
+   "In stock" or "Sold out". Server-only: uses fs. Client components may `import type` from here.
+
+   The sizes and prices were read from the house's own store on 24 Nov 2026. Three things there
+   are worth confirming with the client: Ahoud, Rose Musk and Istanbul Rose list a 6 mL (not 5 mL)
+   smallest size; four fragrances were in a 25% seasonal sale, which is not carried over; and
+   Sahara Blanc appears in the store as White Oud. */
 
 import fs from "node:fs";
 import path from "node:path";
+import { fromPrice, money, parseSizes, type Variant } from "./variants";
 
 const CSV_PATH = path.join(process.cwd(), "assests", "products.csv");
 
@@ -18,9 +25,11 @@ export type Product = {
   imported: boolean;
   byline: string; // line above the name: the house, else "Single Note Oil" / "Imported" / collection
   categories: { id: string; label: string }[];
+  variants: Variant[]; // the sizes it is sold in, smallest first as listed
+  soldOut: boolean;
   priceMin: number;
   priceMax: number;
-  priceLabel: string; // "$19.99 – $79.99"
+  priceLabel: string; // "From $19.99", or the price alone when there is one size
   image: string; // "/images/01_ahoud-bedazzled-by-urban-virtue.jpeg"
   tagline: string | null; // all-caps lines such as `AKA "555"`
   intro: string | null; // prose before the notes
@@ -67,7 +76,7 @@ function parseCsv(text: string): string[][] {
 // ---------- Text helpers
 
 const SMALL_WORDS = new Set(["and", "of", "the", "by", "for", "de", "du"]);
-const KEEP_UPPER = new Set(["VA", "UV"]);
+const KEEP_UPPER = new Set(["VA", "UV", "AKA"]);
 
 function titleCase(raw: string): string {
   return raw
@@ -102,10 +111,6 @@ function splitList(s: string): string[] {
     .split(",")
     .map((x) => x.trim().replace(/^and\s+/i, ""))
     .filter(Boolean);
-}
-
-function money(n: number): string {
-  return "$" + n.toFixed(2);
 }
 
 // ---------- Description → intro, notes pyramid or single-note profile
@@ -152,7 +157,8 @@ function parseDescription(text: string) {
   let tagline: string | null = null;
   let intro: string | null = rest || null;
   if (intro && isShouting(intro)) {
-    tagline = intro;
+    // The source shouts these lines: `AKA "THE SWEAT OF THE PROPHET" UV PARFUMS SIGNATURE FRAGRANCE`
+    tagline = titleCase(intro);
     intro = null;
   }
   return { tagline, intro, notes, profile, mood, credit };
@@ -170,7 +176,8 @@ function load(): Product[] {
   const C = {
     name: col("Name"),
     categories: col("Categories"),
-    price: col("Price range"),
+    sizes: col("Sizes"),
+    availability: col("Availability"),
     description: col("Description / notes"),
     file: col("Local image file"),
   };
@@ -190,9 +197,10 @@ function load(): Product[] {
       .filter(Boolean)
       .map((label) => ({ id: slugify(label), label: label.replace(/\s+Parfum$/i, "") }));
 
-    const prices = (r[C.price].match(/\d+(?:\.\d+)?/g) || ["0"]).map(Number);
-    const priceMin = Math.min(...prices);
-    const priceMax = Math.max(...prices);
+    const variants = parseSizes(r[C.sizes] ?? "");
+    const priceMin = fromPrice(variants) ?? 0;
+    const priceMax = variants.length ? Math.max(...variants.map((v) => v.price)) : 0;
+    const soldOut = /sold\s*out/i.test(r[C.availability] ?? "");
 
     const name = titleCase(namePart);
     const house = housePart ? housePart.trim() : null;
@@ -214,9 +222,11 @@ function load(): Product[] {
       imported,
       byline,
       categories,
+      variants,
+      soldOut,
       priceMin,
       priceMax,
-      priceLabel: priceMin === priceMax ? money(priceMin) : `${money(priceMin)} – ${money(priceMax)}`,
+      priceLabel: !variants.length ? "" : priceMin === priceMax ? money(priceMin) : `From ${money(priceMin)}`,
       image: "/images/" + file,
       ...d,
       searchText: [name, house, ...categories.map((c) => c.label), ...noteWords, d.mood]
@@ -267,11 +277,22 @@ export function getRelated(product: Product, limit = 4): Product[] {
 // What a product card needs: keeps long descriptions out of the browse page's client payload
 export type CardProduct = Pick<
   Product,
-  "slug" | "order" | "name" | "byline" | "imported" | "categories" | "priceMin" | "priceMax" | "priceLabel" | "image" | "searchText"
+  | "slug"
+  | "order"
+  | "name"
+  | "byline"
+  | "imported"
+  | "categories"
+  | "priceMin"
+  | "priceMax"
+  | "priceLabel"
+  | "soldOut"
+  | "image"
+  | "searchText"
 > & { preview: string[] };
 
 export function toCard(p: Product): CardProduct {
-  const { slug, order, name, byline, imported, categories, priceMin, priceMax, priceLabel, image, searchText } = p;
+  const { slug, order, name, byline, imported, categories, priceMin, priceMax, priceLabel, soldOut, image, searchText } = p;
   const preview = (p.notes ? [...p.notes.top, ...p.notes.heart] : p.profile || []).slice(0, 3);
-  return { slug, order, name, byline, imported, categories, priceMin, priceMax, priceLabel, image, searchText, preview };
+  return { slug, order, name, byline, imported, categories, priceMin, priceMax, priceLabel, soldOut, image, searchText, preview };
 }

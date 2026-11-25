@@ -24,6 +24,7 @@ export function ShopBrowserFromUrl(props: Omit<Props, "initial">) {
   return <ShopBrowser {...props} initial={initial} syncUrl />;
 }
 
+// The collection: families down the side, search and sort above the grid
 export default function ShopBrowser({ products, categories, initial = DEFAULT_QUERY, syncUrl = false }: Props) {
   const [category, setCategory] = useState(initial.category);
   const [q, setQ] = useState(initial.q);
@@ -60,8 +61,8 @@ export default function ShopBrowser({ products, categories, initial = DEFAULT_QU
     }
   }, [category, q, sort, syncUrl]);
 
-  // The custom studio leads the unfiltered collection, and answers searches for it
-  const showCustom = !category && (!q.trim() || /\b(custom|bespoke|blend|studio)/i.test(q));
+  // The custom blend leads the unfiltered collection, and answers searches for it
+  const showCustom = !category && (!q.trim() || /\b(custom|bespoke|blend|studio|own)/i.test(q));
 
   const active = categories.find((c) => c.id === category);
   const clear = () => {
@@ -70,25 +71,31 @@ export default function ShopBrowser({ products, categories, initial = DEFAULT_QU
   };
 
   return (
-    <>
-      <div className="shop-controls">
-        <div className="shop-chips" role="group" aria-label="Filter by collection">
-          <button type="button" className="shop-chip" aria-pressed={!category} onClick={() => setCategory("")}>
-            All <small>{products.length}</small>
-          </button>
-          {categories.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              className="shop-chip"
-              aria-pressed={category === c.id}
-              onClick={() => setCategory(category === c.id ? "" : c.id)}
-            >
-              {c.label} <small>{c.count}</small>
+    <div className="shop-layout">
+      <nav className="shop-rail" aria-label="Families">
+        <ul>
+          <li>
+            <button type="button" aria-pressed={!category} onClick={() => setCategory("")}>
+              <span>All fragrances</span>
+              <small className="num">{products.length}</small>
             </button>
+          </li>
+          {categories.map((c) => (
+            <li key={c.id}>
+              <button
+                type="button"
+                aria-pressed={category === c.id}
+                onClick={() => setCategory(category === c.id ? "" : c.id)}
+              >
+                <span>{c.label}</span>
+                <small className="num">{c.count}</small>
+              </button>
+            </li>
           ))}
-        </div>
+        </ul>
+      </nav>
 
+      <div className="shop-main">
         <div className="shop-tools">
           <label className="shop-search">
             <span className="sr-only">Search the collection</span>
@@ -97,6 +104,7 @@ export default function ShopBrowser({ products, categories, initial = DEFAULT_QU
               <path d="m16 16 4.5 4.5" />
             </svg>
             <input
+              className="field"
               type="search"
               placeholder="Search by name or note: oud, rose, vanilla…"
               value={q}
@@ -104,8 +112,8 @@ export default function ShopBrowser({ products, categories, initial = DEFAULT_QU
             />
           </label>
           <label className="shop-sort">
-            <span>Sort</span>
-            <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+            <span className="sr-only">Sort by</span>
+            <select className="field" value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
               {SORTS.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.label}
@@ -114,38 +122,40 @@ export default function ShopBrowser({ products, categories, initial = DEFAULT_QU
             </select>
           </label>
         </div>
+
+        <p className="shop-count meta" aria-live="polite">
+          {shown.length === products.length
+            ? `${products.length} fragrances`
+            : `${shown.length} of ${products.length} fragrances`}
+          {active && <> in {active.label}</>}
+          {q.trim() && <> matching &ldquo;{q.trim()}&rdquo;</>}
+        </p>
+
+        {shown.length || showCustom ? (
+          <ul className="product-grid">
+            {showCustom && (
+              <li>
+                <CustomBlendCard />
+              </li>
+            )}
+            {shown.map((p, i) => (
+              <li key={p.slug}>
+                <ProductCard product={p} eager={i < 6} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="empty-note">
+            <p>
+              Nothing matches that yet. Try another note or family, or{" "}
+              <button type="button" className="text-link" onClick={clear}>
+                clear the filters
+              </button>
+              .
+            </p>
+          </div>
+        )}
       </div>
-
-      <p className="shop-count" aria-live="polite">
-        {shown.length === products.length
-          ? `${products.length} fragrances`
-          : `${shown.length} of ${products.length} fragrances`}
-        {active && <> in {active.label}</>}
-        {q.trim() && <> matching “{q.trim()}”</>}
-      </p>
-
-      {shown.length || showCustom ? (
-        <ul className="shop-grid">
-          {showCustom && (
-            <li>
-              <CustomBlendCard />
-            </li>
-          )}
-          {shown.map((p, i) => (
-            <li key={p.slug}>
-              <ProductCard product={p} eager={i < 8} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div className="shop-empty">
-          <h2>Nothing matches yet</h2>
-          <p>Try another note or collection, or compose a blend of your own in the studio.</p>
-          <button type="button" className="btn btn-ghost" onClick={clear}>
-            Clear Filters
-          </button>
-        </div>
-      )}
-    </>
+    </div>
   );
 }

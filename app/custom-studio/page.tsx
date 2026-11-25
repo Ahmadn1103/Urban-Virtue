@@ -1,14 +1,34 @@
 import type { Metadata } from "next";
 import CustomBlend from "@/components/hero/CustomBlend";
-import "../hero.css";
+import { site } from "@/content/site";
+import "./studio.css";
 
 export const metadata: Metadata = {
-  title: "Custom Studio | Urban Virtue",
+  title: "Custom blend",
   description:
-    "Compose your own Urban Virtue parfum: pick two or three notes, watch each pour a third of the flacon, then seal and name it.",
+    "Compose your own Urban Virtue perfume: choose two or three notes, set how much of each goes in, watch the flacon fill, then seal and name it.",
 };
 
-// The 3D blend studio at its own address (the home page shows the same studio)
+// Static: the studio boots in the browser behind its skeletons
 export default function CustomStudioPage() {
-  return <CustomBlend />;
+  return (
+    <main id="main">
+      <CustomBlend />
+
+      <section className="wrap section studio-more" aria-labelledby="inperson-title">
+        <div data-reveal>
+          <h2 id="inperson-title" className="display-l">
+            Prefer to blend in person?
+          </h2>
+          <p className="lede">
+            The house runs custom perfume oil making sessions in {site.city}: about thirty minutes with the
+            perfumer, by appointment.
+          </p>
+        </div>
+        <a className="btn btn-primary" href={site.booking} target="_blank" rel="noreferrer">
+          Book a session
+        </a>
+      </section>
+    </main>
+  );
 }

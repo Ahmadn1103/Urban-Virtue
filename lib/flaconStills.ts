@@ -4,16 +4,17 @@
    sessionStorage, and the studio primes the cache on "Add to Bag" so the bag page opens with its
    bottles already drawn. Client-only. */
 
-import { MAX, SIZES, labelNotes, mixColor } from "./catalog";
+import { SIZES, cleanParts, labelNotes, mixColor, tierFills } from "./catalog";
 
 export type FlaconLook = {
   size: string;
   name: string;
   notes: { name: string; color: string }[];
+  parts?: number[]; // how much of each note (equal parts when left out)
   width?: number; // CSS px of the 3:4 frame (default 180, the bag card); rendered at 2x
 };
 
-const VERSION = "2"; // bump when the flacon's look changes, to drop stale stills
+const VERSION = "6"; // bump when the flacon's look changes, to drop stale stills
 const STORE_PREFIX = "uv_still:";
 const memory = new Map<string, string>();
 
@@ -22,12 +23,20 @@ export function lookOfLine(line: {
   size: { id: string };
   name: string;
   notes: { name: string; color: string }[];
+  parts?: number[];
 }): FlaconLook {
-  return { size: line.size.id, name: line.name, notes: line.notes };
+  return { size: line.size.id, name: line.name, notes: line.notes, parts: line.parts };
 }
 
 export function lookKey(look: FlaconLook): string {
-  return [VERSION, look.width ?? 180, look.size, look.name, ...look.notes.map((n) => n.name + n.color)].join("|");
+  return [
+    VERSION,
+    look.width ?? 180,
+    look.size,
+    look.name,
+    ...look.notes.map((n) => n.name + n.color),
+    (look.parts ?? []).join("-"),
+  ].join("|");
 }
 
 export function cachedStill(look: FlaconLook): string | undefined {
@@ -97,7 +106,8 @@ async function renderBatch(looks: FlaconLook[], onStill?: (key: string, url: str
       const colors = look.notes.map((n) => n.color);
       flacon.setSize(look.size);
       flacon.setLabel({ name: look.name, notes: labelNotes(look.notes) });
-      flacon.setLiquid(colors, MAX, mixColor(look.notes));
+      const parts = cleanParts(look.parts, look.notes.length);
+      flacon.setLiquid(colors, tierFills(parts), mixColor(look.notes, parts));
       flacon.setBlended(true);
       const w = look.width ?? 180;
       host.style.width = w + "px";

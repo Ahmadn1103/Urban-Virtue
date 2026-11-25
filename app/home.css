@@ -1,0 +1,714 @@
+/* ==========================================================================
+   HOME
+   Laid out after the reference the client chose: a flat field of colour with the headline set
+   as large as the screen allows and the flacon standing in the middle of the words; then
+   photographs and words in a chequerboard on ivory; round pictures; overlapping pictures; and
+   the same gold to close.
+   ========================================================================== */
+
+/* ---------- The opening: "Create your perfect perfume", with the flacon among the words */
+
+.hm-hero {
+  position: relative;
+  overflow: clip;
+}
+
+.hm-hero-in {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: calc(100svh - var(--header-h) - 44px);
+  padding-block: clamp(4px, 1.4vw, 20px) clamp(36px, 4.4vw, 64px);
+}
+
+.hm-title {
+  align-self: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--ivory-50);
+  /* Which way the letters' depth runs. components/home/HeroStage turns these toward the pointer. */
+  --ex: 0.55;
+  --ey: 0.85;
+}
+
+/* The letters are cut as blocks: two dozen copies in a darker gold, each a step further along the
+   depth, stand behind every one. No blur, so the sides are as flat as the faces. */
+.hm-line-1,
+.hm-line-2 {
+  --step: 0.0036em;
+  /* The client asked for the headline to look 3D. These are hard-edged copies, not a soft shadow. */
+  text-shadow: /* taste-skill-ignore */
+    calc(var(--ex) * var(--step) * 1) calc(var(--ey) * var(--step) * 1) 0 var(--gold-700),
+    calc(var(--ex) * var(--step) * 2) calc(var(--ey) * var(--step) * 2) 0 var(--gold-700),
+    calc(var(--ex) * var(--step) * 3) calc(var(--ey) * var(--step) * 3) 0 var(--gold-700),
+    calc(var(--ex) * var(--step) * 4) calc(var(--ey) * var(--step) * 4) 0 var(--gold-700),
+    calc(var(--ex) * var(--step) * 5) calc(var(--ey) * var(--step) * 5) 0 var(--gold-700),
+    calc(var(--ex) * var(--step) * 6) calc(var(--ey) * var(--step) * 6) 0 var(--gold-700),
+    calc(var(--ex) * var(--step) * 7) calc(var(--ey) * var(--step) * 7) 0 var(--gold-700),
+    calc(var(--ex) * var(--step) * 8) calc(var(--ey) * var(--step) * 8) 0 var(--gold-700),
+    calc(var(--ex) * var(--step) * 9) calc(var(--ey) * var(--step) * 9) 0 var(--gold-700),
+    calc(var(--ex) * var(--step) * 10) calc(var(--ey) * var(--step) * 10) 0 var(--gold-700),
+    calc(var(--ex) * var(--step) * 11) calc(var(--ey) * var(--step) * 11) 0 var(--gold-700),
+    calc(var(--ex) * var(--step) * 12) calc(var(--ey) * var(--step) * 12) 0 var(--gold-700),
+    calc(var(--ex) * var(--step) * 13) calc(var(--ey) * var(--step) * 13) 0 var(--gold-700),
+    calc(var(--ex) * var(--step) * 14) calc(var(--ey) * var(--step) * 14) 0 var(--gold-700),
+    calc(var(--ex) * var(--step) * 15) calc(var(--ey) * var(--step) * 15) 0 var(--gold-700),
+    calc(var(--ex) * var(--step) * 16) calc(var(--ey) * var(--step) * 16) 0 var(--gold-700),
+    calc(var(--ex) * var(--step) * 17) calc(var(--ey) * var(--step) * 17) 0 var(--gold-700),
+    calc(var(--ex) * var(--step) * 18) calc(var(--ey) * var(--step) * 18) 0 var(--gold-700),
+    calc(var(--ex) * var(--step) * 19) calc(var(--ey) * var(--step) * 19) 0 var(--gold-700),
+    calc(var(--ex) * var(--step) * 20) calc(var(--ey) * var(--step) * 20) 0 var(--gold-700),
+    calc(var(--ex) * var(--step) * 21) calc(var(--ey) * var(--step) * 21) 0 var(--gold-700),
+    calc(var(--ex) * var(--step) * 22) calc(var(--ey) * var(--step) * 22) 0 var(--gold-700),
+    calc(var(--ex) * var(--step) * 23) calc(var(--ey) * var(--step) * 23) 0 var(--gold-700),
+    calc(var(--ex) * var(--step) * 24) calc(var(--ey) * var(--step) * 24) 0 var(--gold-700);
+}
+
+/* "Create your" and "perfect" stand apart, and the flacon rises between them */
+.hm-line-1 {
+  display: flex;
+  justify-content: center;
+  gap: clamp(150px, 24vw, 400px);
+  font-size: clamp(2.25rem, 6.6vw, 6.5rem);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.hm-line-2 {
+  font-size: clamp(5.5rem, 22vw, 23rem);
+  line-height: 0.84;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.hm-flacon {
+  position: absolute;
+  left: 50%;
+  top: -3%;
+  bottom: clamp(48px, 7vw, 96px);
+  width: min(48vw, 680px);
+  translate: -50% 0;
+  z-index: 2;
+}
+
+.hm-flacon-frame {
+  position: absolute;
+  inset: 0;
+}
+
+.hm-flacon.is-flat .hm-flacon-frame {
+  background: url("/hero/bottle-empty.webp") center / contain no-repeat;
+}
+
+.hm-foot {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px 48px;
+}
+
+.hm-lead,
+.hm-note {
+  display: grid;
+  justify-items: start;
+  align-content: end;
+}
+
+.hm-lead {
+  gap: 20px;
+  max-width: 24rem;
+}
+
+.hm-lead > p {
+  max-width: 21ch;
+  font-size: var(--t-lead);
+  line-height: 1.3;
+}
+
+.hm-note {
+  gap: 12px;
+  max-width: 22rem;
+}
+
+.hm-note .btn {
+  margin-top: 8px;
+}
+
+/* The two ways into the studio ask to be pressed: once the page has settled, each arrow leans
+   forward, one after the other, and that is all */
+@media (prefers-reduced-motion: no-preference) {
+  .hm-foot .btn-xl::after {
+    animation: hm-nudge 0.9s var(--ease) 4.2s 2;
+  }
+
+  .hm-note .btn-xl::after {
+    animation-delay: 4.65s;
+  }
+
+  .hm-foot .btn-xl:hover::after {
+    animation: none;
+  }
+}
+
+@keyframes hm-nudge {
+  50% {
+    transform: translateX(6px);
+  }
+}
+
+.hm-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+  margin-top: 22px;
+  font-size: var(--t-body);
+}
+
+/* One dot for each note, in the colour of its oil, lit as it is poured */
+.hm-beads {
+  display: flex;
+  gap: 8px;
+}
+
+.hm-beads i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--ivory-50);
+  opacity: 0.3;
+  transition: opacity 0.6s var(--ease);
+}
+
+.hm-beads i.is-on {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hm-line-1,
+  .hm-line-2,
+  .hm-foot {
+    animation: hm-rise 1s var(--ease) var(--enter-delay) both;
+  }
+
+  .hm-line-2 {
+    animation-delay: calc(var(--enter-delay) + 110ms);
+  }
+
+  .hm-flacon {
+    animation: hm-fade 1.1s var(--ease) calc(var(--enter-delay) + 260ms) both;
+  }
+
+  .hm-foot {
+    animation-delay: calc(var(--enter-delay) + 380ms);
+  }
+}
+
+@keyframes hm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(44px);
+  }
+}
+
+@keyframes hm-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .hm-hero-in {
+    grid-template-rows: auto auto auto;
+    min-height: 0;
+    padding-top: 12px;
+  }
+
+  .hm-line-1 {
+    gap: 0.28em;
+    font-size: 9.6vw;
+  }
+
+  /* "Perfume" measures 3.65em wide: this is as large as it goes inside the page */
+  .hm-line-2 {
+    font-size: 24vw;
+  }
+
+  .hm-flacon {
+    position: relative;
+    left: auto;
+    top: auto;
+    bottom: auto;
+    translate: none;
+    width: 100%;
+    height: 50svh;
+    margin-top: -13vw;
+  }
+
+  .hm-foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 32px;
+  }
+
+  .hm-lead,
+  .hm-note {
+    max-width: none;
+  }
+
+  .hm-foot .btn-xl {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+/* ---------- The perfumer's choice: four fragrances, each in its arch, still on the gold */
+
+.hm-choice {
+  position: relative;
+  padding-block: clamp(24px, 3vw, 48px) clamp(104px, 11vw, 176px);
+}
+
+.hm-choice-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3.2fr);
+  align-items: end;
+  gap: 32px clamp(24px, 4vw, 64px);
+}
+
+.hm-choice-head {
+  display: grid;
+  justify-items: start;
+  gap: 24px;
+}
+
+.hm-arches {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(12px, 1.8vw, 28px);
+}
+
+.hm-arch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.hm-arch-img {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  margin-bottom: 12px;
+  overflow: hidden;
+  border-radius: 999px 999px 0 0;
+  background: var(--gold-700);
+}
+
+.hm-arch-img img {
+  object-fit: cover;
+  transition: transform 1.1s var(--ease);
+}
+
+.hm-arch:hover .hm-arch-img img {
+  transform: scale(1.05);
+}
+
+.hm-arch-name {
+  font-family: var(--font-display);
+  font-size: var(--t-lead);
+  font-weight: 500;
+  line-height: 1.14;
+  text-transform: uppercase;
+}
+
+/* The emblem sits on the line where the gold ends and the ivory begins */
+.hm-seal {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  translate: -50% 50%;
+  z-index: 5;
+}
+
+@media (max-width: 900px) {
+  .hm-choice-in {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hm-arches {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 14px;
+  }
+}
+
+/* ---------- The house: a chequerboard of photographs and words, the name set across the top */
+
+.hm-house {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-top: clamp(128px, 13vw, 208px);
+}
+
+.hm-house-a,
+.hm-house-b {
+  aspect-ratio: 1;
+}
+
+.hm-house-name {
+  position: relative;
+  z-index: 2;
+  align-self: center;
+  display: grid;
+  justify-items: center;
+  margin-inline: -36%;
+  font-size: clamp(4rem, 13.4vw, 13.5rem);
+  line-height: 0.88;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.hm-house-name span:first-child {
+  font-size: 0.46em;
+  line-height: 1.1;
+}
+
+.hm-house-words,
+.hm-house-side {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 20px;
+  padding-top: clamp(28px, 3.4vw, 56px);
+}
+
+.hm-house-words {
+  padding-right: clamp(20px, 3vw, 48px);
+}
+
+.hm-house-side {
+  padding-left: clamp(20px, 3vw, 48px);
+}
+
+.hm-house-c {
+  aspect-ratio: 4 / 5;
+}
+
+/* Two of the house's signatures, each in a capsule */
+.hm-capsules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(12px, 1.6vw, 24px);
+  width: 100%;
+}
+
+.hm-capsule {
+  position: relative;
+  display: block;
+  aspect-ratio: 1 / 1.9;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.hm-capsule img {
+  object-fit: cover;
+  transition: transform 1.1s var(--ease);
+}
+
+.hm-capsules a:hover img {
+  transform: scale(1.05);
+}
+
+.hm-capsule-name {
+  display: block;
+  margin-top: 12px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 500;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+@media (max-width: 900px) {
+  .hm-house {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hm-house-a {
+    order: 1;
+  }
+
+  .hm-house-b {
+    order: 2;
+  }
+
+  .hm-house-name {
+    order: 3;
+    grid-column: 1 / -1;
+    margin: -0.42em 0 0;
+    font-size: 24vw;
+  }
+
+  .hm-house-words {
+    order: 4;
+    grid-column: 1 / -1;
+    padding-right: 0;
+  }
+
+  .hm-house-c {
+    order: 5;
+    grid-column: 1 / -1;
+    margin-top: 36px;
+  }
+
+  .hm-house-side {
+    order: 6;
+    grid-column: 1 / -1;
+    padding-left: 0;
+  }
+}
+
+/* ---------- The families: eight round pictures */
+
+.hm-fam {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(40px, 4.6vw, 72px) clamp(16px, 2vw, 32px);
+}
+
+.hm-fam a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.hm-fam-img {
+  position: relative;
+  width: min(100%, 196px);
+  aspect-ratio: 1;
+  margin-bottom: 14px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--surface);
+  transition: transform 0.7s var(--ease);
+}
+
+.hm-fam-img img {
+  object-fit: cover;
+}
+
+.hm-fam a:hover .hm-fam-img {
+  transform: scale(1.06);
+}
+
+.hm-fam a:active .hm-fam-img {
+  transform: scale(0.98);
+}
+
+/* A step under the usual heading size, so the longest family name still fits on one line */
+.hm-fam-name {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 1.6vw, 1.5rem);
+  font-weight: 500;
+  line-height: 1.14;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+@media (max-width: 760px) {
+  .hm-fam {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- The next drop: the words set large beside one picture in the arch, with the date
+   on a round navy mark */
+
+.drop {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 56px clamp(24px, 6vw, 104px);
+}
+
+.drop-words {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+}
+
+.drop-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.drop-words form {
+  width: 100%;
+}
+
+.drop-pic {
+  position: relative;
+  justify-self: end;
+  width: min(100%, 460px);
+}
+
+.drop-pic .plate-img {
+  aspect-ratio: 3 / 4;
+}
+
+@media (max-width: 900px) {
+  .drop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .drop-pic {
+    justify-self: center;
+    width: min(78%, 380px);
+  }
+}
+
+/* ---------- The studio: the flacon returns, on gold */
+
+.hm-return {
+  margin-top: var(--section);
+  overflow: clip;
+}
+
+.hm-return-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: 24px clamp(24px, 5vw, 88px);
+  min-height: min(84svh, 760px);
+}
+
+.hm-return-flacon {
+  position: relative;
+  align-self: stretch;
+  min-height: 440px;
+}
+
+/* Larger than its column, so the gold crops it at the foot */
+.hm-return-flacon .studio-flacon {
+  position: absolute;
+  inset: -4% 0 -16%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hm-return-flacon img {
+  width: auto;
+  height: 100%;
+  max-width: none;
+}
+
+.hm-return-words {
+  display: grid;
+  justify-items: start;
+  gap: 20px;
+  padding-block: 64px;
+}
+
+.hm-return-words .hm-cta {
+  margin-top: 6px;
+}
+
+@media (max-width: 900px) {
+  .hm-return-in {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .hm-return-flacon {
+    order: 2;
+    min-height: 58svh;
+  }
+
+  .hm-return-words {
+    padding-bottom: 0;
+  }
+}
+
+/* ---------- Art & culture: the house's own pictures, overlapping */
+
+.hm-wall {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: 48px clamp(24px, 5vw, 88px);
+}
+
+.hm-wall-words {
+  display: grid;
+  justify-items: start;
+  gap: 22px;
+}
+
+.hm-wall-pics {
+  position: relative;
+  aspect-ratio: 1 / 0.98;
+}
+
+.hm-wall-pics .plate-img {
+  position: absolute;
+}
+
+.hm-wall-pics .plate-img:nth-child(1) {
+  left: 0;
+  top: 0;
+  width: 50%;
+  aspect-ratio: 4 / 5;
+}
+
+.hm-wall-pics .plate-img:nth-child(2) {
+  right: 0;
+  top: 13%;
+  z-index: 1;
+  width: 56%;
+  aspect-ratio: 1;
+}
+
+.hm-wall-pics .plate-img:nth-child(3) {
+  left: 18%;
+  bottom: 0;
+  z-index: 2;
+  width: 42%;
+  aspect-ratio: 1;
+}
+
+@media (max-width: 900px) {
+  .hm-wall {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Giving: the one centred moment on the page */
+
+.hm-giving {
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  text-align: center;
+}

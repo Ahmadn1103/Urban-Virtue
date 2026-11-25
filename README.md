@@ -1,37 +1,27 @@
 # Urban Virtue
 
-Website for Urban Virtue, built with Next.js (App Router) and Tailwind v4.
+The website for Urban Virtue, a perfume house in Washington, DC. Next.js 16 (App Router), React 19 and Three.js.
 
-The home page is the **custom blend studio**: shoppers pick two or three notes, each pours a third of a photoreal bottle, then the blend is sealed, shaken and mixed into one scent with its own name.
+It has a shop of 41 fragrances with a bag and Square checkout, a 3D studio for composing a custom blend, and pages for the house's story, its art and culture, its events and its fragrance drops.
 
 ## Run
 
 ```bash
-npm install
+npm install --legacy-peer-deps
 npm run dev        # http://localhost:3000
-npm run lint
+npm test
 npm run build
 ```
 
+Copy `.env.example` to `.env.local` to connect Square. Without it the site runs in test mode: checkout and email sign-ups work end to end and say plainly that nothing was charged or saved.
+
 ## Where things live
 
-- `components/hero/CustomBlend.tsx`: hero markup (client component). It starts the animation code once on mount.
-- `components/hero/blend.js`: the interaction and animation code (notes, pouring, mixing, particles, tilt). Edit `NOTES` for the scents and colours, `SIZES` for prices (currently `[PRICE]` placeholders).
-- `app/hero.css`: hero styles. `app/globals.css` only loads Tailwind.
-- `public/hero/`: bottle render layers (empty bottle, liquid, glints, cap, liquid mask) and one thumbnail per note (`note-<id>.webp`).
-- `tools/bottle-render/`: scripts that regenerate those images.
+- `app/`: one folder per page, plus `globals.css` (the design system).
+- `components/site/`: header, footer, sign-up form, countdown.
+- `components/hero/`: the custom blend studio and its 3D flacon.
+- `content/`: the words, dates and links the client will want changed.
+- `assests/products.csv`: the catalogue, with each fragrance's sizes and prices.
+- `lib/`: the logic (catalogue, bag, checkout, drops), with tests in `tests/`.
 
-## Regenerate the bottle images
-
-The bottle is rendered with Blender's Python module (`pip install bpy==4.2.0`, Python 3.11, plus `numpy` and `pillow`).
-
-```bash
-cd tools/bottle-render
-python3 scene.py -- empty final_empty.png 200
-python3 scene.py -- full  final_full.png  200
-python3 scene.py -- cap   final_cap.png   200
-python3 post.py    # writes public/hero/* and geo.json; reads notes.json for the thumbnails
-python3 build.py   # copies the liquid geometry into components/hero/blend.js
-```
-
-Adding a note means adding it to `NOTES` in `blend.js` and to `tools/bottle-render/notes.json`, then rerunning `post.py` for its thumbnail.
+`project.md` has the detail: how each part works, what is sample content, and what still needs confirming with the client.

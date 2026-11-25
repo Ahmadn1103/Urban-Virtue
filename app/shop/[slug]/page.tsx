@@ -7,7 +7,7 @@ import ProductCard, { CARD_IMAGE_SIZES } from "@/components/shop/ProductCard";
 import ProductPurchase from "@/components/shop/ProductPurchase";
 import { getProduct, getProducts, getRelated, toCard } from "@/lib/products";
 
-// Only the products in products.csv exist; any other slug is a 404 without touching the server
+// Only the fragrances in products.csv exist; any other address is a 404 without touching the server
 export const dynamicParams = false;
 
 export function generateStaticParams() {
@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: PageProps<"/shop/[slug]">): P
     ? [...product.notes.top, ...product.notes.heart, ...product.notes.base]
     : product.profile || [];
   return {
-    title: `${product.name} | Urban Virtue`,
+    title: product.name,
     description: product.intro ?? `${product.name}: ${notes.join(", ")}.`,
     openGraph: { images: [product.image] },
   };
@@ -41,77 +41,56 @@ export default async function ProductPage({ params }: PageProps<"/shop/[slug]">)
   const primary = p.categories[0];
 
   return (
-    <main className="wrap product-page">
-      <nav className="product-crumbs" aria-label="Breadcrumb">
-        <Link href="/shop#collection">
-          <PendingBar />
-          Shop
-        </Link>
-        {primary && (
-          <>
-            <span aria-hidden="true">/</span>
-            <Link href={`/shop?category=${primary.id}#collection`}>
-              <PendingBar />
-              {primary.label}
-            </Link>
-          </>
-        )}
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">{p.name}</span>
-      </nav>
-
-      <article className="product-layout">
-        <div className="product-media">
-          {/* Same file the shop card already loaded: paints instantly, then the sharp one covers it */}
-          <Image className="product-media-low" src={p.image} alt="" fill sizes={CARD_IMAGE_SIZES} />
-          <Image src={p.image} alt={p.name} fill preload sizes="(max-width: 900px) 100vw, 600px" />
+    <main id="main" className="pd">
+      {/* The fragrance stands in its arch on gold; everything about it is read beside it on ivory */}
+      <article className="pd-layout">
+        <div className="pd-media gold">
+          <div className="plate-img arch">
+            {/* The file the shop card already loaded paints at once, then the sharp one covers it */}
+            <Image className="pd-media-low" src={p.image} alt="" fill sizes={CARD_IMAGE_SIZES} />
+            <Image src={p.image} alt={`${p.name}, photographed by the house`} fill preload sizes="(max-width: 900px) 80vw, 520px" />
+          </div>
         </div>
 
-        <div className="product-info">
-          <p className="product-house">
-            {p.byline}
-            {p.imported && p.byline !== "Imported" && " · Imported"}
-          </p>
-          <h1 className="product-title">{p.name}</h1>
-          {p.tagline && <p className="product-tagline">{p.tagline}</p>}
-
-          <ul className="product-cats" aria-label="Collections">
-            {p.categories.map((c) => (
-              <li key={c.id}>
-                <Link href={`/shop?category=${c.id}#collection`}>
+        <div className="pd-info">
+          <nav className="pd-crumbs" aria-label="Breadcrumb">
+            <Link href="/shop">
+              <PendingBar />
+              Shop
+            </Link>
+            {primary && (
+              <>
+                <span aria-hidden="true">/</span>
+                <Link href={`/shop?category=${primary.id}`}>
                   <PendingBar />
-                  {c.label}
+                  {primary.label}
                 </Link>
-              </li>
-            ))}
-          </ul>
+              </>
+            )}
+          </nav>
 
-          <p className="product-price-lg">
-            {p.priceLabel}
-            {p.priceMin !== p.priceMax && <small>Price varies by flacon size</small>}
+          <h1 className="display-l">{p.name}</h1>
+          <p className="pd-house">
+            {p.byline}
+            {p.imported && p.byline !== "Imported" && ", imported"}
           </p>
+          {p.tagline && <p className="pd-tagline">{p.tagline}</p>}
 
-          <ProductPurchase />
+          <ProductPurchase slug={p.slug} name={p.name} variants={p.variants} soldOut={p.soldOut} />
 
-          {p.intro && <p className="product-intro">{p.intro}</p>}
+          {p.intro && <p className="pd-intro">{p.intro}</p>}
 
           {p.notes && (
-            <section className="product-notes" aria-labelledby="pyramid-title">
-              <h2 id="pyramid-title">Olfactory Pyramid</h2>
+            <section className="pd-notes" aria-labelledby="pyramid-title">
+              <h2 id="pyramid-title">The notes</h2>
               <dl>
                 {TIERS.filter((t) => p.notes![t.key].length).map((t) => (
-                  <div key={t.key} className={`pyramid-row tier-${t.key}`}>
+                  <div key={t.key}>
                     <dt>
                       {t.label}
                       <small>{t.hint}</small>
                     </dt>
-                    <dd>
-                      {p.notes![t.key].map((n) => (
-                        <span key={n} className="note-chip">
-                          {n}
-                        </span>
-                      ))}
-                    </dd>
+                    <dd>{p.notes![t.key].join(", ")}</dd>
                   </div>
                 ))}
               </dl>
@@ -119,48 +98,55 @@ export default async function ProductPage({ params }: PageProps<"/shop/[slug]">)
           )}
 
           {p.profile && (
-            <section className="product-notes" aria-labelledby="profile-title">
-              <h2 id="profile-title">Scent Profile</h2>
+            <section className="pd-notes" aria-labelledby="profile-title">
+              <h2 id="profile-title">Scent profile</h2>
               <dl>
-                <div className="pyramid-row">
+                <div>
                   <dt>Profile</dt>
-                  <dd>
-                    {p.profile.map((n) => (
-                      <span key={n} className="note-chip">
-                        {n}
-                      </span>
-                    ))}
-                  </dd>
+                  <dd>{p.profile.join(", ")}</dd>
                 </div>
                 {p.mood && (
-                  <div className="pyramid-row">
+                  <div>
                     <dt>Mood</dt>
-                    <dd className="product-mood">{p.mood}</dd>
+                    <dd>{p.mood}</dd>
                   </div>
                 )}
               </dl>
             </section>
           )}
 
-          <div className="product-actions">
-            <Link className="btn btn-ghost" href="/custom-studio">
-              <PendingBar />✦ Compose a Custom Blend
-            </Link>
-            <Link className="btn btn-ghost" href="/shop#collection">
+          <ul className="pd-fams" aria-label="Families">
+            {p.categories.map((c) => (
+              <li key={c.id}>
+                <Link className="tag" href={`/shop?category=${c.id}`}>
+                  <PendingBar />
+                  {c.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+
+          <p className="pd-studio">
+            Want something only you wear?{" "}
+            <Link className="text-link" href="/custom-studio">
               <PendingBar />
-              Back to the Collection
+              Compose your own blend
             </Link>
-          </div>
+          </p>
         </div>
       </article>
 
       {related.length > 0 && (
-        <section className="product-related" aria-labelledby="related-title">
-          <h2 id="related-title">From the Same Family</h2>
-          <ul className="shop-grid">
+        <section className="section wrap" aria-labelledby="related-title">
+          <div className="section-head" data-reveal>
+            <h2 id="related-title" className="display-l">
+              From the same family
+            </h2>
+          </div>
+          <ul className="product-grid product-grid-4" data-reveal>
             {related.map((r) => (
               <li key={r.slug}>
-                <ProductCard product={toCard(r)} />
+                <ProductCard product={toCard(r)} sizes="(max-width: 640px) 50vw, (max-width: 1100px) 25vw, 300px" />
               </li>
             ))}
           </ul>

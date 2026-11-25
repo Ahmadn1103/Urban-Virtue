@@ -1,38 +1,105 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { MAX_QTY } from "@/lib/catalog";
+import { money, type Variant } from "@/lib/variants";
 
-export type ProductOption = { id: string; label: string; priceLabel: string };
+type Props = { slug: string; name: string; variants: Variant[]; soldOut: boolean };
 
-// Size picker + Add to Bag. Products have no sizes or per-size prices yet (products.csv only
-// lists a range), so the picker reads "No options yet" and the button stays disabled. Once
-// options are supplied, a choice enables the button; the bag API still needs to learn
-// ready-made products before it can add them.
-export default function ProductPurchase({ options = [] }: { options?: ProductOption[] }) {
-  const [choice, setChoice] = useState("");
-  const none = options.length === 0;
-  const picked = options.find((o) => o.id === choice);
+type Status = { kind: "idle" } | { kind: "adding" } | { kind: "added"; text: string } | { kind: "error"; text: string };
+
+// Size, quantity and Add to bag. The smallest size is chosen to begin with, so buying takes one
+// press. The server works out the price again from the catalogue; nothing here is trusted.
+export default function ProductPurchase({ slug, name, variants, soldOut }: Props) {
+  const [variantId, setVariantId] = useState(variants[0]?.id ?? "");
+  const [qty, setQty] = useState(1);
+  const [status, setStatus] = useState<Status>({ kind: "idle" });
+
+  const variant = variants.find((v) => v.id === variantId) ?? variants[0];
+  if (!variant) return null;
+  const total = money((Math.round(variant.price * 100) * qty) / 100);
+
+  async function add(e: React.FormEvent) {
+    e.preventDefault();
+    setStatus({ kind: "adding" });
+    try {
+      const res = await fetch("/api/bag", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "product", slug, variant: variant.id, qty }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "We couldn't add this to your bag. Please try again.");
+      window.dispatchEvent(new CustomEvent("uv:bag-count", { detail: data.count }));
+      setStatus({ kind: "added", text: `${qty} × ${name}, ${variant.volume}, added to your bag.` });
+    } catch (err) {
+      setStatus({
+        kind: "error",
+        text:
+          err instanceof TypeError
+            ? "We couldn't reach the server. Check your connection and try again."
+            : (err as Error).message,
+      });
+    }
+  }
 
   return (
-    <div className="product-purchase">
-      <label className="product-option">
-        <span>Select an option</span>
-        <select value={choice} onChange={(e) => setChoice(e.target.value)} disabled={none}>
-          <option value="" disabled>
-            {none ? "No options yet" : "Choose a size"}
-          </option>
-          {options.map((o) => (
-            <option key={o.id} value={o.id}>
-              {o.label} · {o.priceLabel}
-            </option>
-          ))}
-        </select>
-      </label>
-      <button className="btn btn-primary btn-gold product-add" type="button" disabled={!picked}>
-        <span className="btn-shine" />
-        <span className="btn-text">{picked ? `Add to Bag · ${picked.priceLabel}` : "Add to Bag"}</span>
-      </button>
-      {none && <p className="product-option-note">Sizes and pricing are coming soon.</p>}
-    </div>
+    <form className="pd-buy" onSubmit={add}>
+      <fieldset className="pd-sizes" disabled={soldOut}>
+        <legend>Size</legend>
+        {variants.map((v) => (
+          <label key={v.id} className="pd-size">
+            <input
+              type="radio"
+              name="size"
+              value={v.id}
+              checked={v.id === variant.id}
+              onChange={() => {
+                setVariantId(v.id);
+                setStatus({ kind: "idle" });
+              }}
+            />
+            <span className="pd-size-name">{v.label}</span>
+            <span className="pd-size-price num">{v.priceLabel}</span>
+          </label>
+        ))}
+      </fieldset>
+
+      <div className="pd-buy-row">
+        <div className="qty" role="group" aria-label="Quantity">
+          <button type="button" aria-label="One fewer" disabled={soldOut || qty <= 1} onClick={() => setQty(qty - 1)}>
+            &minus;
+          </button>
+          <output className="num" aria-live="polite">
+            {qty}
+          </output>
+          <button
+            type="button"
+            aria-label="One more"
+            disabled={soldOut || qty >= MAX_QTY}
+            onClick={() => setQty(qty + 1)}
+          >
+            +
+          </button>
+        </div>
+        <button className="btn btn-primary pd-add" type="submit" disabled={soldOut || status.kind === "adding"}>
+          {soldOut ? "Sold out" : status.kind === "adding" ? "Adding\u2026" : `Add to bag, ${total}`}
+        </button>
+      </div>
+
+      <p className="pd-buy-note" role={status.kind === "error" ? "alert" : "status"} data-state={status.kind}>
+        {soldOut && "This fragrance is sold out at the moment."}
+        {status.kind === "error" && status.text}
+        {status.kind === "added" && (
+          <>
+            {status.text}{" "}
+            <Link className="text-link" href="/bag">
+              View your bag
+            </Link>
+          </>
+        )}
+      </p>
+    </form>
   );
 }

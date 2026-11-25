@@ -1,345 +1,126 @@
-# Urban Virtue — Project Documentation
+# Urban Virtue: project notes
 
-**Urban Virtue** is a bespoke haute parfumerie e-commerce platform and interactive fragrance design atelier based in Washington, DC. Built with Next.js (App Router), React 19, Three.js, and custom luxury styling, the experience allows patrons to formulate, visualize, and personalize signature extrait de parfum flacons in real time.
+The website for Urban Virtue, a perfume house in Washington, DC that hand blends perfume oils in small batches. It is built to the Website Services Agreement in `docs/` (Section 1 lists the eleven things it must do) and replaces the house's Square Online store at urbanvirtue.co.
 
----
+Stack: Next.js 16 (App Router, Turbopack), React 19, Three.js for the flacon, plain CSS with custom properties. No database: the bag is a cookie, and orders and email sign-ups go to the house's Square account.
 
-## 1. Project Overview
+## Where each part of the agreement lives
 
-- **Brand Identity**: Haute Parfumerie & Custom Formulation Atelier (Washington, DC).
-- **Core Value Proposition**: Redefining niche luxury perfumery by bridging Middle Eastern oud traditions with French perfumery elegance. Patrons select custom aromatic notes across three tiers (Top, Heart, Base) and watch a real-time 3D glass flacon fill, uncap, blend, and seal.
-- **Design Aesthetic**: Warm Cashmere, Alabaster, and Gilded Bronze design system featuring glassmorphism, gold foil accents, and ambient glow. The flacon label uses the navy-and-gold Urban Virtue emblem (`public/logo.jpeg`).
-- **Site Map**:
+| Agreement item | Where |
+| --- | --- |
+| 1. Luxury homepage and design | `app/page.tsx`, `components/home/HeroStage.tsx`, `app/home.css` |
+| 2. Navy and gold | `app/globals.css` (the design system). Gold is the field colour and navy the accent: see "Design system" and item 8 under "To confirm with the client" |
+| 3. Live mixing feature | `/custom-studio`: `components/hero/` and `app/custom-studio/studio.css` |
+| 4. Photography | The house's own photographs in `public/images`. See "Photographs" below |
+| 5. Categories and navigation | `/shop` (`components/shop/ShopBrowser.tsx`), the families list on the home page |
+| 6. Shopping and checkout | `/shop/[slug]`, `/bag`, `app/api/bag`, `app/api/checkout`, `lib/square.ts` |
+| 7. About | `/about`, with the house's own words in `content/story.ts` |
+| 8. Art, culture, portfolio | `/culture` (`content/culture.ts`), and the three pictures from it on the home page |
+| 9. Newsletters and drops | `/drops` (`content/drops.ts`), the drop band and notice, `app/api/subscribe` |
+| 10. Events | `/events` (`content/events.ts`) |
+| 11. Video walkthrough | Not started: it follows the final photographs |
 
-  | Route | What it is | Rendering |
-  | --- | --- | --- |
-  | `/` and `/custom-studio` | The 3D blend studio (same page at both addresses) | Static |
-  | `/shop` | The 3D studio on top, then the collection browser | Static |
-  | `/shop/[slug]` | Product page for each of the 41 ready-made fragrances | Static (pre-built) |
-  | `/about` | The house story: architecture, cabinet, editions, craftsmanship, DC atelier | Static |
-  | `/bag` | The Atelier Bag | Dynamic (reads the bag cookie) |
-  | `/api/bag` | Bag API | Route handlers |
+## Pages
 
----
+| Route | What it is | Rendering |
+| --- | --- | --- |
+| `/` | "Create your perfect perfume" with the live flacon, the perfumer's choice, the story, families, drop countdown, studio, portfolio, events | Static, rebuilt hourly |
+| `/shop` | The collection: a row of family pills, search, sort | Static |
+| `/shop/[slug]` | One fragrance: sizes, quantity, add to bag, notes | Static (41 prebuilt) |
+| `/custom-studio` | The blend studio | Static |
+| `/about`, `/culture` | The story and the portfolio | Static |
+| `/events`, `/drops` | Dates, countdown, letters archive | Static, rebuilt hourly |
+| `/bag` | The bag and the Checkout button | Per request (reads the cookie) |
+| `/checkout/confirmation` | Where Square sends the shopper back | Per request |
+| `/api/bag`, `/api/checkout`, `/api/subscribe` | Route handlers | |
 
-## 2. Tech Stack & Dependencies
+The header, footer, drop notice, the opening animation and the letters sign-up are in the root layout (`app/layout.tsx`, `components/site/`), so they stay mounted between pages. Every page but the home page opens with `components/site/PageHead.tsx`.
 
-- **Framework**: [Next.js 16](https://nextjs.org/) (App Router, Turbopack)
-- **UI Library**: [React 19](https://react.dev/)
-- **3D Graphics Engine**: [Three.js](https://threejs.org/) (`^0.186.1`) for real-time WebGL rendering of the perfume flacon, liquid tiers, cap and label.
-- **Typography**: Google Fonts via `next/font` — *Playfair Display* (editorial serif headings) and *Manrope* (sans-serif labels and body). The same fonts are read from CSS variables to print the 3D label.
-- **Sound Design**: Native Web Audio API procedural synthesis for acoustic feedback (liquid droplets, glass clinks, clicks, harmonic resonance).
-- **Backend**: Next.js Route Handlers (`app/api/bag`) for the Atelier Bag. No database: each patron's bag is kept in an httpOnly cookie and re-priced from the shared catalog on every read.
-- **Product Data**: `assests/products.csv` (41 ready-made fragrances), read at build time by `lib/products.ts`. Product photos are served from `public/images` through `next/image`, which resizes the 2880 px originals per screen.
-- **Styling**: Vanilla CSS3 design system using CSS Custom Properties: `app/hero.css` (tokens, header, footer, studio, skeletons, scrollbar), `app/shop/shop.css`, `app/bag/bag.css` and `app/about/about.css`, plus Tailwind CSS v4 (`app/globals.css`).
-- **Testing & Verification**: Playwright MCP automated visual and interactive testing.
+## Content the client edits through us
 
----
+Everything a non-developer would want changed is in `content/` and one CSV:
 
-## 3. Architecture & Codebase Map
+- `content/site.ts`: contact details, social links, the booking link, the navigation, the four "Perfumers Choice" fragrances, and the `showSamples` switch.
+- `content/story.ts`: the About copy, word for word from the house's current About page.
+- `content/drops.ts`: drops (name, release date and time, summary) and the letters archive.
+- `content/events.ts`: events. One passes from "Coming up" to "Past events" by itself.
+- `content/culture.ts`: the portfolio.
+- `assests/products.csv`: the catalogue. `Sizes` holds each fragrance's sizes and prices as `label=price|label=price`; `Availability` is `In stock` or `Sold out`.
 
-```
-urban_virtue/
-├── app/
-│   ├── api/
-│   │   └── bag/
-│   │       ├── route.ts          # GET bag · POST add a blend · DELETE empty the bag
-│   │       └── [itemId]/route.ts # PATCH quantity · DELETE remove one item
-│   ├── about/
-│   │   ├── page.tsx             # About page (house story, no 3D)
-│   │   └── about.css            # About intro styles
-│   ├── bag/
-│   │   ├── page.tsx             # Atelier Bag page (server-rendered from the bag cookie)
-│   │   ├── loading.tsx          # Bag skeleton shown instantly while the server responds
-│   │   └── bag.css              # Bag page styles (builds on hero.css tokens)
-│   ├── custom-studio/
-│   │   └── page.tsx             # The 3D studio at /custom-studio
-│   ├── shop/
-│   │   ├── layout.tsx           # Shop header + footer (no cookies, so every shop page is static)
-│   │   ├── page.tsx             # 3D studio on top, then the collection browser
-│   │   ├── loading.tsx          # Collection skeleton
-│   │   ├── shop.css             # Collection, cards, product page, spinner styles
-│   │   └── [slug]/
-│   │       ├── page.tsx         # Product page (pre-built for all 41 products)
-│   │       └── loading.tsx      # Product page skeleton
-│   ├── favicon.ico
-│   ├── globals.css              # Global styles and Tailwind v4 setup
-│   ├── hero.css                 # Design system: tokens, header, footer, studio, skeletons, scrollbar
-│   ├── layout.tsx               # Root layout, Google Fonts integration, metadata
-│   └── page.tsx                 # Home: the 3D studio (static)
-├── components/
-│   ├── SiteHeader.tsx           # Shared header: Shop · Custom Studio · About, bag button
-│   ├── SiteFooter.tsx           # Shared footer (client component: the newsletter form)
-│   ├── BagBadge.tsx             # Bag count shared by every page's header
-│   ├── PendingBar.tsx           # Top-of-window progress bar while a link's page loads
-│   ├── bag/
-│   │   ├── BagView.tsx          # Bag page UI: items, quantity, remove, summary
-│   │   └── BagFlacon.tsx        # Bag item bottle: still image, skeleton, or no-WebGL stand-in
-│   ├── hero/
-│   │   ├── CustomBlend.tsx      # The studio (markup, consoles, organ, skeletons); "home" or "shop" variant
-│   │   ├── blend.js             # Studio state machine and events; startCustomBlend() returns stop()
-│   │   └── flacon3d.js          # Three.js flacon renderer: glass, liquid, cap, label, size carousel
-│   ├── house/
-│   │   ├── HouseSections.tsx    # About page sections (server-rendered)
-│   │   └── ArchitectureSection.tsx # Top / heart / base tabs (the only About JavaScript)
-│   └── shop/
-│       ├── ShopBrowser.tsx      # Collection: filters, search, sort, URL sync
-│       ├── shopQuery.ts         # Shop URL query parsing and sort options
-│       ├── ProductCard.tsx      # Product tile (image, byline, notes preview, price)
-│       ├── CustomBlendCard.tsx  # First tile: opens /custom-studio
-│       ├── CardPending.tsx      # Spinner over a card while its page opens
-│       ├── ProductPurchase.tsx  # Size picker + Add to Bag (no sizes yet)
-│       └── StudioFlacon.tsx     # Still image of a sample sealed flacon
-├── lib/
-│   ├── catalog.ts               # Notes, sizes, prices and formula helpers shared by client and server
-│   ├── products.ts              # Reads assests/products.csv into typed products and categories
-│   ├── bag.ts                   # Server-side bag store: cookie encoding, validation, pricing
-│   └── flaconStills.ts          # Renders and caches still images of the 3D flacon (bag, shop card)
-├── assests/
-│   ├── products.csv             # Product catalog (name, categories, price range, notes, image file)
-│   └── images/                  # Originals of the product photos (git-ignored; copies live in public/images)
-├── public/
-│   ├── hero/                    # Note thumbnails and the still flacon used as the no-WebGL fallback
-│   ├── images/                  # High-resolution botanical extracts and permanent editions
-│   └── logo.jpeg                # Atelier seal & logo (printed on the 3D label)
-├── tools/
-│   └── bottle-render/           # Blender Python scripts for offline pre-rendered asset generation
-├── vercel.json                  # Vercel deploy settings: install flag, asset caching, security headers
-├── package.json                 # Project dependencies and npm scripts
-├── project.md                   # Complete architectural and project documentation
-└── README.md                    # Quickstart guide
-```
+**Sample content.** The house has not yet sent its events, release calendar, newsletters or collaborations. Entries marked `sample: true` stand in so every layout can be reviewed, and each shows a visible "Sample" tag. Replace them with real entries, or set `showSamples: false` in `content/site.ts` to hide them all (the sections then show their empty states).
 
----
+## To confirm with the client
 
-## 4. Key Systems & Modules
+These are noted in the code where they apply.
 
-### 4.1. Three.js 3D Flacon (`components/hero/flacon3d.js`)
-- **Modelled on the boutique flacon**: rectangular glass body with a thick glass base, short glass neck, gold crimp collar, gold sprayer with nozzle, dip tube, and a tall gold cap. Built from `RoundedBoxGeometry`, cylinders and a lathed cap; lit by a `RoomEnvironment` reflection map.
-- **Three Flacon Sizes**: 30 ml, 50 ml and 100 ml, each with its own real-world proportions (in cm) defined in `FLACONS`. The camera eases its framing per size, so larger flacons read larger while the 30 ml still fills the stage.
-- **Half-Circle Size Carousel**: The three flacons ride a turntable behind the stage. On a size change the current flacon swings out along the arc and around the back while the next swings in from the opposite side, turning and scaling with depth (`SWAP_TIME` = 1.15 s). Larger sizes enter from the right, smaller from the left.
-- **Glass Shading**: Edge-weighted glass via a small `onBeforeCompile` patch: nearly clear face-on, softly denser at grazing angles, with specular highlights kept bright regardless of opacity. Edges are tuned to stay soft rather than outlined.
-- **Liquid Tiers**: Up to three stacked tiers, one per poured note, each filling a third of the cavity. Tiers rise, drain and colour-blend smoothly; after **Harmonize** all tiers ease to the mixed colour.
-- **Cap & Pour**: The cap lifts aside and bobs while notes are being poured, a liquid stream falls into the neck on each pour, and the cap reseats when the blend is sealed or reset.
-- **Printed Emblem Label**: A canvas texture with the Urban Virtue emblem medallion over a navy plate with gold border, showing the blend name (or the patron's inscription), the chosen notes (wrapping to two lines when long), `EXTRAIT DE PARFUM` and the volume. Rendered unlit and outside tone mapping so the text stays crisp and high-contrast over any liquid colour.
-- **Soft Contact Shadow**: A radial shadow under the base plus a colour-tinted glow from the liquid. Their textures leave a transparent margin and skip mipmaps, so the shadow never ends on a hard line at low camera angles.
-- **Interaction**: Gentle idle sway, pointer-follow tilt on desktop, drag-to-spin with inertia that springs back to the front, a shake when mixing, and a light sweep across the glass once sealed.
-- **Camera Headroom**: The camera frames each size with room above the floating cap (`viewH = frameH / 0.86`, aimed at `0.45 × frameH`), so the cap never touches the top edge during a pour, even with bob and pointer tilt on the 100 ml flacon.
-- **API** (driven by `blend.js`): `setSize`, `setLiquid`, `setBlended`, `setCapOpen`, `setLabel`, `pour`, `shake`, `ping`, `shine`, `pointer` / `pointerLeave`, `neckPoint` (screen position of the neck, used by the droplet flight) and `reset()` (empties the liquid and reseats the cap instantly).
-- **Still Mode** (used by `lib/flaconStills.ts`): `createFlacon3D({ ..., still: true })` starts no render loop and renders at 2× pixel ratio. `settle()` jumps every animation (carousel, fill, cap, colours) to its resting state, `labelsReady` resolves once the label's fonts and emblem have loaded, and `snapshot()` renders once and returns a WebP data URL. `dispose()` stops rendering and frees the WebGL context.
-- **First Frame Signal**: After its first rendered frame the canvas gets the `is-drawn` class, which fades out the studio's bottle skeleton.
-- **Fallback**: If WebGL is unavailable, `blend.js` adds `.no-webgl` to the bottle and a still flacon image is shown instead.
-- **Lazy Loading**: `blend.js` imports this module (and with it three.js) dynamically and builds the scene in an idle callback, so the page and the studio controls are usable before the 3D arrives.
+1. **Square keys.** Checkout and sign-ups run in test mode until `SQUARE_ACCESS_TOKEN` and `SQUARE_LOCATION_ID` are set (see `.env.example`). Run one sandbox order first: `lib/square.ts` lists two details of Square's API that still need confirming there.
+2. **Custom blend notes and prices.** The nine notes and the $48 / $85 / $145 flacon prices in `lib/catalog.ts` are from the approved demo, not from the house's price list.
+3. **Catalogue details.** Sizes and prices were read from urbanvirtue.co on 24 Nov 2026. Ahoud, Rose Musk and Istanbul Rose list a 6 mL smallest size where the others list 5 mL. Four fragrances were in a 25% seasonal sale, which is not carried over. Sahara Blanc appears in the live store as White Oud.
+4. **Address and hours.** The live site shows 1763 Columbia Rd NW Ste 175 as "Location"; Yelp shows 4702 14th St NW; no public page gives opening hours. The site says "by appointment" and labels the Columbia Rd address "Mail".
+5. **Email platform.** Sign-ups are saved as customers in Square. If the house sends email from somewhere else, `saveSignup` in `lib/square.ts` is the one function to replace.
+6. **Shipping, tax, returns, privacy.** No policies were supplied, so the site states none. Shipping fee and tax are whatever the house's Square account applies at payment.
+7. **Third-party names.** Three fragrances are listed under other houses' names (Initio, Gissah, Maison Francis Kurkdjian). The site shows the catalogue as supplied; how these should be described is the client's call.
+8. **The colour scheme.** The agreement asks for "deep navy blue and foil gold ... applied across the whole site". The first build did that with navy backgrounds; the client then asked for the blue backgrounds to go and for three colours with clear roles. The site now uses both of the agreement's colours the other way round: gold for the fields, navy for the buttons, the emblem and the type. If the agreement is to match the site, that sentence wants a line in writing.
 
-### 4.2. Formulation Engine & State Machine (`components/hero/blend.js`)
-- **Noble Essences Registry** (defined in `lib/catalog.ts` and imported here): 9 ethically sourced botanical notes categorized into three olfactory tiers:
-  - **Top**: *Calabrian Bergamot* (Citrus), *Highland Lavender* (Aromatic), *Atlantic Sea Salt* (Fresh).
-  - **Heart**: *Taifi Rose* (Floral), *Gilded Amber* (Oriental), *Haitian Vetiver* (Earthy).
-  - **Base**: *Cambodian Oud* (Woody), *Bourbon Vanilla* (Gourmand), *Sudanese Sandalwood* (Woody).
-- **Parabolic Droplet Animation**: Droplet arcs fly from the Fragrance Organ tile into the 3D flacon's neck.
-- **Olfactory Accord Spectrum**: Real-time Floral, Woody, Fresh, Gourmand and Oriental percentages. All read 0% until a note is picked.
-- **Botanical Raw Ingredients Aura**: Floating botanical medallions in soft focus behind the flacon's shoulders when notes are active, with a colour-matched ambient back-glow that clears on reset.
-- **Surprise Me & Reset**: Procedural signature blend (`✦ Surprise Me`) and a full studio reset (`✦ Reset`) that cancels in-flight droplets, clears slots, accords and inscription, and empties the flacon.
-- **Add to Bag**: Posts the sealed blend (note ids, size, inscription) to `/api/bag`, updates the header badge with the bag's total quantity, and turns the button into `✓ Added · View Your Bag`. Errors show under the button. Changing the size or inscription, or adjusting or resetting the formula, lets the blend be added again. After a successful add it pre-renders that bottle's still image in the background, so the bag page opens with it ready.
-- **Viewport Measurement**: Measures the announcement bar and header height into the `--chrome-h` CSS variable (on load and resize) so the desktop studio is sized to exactly one screen.
-- **Start & Stop**: `startCustomBlend()` returns `stop()`, which removes its window/document listeners, ends its animation loops, clears timers and disposes the WebGL flacon. `CustomBlend` calls it on unmount, and starting again stops any previous run, so the studio survives client-side navigation, Back/Forward and React StrictMode.
-- **Bag Badge Event**: After a successful add it dispatches `uv:bag-count` with the new total, which every header badge listens to.
+## Photographs
 
-### 4.3. Atelier Interface & Consoles (`components/hero/CustomBlend.tsx`)
-- **Variants**: `<CustomBlend />` (home and `/custom-studio`: header, studio, footer) and `<CustomBlend variant="shop" />` (top of `/shop`: just the studio, under the shop layout). The studio section's anchor is `#custom-studio`.
-- **Header** (`components/SiteHeader.tsx`, shared by every page): the logo opens `/shop`; navigation is `Shop`, `Custom Studio` and `About`; the bag button shows the shared count (`BagBadge`). The page `<h1>` is visually hidden (`.sr-only`) for accessibility and SEO.
-- **Left Formulation Console**:
-  - Formulation steps (`1 Pick`, `2 Blend`, `3 Seal`).
-  - Tier counter (`0 / 3`) with the **✦ Reset** button.
-  - Three formula slot cards (`1/3 · Top`, `2/3 · Heart`, `3/3 · Base · Optional`) with colour-coded bars and removal actions.
-  - Status narrative giving real-time perfumer guidance.
-  - Live scent accord spectrum.
-  - Price with volume pills (30 ml, 50 ml, 100 ml).
-  - Flacon inscription input, updating the 3D label as you type.
-  - Primary action (`✦ Harmonize My Blend`), then after sealing: signature formula card, `Add to Bag`, `Adjust Formula` and `New Formulation`. The console stays visible after blending so patrons can keep creating.
-- **Center Stage**: The 3D flacon with its soft contact shadow, the floating botanical aura and an ambient radial glow. The canvas spans the full centre column and fades out at its left, right and bottom edges, so nothing (including flacons leaving the size carousel) is ever clipped with a hard line.
-- **Right Fragrance Organ Console**: 3×3 grid of the 9 noble essences with tier badges and harvest origins, topped with `✦ Surprise Me`. All tiles are identical in size (equal rows, names reserve two lines) and origins show in full without truncation.
-- **Editorial sections** moved to the About page (section 4.10), so the 3D studio is the only thing on the studio pages.
+The 27 fragrance photographs are the house's own and are used as they are. The single-note oils use the stock pictures from the current store. When the December photographs arrive: put the files in `public/images`, point the `Local image file` column of the CSV at them, and update the image paths in `content/culture.ts`, `content/events.ts`, `content/drops.ts` and the ones named in `app/page.tsx` and `app/about/page.tsx`.
 
-### 4.4. Atelier Bag Backend (`lib/bag.ts`, `app/api/bag`)
-- **Storage**: The bag is a base64url JSON list in the `uv_bag` cookie (httpOnly, SameSite=Lax, Secure in production, 30 days). Only the patron's choices are stored (`id`, `notes`, `size`, `inscription`, `qty`), never names or prices.
-- **Pricing & Validation**: Every read re-validates each item against `lib/catalog.ts` and works out names, formula numbers and prices on the server, so an edited cookie or request can't change what a blend costs. Unknown notes or sizes are dropped, and inscriptions are cleaned and capped at 24 characters.
-- **Rules**: 2–3 distinct notes per blend, up to 12 different formulas and a quantity of 1–10 each. Adding the same notes, size and inscription again raises its quantity instead of adding a new line.
-- **Endpoints**:
+On the home page every photograph is used once. Because the house used one picture for several fragrances, the families' round pictures are chosen by hand (`FAMILY_PHOTOS` in `app/page.tsx`) and so are the three pictures in the art and culture section (`WALL`).
 
-  | Method & path | Body | Result |
-  | --- | --- | --- |
-  | `GET /api/bag` | | The bag |
-  | `POST /api/bag` | `{ notes, size, inscription? }` | `201` with the bag and the new `itemId`; `400` invalid; `409` bag full |
-  | `DELETE /api/bag` | | Empty bag |
-  | `PATCH /api/bag/:itemId` | `{ qty }` | The bag; `400` bad quantity; `404` unknown item |
-  | `DELETE /api/bag/:itemId` | | The bag; `404` unknown item |
+## The custom blend studio
 
-  A bag response is `{ items, count, subtotal, subtotalLabel }`. Each item carries its `name`, `formulaNo`, `notes`, `size`, `inscription`, `qty`, unit and line prices, and formatted price labels.
-- **Reading in pages**: The bag page's server component calls `getBag()` for its first render. Only route handlers write the cookie.
-- **Count Cookie**: Every write also sets `uv_bag_count` (not httpOnly, holds only the total quantity), and `GET /api/bag` refreshes it. Static pages read it in the browser to show the header badge without a server render.
+- `components/hero/CustomBlend.tsx` renders the frame and its loading skeletons. `blend.js` fills and drives it. `flacon3d.js` is the Three.js flacon (30, 50 and 100 ml, with the printed label). Both scripts load after the page, so the controls are usable before the 3D arrives.
+- A blend is two or three notes, each in 1 to 4 **parts**. The flacon's layers and the accord balance follow the parts as they change. The arithmetic is in `lib/catalog.ts` (`tierFills`, `mixColor`, `accordsOf`).
+- A blend can be written into the address, so it can be shared or linked to: `/custom-studio?notes=lavender,rose,sandalwood&parts=1,2,2&size=50&name=Night+Garden` (`lib/blend-link.ts`). "Copy link" in the studio produces it, and the home page uses one to open the studio on the blend it shows.
+- `lib/flaconStills.ts` renders still pictures of sealed flacons for the bag, the shop card and the home page. Bump `VERSION` there whenever the flacon's look changes, so cached pictures are redrawn.
+- The flacon is drawn on a transparent canvas with no ground under it, lit to stand on gold. `liquidOpacity` thins the perfume: the home page uses it so the headline reads through the flacon.
+- Above 1100 px wide the studio fills one screen: `--chrome-h` is the measured height of the notice and header, set by `blend.js`. Once a blend is sealed the three slots give way to the result, so "Add to bag" stays on screen.
+- `tools/bottle-render/` holds the Blender scripts from the first demo. The only thing still used from them is `public/hero/bottle-empty.webp`, the picture shown where WebGL is unavailable; the note thumbnails beside it are no longer referenced.
 
-### 4.5. Atelier Bag Page (`app/bag`, `components/bag`)
-- **Contents**: Each formula shows its bottle, formula number, name, flacon size and volume, note chips (thumbnail, tier, family), inscription, quantity buttons, `Remove` and the line price. A sticky summary lists each line with the subtotal. Checkout is a disabled `Checkout · Coming Soon` button until payments are added. An empty bag links back to the studio.
-- **Bottles** (`lib/flaconStills.ts`): One offscreen still-mode flacon renders every bag bottle in turn (sealed, blended, in its size, with its own label) and snapshots each one as an image. The glass shaders compile once instead of once per item. Images are cached in memory and in `sessionStorage` (keys `uv_still:*`), and the studio pre-renders on `Add to Bag`. Bump `VERSION` in `flaconStills.ts` whenever the flacon's look or framing changes, so cached images are redrawn.
-- **Loading & Fallback**: A bottle-shaped shimmer skeleton shows until an image is ready, then the image fades in. Without WebGL, a simple drawing with one band per note is shown instead.
+## The bag and checkout
 
-### 4.6. Loading Skeletons (`app/hero.css`)
-- The studio's slots, size pills, action button and note organ are filled in by `blend.js` after the page loads. Each container is followed by a static skeleton (`.skel-after`) that CSS hides as soon as the real container has content (`:not(:empty) + .skel-after`), so React never has to touch markup that `blend.js` owns.
-- The bottle skeleton (`.flacon-skeleton`) fades out once the 3D canvas has the `is-drawn` class, or when the `.no-webgl` fallback is active. The bag page uses the same silhouette.
-- Shimmer animations stop under `prefers-reduced-motion`.
+- `lib/bag-core.ts` holds the rules; `lib/bag.ts` wraps it with the cookie. A bag line is a fragrance in one size, or a custom blend. Only the shopper's choices are stored: names and prices are worked out from the catalogue on every read, so an edited cookie or request cannot change a price.
+- Checkout is one button. `POST /api/checkout` builds a Square order from the bag (`lib/checkout.ts`) and returns the address of a Square-hosted payment page, which also collects the delivery address. Custom blends go to Square as ad hoc lines with the recipe in the line's note.
+- Modes: no keys is **test** (nothing charged, and the pages say so); keys with `SQUARE_ENVIRONMENT` unset is Square's **sandbox**; `SQUARE_ENVIRONMENT=production` is **live**.
 
-### 4.7. Desktop One-Screen Layout (`app/hero.css`)
-- Above 1100 px wide, the studio fills exactly one screen below the header: `.hero` height is `100vh − var(--chrome-h)` with no scrolling inside the consoles.
-- The desktop overrides live in the **`DESKTOP ONE-SCREEN STUDIO`** block at the **end** of `hero.css`. They must stay after the base hero rules: earlier in the file, the base rules (same specificity) silently override them.
-- To keep everything above the fold, secondary content is trimmed on desktop: the accord footer, price caption, inscription hint and the long formula sentence on the sealed-blend card are removed or hidden, and note mood lines are hidden in the organ.
+## Design system
 
-### 4.8. Shop (`app/shop`, `components/shop`, `lib/products.ts`)
-- **Catalog**: `lib/products.ts` parses `assests/products.csv` (quoted fields, commas inside notes). Each row's image filename, minus its `NN_` order prefix, becomes the URL slug. Names are title-cased, `(IMPORTED)` becomes a badge, `By …` becomes the house, emoji are stripped from categories, and the description is split into intro, Top / Heart / Base notes (Middle is treated as Heart) or, for single notes, a scent profile and mood. Trailing photo credits are removed from the notes.
-- **Collection**: Category chips with counts, search (each word must start a word, so "oud" finds Black Oud but not Ahoud), and sort by featured, price or name. Filters live in the URL (`/shop?category=body-musk&q=rose&sort=price-asc`); the page is static, so they are applied on the client, and the unfiltered grid is the prerendered fallback.
-- **Custom Blend Card**: The first tile opens `/custom-studio` and shows a still of a sample sealed flacon.
-- **Routes**: All 41 product pages are pre-built from `generateStaticParams`, and `dynamicParams = false` makes any other slug a 404, so the CSV is never read at request time.
-- **Product Page**: Image, house byline, collections, price range, a size picker (`Select an option`, currently `No options yet`) with a disabled `Add to Bag`, the description, the olfactory pyramid or scent profile, links to the studio and the collection, and four related products. On desktop it fits one screen. Related products share the most collections.
-- **Sizes & Pricing**: `products.csv` only has price ranges, so ready-made products can't be added to the bag yet. `ProductPurchase` takes an `options` list; once real sizes and prices exist they can be added to the CSV, and the bag API will need to accept products as well as custom blends.
-- **Categories**: Fall Collection, Gourmand / Oriental & Amber, Earthy & Woody, Body Musk, The Liquid Grail, Floral & Citrus, Aqua and Single Notes. *Single Notes* are 14 imported oils of one ingredient each (Cedarwood, French Jasmine, Taifi Rose, Leather, Coffee…), $30–$50, as opposed to the blended parfums. Chip labels drop the trailing "Parfum" from the CSV names.
-- **Data notes**: Egyptian Vanilla, Rose Water, Orange Blossoms and Come Closer use the same photo in the source data.
+Three colours, each with one job (`app/globals.css`):
 
-### 4.9. Navigation & Speed
-- **Static pages**: Everything except `/bag` is pre-built HTML. The shop layout reads no cookies, so all 41 product pages are static too.
-- **Client-side links**: Every internal link is a `next/link`, so pages are prefetched and open without a reload. Links that `blend.js` renders as plain `<a>` (such as `View Your Bag`) are routed client-side by `CustomBlend`.
-- **Feedback**: `PendingBar` (inside each link) sets `<html data-navigating>` while a page loads, which shows a progress bar along the top of the window; product cards also show a spinner (`CardPending`, via `useLinkStatus`). Both are skipped when a page was prefetched and opens instantly.
-- **Skeletons**: The studio (section 4.6), the collection (`app/shop/loading.tsx`), product pages (`app/shop/[slug]/loading.tsx`) and the bag (`app/bag/loading.tsx`).
-- **Studio loading order**: page HTML and skeletons → studio controls (`blend.js`, ~11 KB) → 3D flacon (three.js, downloaded in parallel and built when the browser is idle). Notes picked before the bottle exists are kept; when it arrives it catches up with the current picks, size, label and blend state.
-- **Images**: Product photos go through `next/image` at card size. The product page first paints the card-sized file the browser already has, then the sharp version covers it.
-- **Bag badge**: `BagBadge` keeps one count for the tab, so it never resets when moving between pages. It changes only on the `uv:bag-count` event, sent by the studio on add and by the bag page on quantity or remove.
-- **Measured** (production build, local, headless Chrome):
+- **Gold** (primary) is the field colour: the header, the opening of every page, the bands, the footer, and the giant words set across ivory. Add the class `gold` to a section to make one.
+- **Ivory** (secondary) is the page everything else is read on. `ivory` puts an ivory sheet back on a gold field (the studio's two panels).
+- **Navy** (accent) is the emblem, the type, and the one button a screen most wants pressed.
 
-  | | Time |
-  | --- | --- |
-  | First response | 10–60 ms |
-  | First paint | 0.15–0.5 s |
-  | Studio controls ready (cold load) | 0.17–0.6 s |
-  | Click to shop, product, related product or About | 70–190 ms |
-  | Click to a studio page (skeleton shows at once) | ~360 ms until the organ is filled |
-  | Click to the bag (server-rendered, skeleton first) | ~400 ms |
-  | Back / Forward | 60–310 ms |
+Photographs and the colours of the perfume notes supply everything else. On gold, large type is ivory and small type is navy: ivory is too pale on gold to read at text size.
 
-  After a long run of navigation the studio pages hold exactly one WebGL canvas (no leaked contexts).
+The look is flat: no gradients, no soft shadows, no outlines, no divider lines. Surfaces are told apart by a step in tone (`--surface`, `--surface-2`) and by space. Three shapes recur: the circle (the emblem, the date mark, the family pictures), the arch (every fragrance stands in one) and the pill (every button and field). Type is Oswald, condensed and in capitals, for headings and the giant words, and Jost for everything read as text. A fine paper grain (`public/art/grain.png`) lies over the whole page.
 
-### 4.10. About Page (`app/about`, `components/house`)
-- Intro with chapter links, then *The Olfactory Architecture* (top / heart / base tabs), *The Botanical Cabinet*, *The Urban Virtue Editions*, *Craftsmanship* and *Visit the DC Atelier*, then the footer. No 3D studio.
-- Only `ArchitectureSection` (the tabs) is a client component; the rest is server-rendered, so the page ships almost no JavaScript.
+The layout follows the reference the client chose (`assests/233242ce1fab8f8d3f8c00eb459558e5.mp4`): a field of colour with the headline as large as the screen allows and the bottle standing in the words; the emblem turning on the line where the field ends; photographs and words in a chequerboard with the name set across them; round pictures; overlapping pictures; and the same colour to close.
 
-### 4.11. Footer & Scrollbar
-- `components/SiteFooter.tsx` appears on the studio pages, the shop, product pages and About. Its collection links open the matching shop filter (`/shop?category=…`).
-- The scrollbar is styled site-wide in `hero.css`: a slim gold-gradient thumb with a soft highlight, floating over the page (transparent track, no arrow buttons), deepening to bronze on hover and press. `scrollbar-gutter: stable` keeps its space reserved, so pages don't shift sideways between ones that scroll and ones that don't. Firefox uses the standard `scrollbar-width` / `scrollbar-color`. The mobile collection chip row hides its own scrollbar.
+The home page's two main actions are the ways into the studio, at the client's request: a navy "Create your own blend" and an ivory "Start from this blend", both in the largest button size (`btn-xl`). "Shop the collection" is a link in the sentence beside them. "Home" leads the header links, and the emblem and name link home from every page.
 
----
+Motion:
 
-## 5. Recent Changelog & Key Enhancements
+- **The opening** (`components/site/Intro.tsx`, `.intro` in `globals.css`): a circle of colour grows from the centre, fills the screen with gold, then lifts. CSS only, once per visit (a `sessionStorage` flag), never with reduced motion. Page entrances wait for it through `--enter-delay`.
+- **Entrances** (`components/site/Reveals.tsx`): anything marked `data-reveal` below the fold rises into place as it arrives. It uses the Web Animations API and writes no classes or attributes, because React reports any attribute it did not put there itself.
+- **The home page's headline** is cut as blocks: 24 hard-edged copies in a darker gold stand behind each letter, and their direction eases toward the pointer (`--ex`, `--ey`, steered by `components/home/HeroStage.tsx`). The client asked for the word to look 3D and to run through the bottle; it is the one place the site uses `text-shadow`.
+- **Nothing moves forever on its own.** The flacon sways while something is happening and for twelve seconds after, then comes to rest facing front and stops drawing until it is touched again (`wake()` in `flacon3d.js`). The emblem's ring of words turns with the scroll, not with the clock, and stands still in browsers that cannot tie an animation to scrolling.
+- Buttons give slightly when pressed. Everything is transform and opacity, and everything stands still for a visitor who asks for reduced motion.
 
-1. **Real-Time 3D Flacon**:
-   - Replaced the stacked 2D image bottle with a Three.js flacon modelled on the boutique bottle, in 30 / 50 / 100 ml.
-   - Added the half-circle size carousel for switching volumes.
-2. **Readable Emblem Label**:
-   - Label redesigned as a navy plate with cream and gold lettering, large type, notes wrapping to two lines, and the batch line dropped for space.
-   - Rendered unlit for full contrast; the camera zooms closer on small flacons so the 30 ml label stays legible.
-3. **Interactive Reset System (`✦ Reset`)**:
-   - Wired up the Reset button (it previously had no click handler).
-   - Clears all slots, accords and inscription, cancels in-flight droplets, empties the flacon and reseats the cap, and clears the leftover stage glow tint.
-4. **Sealed-Blend Console Fix**:
-   - Removed a leftover line that hid the entire left console once a blend was sealed. Result card, `Add to Bag`, `Adjust Formula` and `New Formulation` now stay visible.
-5. **Above-The-Fold Viewport Fit**:
-   - Moved the desktop overrides to the end of `hero.css` (they were being overridden by later base rules).
-   - Sized the hero from the measured header height (`--chrome-h`) instead of a hard-coded 56 px.
-   - Removed non-essential console content so every state (empty, picking, sealed) fits without scrolling at 1366×768, 1536×690 and 1920×960.
-6. **Seamless Stage Edges & Shadow**:
-   - Canvas widened to the full centre column with soft edge fades.
-   - Contact shadow textures rebuilt with a transparent margin and no mipmaps to remove the hard cut-off line.
-   - Glass edge darkening softened; the CSS pedestal ellipse (which never aligned with the 3D bottle) was removed.
-7. **Fragrance Organ Refresh**:
-   - Larger tiles, images and type, with more spacing.
-   - All tiles are equal in size, and origins show in full instead of being cut off with "…".
-8. **Bug Fixes**:
-   - Accord spectrum now reads 0% (not 20%) before any note is picked.
-   - Fixed slot rendering that skipped the middle slot and left stale notes (live `HTMLCollection` iteration).
-   - Removed a stray `}` in `blend.js` that broke the page build.
-9. **Atelier Refinements**:
-   - Removed the hero heading, the promo announcement banner and the header audio toggle for a cleaner luxury feel.
-   - Renamed "Master Accord" to `✦ Surprise Me`.
-10. **Atelier Bag Backend & Page**:
-    - `Add to Bag` previously only set the badge to "1" and saved nothing, and the bag icon linked back to the studio. Blends are now saved server-side through `/api/bag` and listed on the new `/bag` page with quantity, remove and subtotal.
-    - Moved the note and size catalog out of `blend.js` into `lib/catalog.ts` so the server can validate and price blends.
-    - Extracted the header into `components/SiteHeader.tsx`; the bag badge now shows the real item count on every page load.
-11. **Bag Bottles & Loading Performance**:
-    - Bag items show the studio's 3D flacon as still images rendered by a single shared renderer and cached for the session, instead of one live WebGL renderer per item.
-    - Added loading skeletons to the studio and the bag page.
-12. **Floating Cap Clipping Fix**:
-    - Added camera headroom so the floating cap of the 100 ml flacon is no longer cut off under the header during a pour (checked at 1920×1080, 1440×900, 1366×768 and 1280×720).
-13. **Shop & Product Pages**:
-    - New `/shop` built from `assests/products.csv`: collection filters, search, sort, product pages with olfactory pyramids, and related products.
-    - The 3D studio opens the shop page; a Custom Blend tile leads the collection.
-    - Product pages have a size picker and Add to Bag, waiting on real sizes and prices.
-14. **Site Structure**:
-    - The home page's editorial sections moved to a new `/about` page; the studio pages now contain only the studio.
-    - The studio got its own address, `/custom-studio` (the `#mix` anchor became `#custom-studio`).
-    - Header simplified to `Shop · Custom Studio · About`; the logo opens the shop. Shared footer added to every page except the bag.
-15. **Speed & Seamless Navigation**:
-    - All pages except the bag are static; all links are client-side and prefetched.
-    - `blend.js` became restartable (`stop()`), and it and three.js load lazily behind the skeletons.
-    - Progress bar and card spinners for any page that still has to load; skeletons for the shop, product and bag pages.
-    - The bag count persists across pages.
-16. **Fixes**:
-    - `/shop` returned a 500 error after the footer (with its form handler) was added to the server-rendered shop layout; the footer is now a client component.
-    - Removed photo credits from product pages, and the broken chevron from the old About dropdown.
-17. **Polish**:
-    - Product pages fit one screen on desktop, with the size picker and Add to Bag above the fold.
-    - Brand scrollbar refined (floating gold thumb, stable gutter).
-    - About page hydrates only its tabs; the 3D scene builds in an idle callback so early clicks on the organ stay instant.
-18. **Deployment Setup**:
-    - Added `vercel.json` (install with `--legacy-peer-deps`, photo caching, security headers).
-    - Unknown product slugs now 404 at the edge (`dynamicParams = false`).
-    - `.gitignore` now skips the duplicate photo originals (`assests/images`, `assests/images.zip`) and browser-test output.
+`node <tasteskill>/scripts/lint.mjs app components content` (the design linter used during the build) reports no failures.
 
----
+## Working on it
 
-## 6. Development & Deployment
-
-### Local Development
 ```bash
-# Install dependencies
-# (--legacy-peer-deps is currently needed: eslint-config-next is pinned to 14.x,
-#  which declares a peer dependency on eslint 8 while the project uses eslint 9)
-npm install --legacy-peer-deps
-
-# Run development server (Turbopack)
-npm run dev
-
-# Run ESLint validation
-# (currently fails: eslint.config.mjs imports "eslint-config-next/core-web-vitals",
-#  which the pinned 14.x package doesn't export; type-check with npx tsc --noEmit meanwhile)
-npm run lint
-
-# Build production bundle
-npm run build
+npm install --legacy-peer-deps   # eslint-config-next is pinned to 14.x; see below
+npm run dev                      # http://localhost:3000
+npm test                         # 76 tests, Node's own test runner, no extra dependencies
+npx tsc --noEmit                 # type check
+npm run build                    # production build
 ```
 
-### Deploying to Vercel
-- Push the repo and import it in Vercel; `vercel.json` supplies the rest:
-  - `installCommand: npm install --legacy-peer-deps`, needed because `eslint-config-next` is pinned to 14.x (peer dependency on eslint 8) while the project uses eslint 9. Without it the install fails with `ERESOLVE`.
-  - `buildCommand: npm run build` (`next build`; Next 16 doesn't run ESLint during the build, so the broken lint config doesn't block deploys).
-  - `Cache-Control: public, max-age=604800, stale-while-revalidate=86400` for `/images/*` and `/hero/*`: these filenames aren't content-hashed, so they're cached for a week rather than marked immutable. Rename a file when its image changes.
-  - `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: SAMEORIGIN` and a `Permissions-Policy` that turns off camera, microphone and geolocation on every route.
-- No environment variables or database are required. The bag lives in cookies, which are `Secure` in production (HTTPS only, as Vercel serves).
-- Product photos are resized by Vercel's image optimization (`next/image`), which counts toward the project's image-optimization usage.
-- `assests/products.csv` must be committed: the build reads it to generate the shop.
-
-### Environment Notes
-- Runs on Next.js 16 App Router on `http://localhost:3000`.
-- Supports WebGL-enabled modern desktop and mobile browsers, with a still-image fallback for devices without WebGL.
-- To reset a test bag, clear the `uv_bag` cookie or call `DELETE /api/bag`. Bag bottle images are cached in `sessionStorage` and clear when the tab closes.
-- Page loads under `npm run dev` are noticeably slower than a production build, because routes and the Three.js bundle are compiled on demand.
-- After large changes to `flacon3d.js` or `blend.js`, do a hard refresh (Ctrl+Shift+R). Hot reload may keep the old studio code running in an open tab.
-- To check real speed, use a production build (`npm run build && npm start`): the dev server compiles pages on first visit and doesn't prefetch links.
-- `next build` can run while `next dev` is running (dev output lives in `.next/dev`). Restart any running `next start` after a rebuild: an old server keeps the previous build's manifests and serves broken pages.
-- The build warns that `metadataBase` isn't set. Add it to `app/layout.tsx` once the live domain is known, so social preview images resolve to absolute URLs.
+- Tests are in `tests/` and cover the pure logic: sizes and prices, the bag, the Square order, sign-up validation, drop dates, blend arithmetic and blend links. `tools/test/register.mjs` lets Node resolve the `@/` imports.
+- `AGENTS.md` asks that the Next.js docs in `node_modules/next/dist/docs/` be read before changing framework code: this version differs from older ones (async `params` and `cookies`, `preload` on images, `revalidate` on pages).
+- `npm run lint` does not run: `eslint.config.mjs` imports a path the pinned `eslint-config-next` 14.x does not export. This predates the redesign and does not block builds.
+- Deploying: `vercel.json` sets the install command, caching for `/images`, `/hero` and `/art`, and security headers. Set the environment variables from `.env.example` in Vercel.
