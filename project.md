@@ -61,6 +61,7 @@ These are noted in the code where they apply.
 6. **Shipping, tax, returns, privacy.** No policies were supplied, so the site states none. Shipping fee and tax are whatever the house's Square account applies at payment.
 7. **Third-party names.** Three fragrances are listed under other houses' names (Initio, Gissah, Maison Francis Kurkdjian). The site shows the catalogue as supplied; how these should be described is the client's call.
 8. **The colour scheme.** The agreement asks for "deep navy blue and foil gold ... applied across the whole site". The first build did that with navy backgrounds; the client then asked for the blue backgrounds to go and for three colours with clear roles. The site now uses both of the agreement's colours the other way round: gold for the fields, navy for the buttons, the emblem and the type. If the agreement is to match the site, that sentence wants a line in writing.
+9. **The opening's navy card.** The opening starts on the emblem's own navy, with the name in gold, for about a second and a half before the gold fills the screen. That is the one navy field on the site, and the client asked for the blue backgrounds to go (item 8), so it wants showing to them (`demo/opener/`). To start on another colour, change `--intro-card` in `app/intro.css` and `card` in `components/site/opening.ts`, and the colour of the name on it (`.intro-card-foil`).
 
 ## Photographs
 
@@ -102,7 +103,7 @@ The home page's two main actions are the ways into the studio, at the client's r
 
 Motion:
 
-- **The opening** (`components/site/Intro.tsx`, `app/intro.css`, `components/site/opening.ts`): a navy card with the house's name in gold, as on its emblem. A drop of oil forms between the two words and falls; where it lands the gold rises and fills the screen, and the name turns ivory as the surface passes it. Then the name shrinks up into its place in the header and the page is there, on the same gold. On an upright phone the two words stand one on the other and fill the screen's width (they are the same width to within a hair). It plays once per visit (a `sessionStorage` flag), never with reduced motion, and not at all without scripts; a press, a key or a turn of the wheel ends it early. `demo/opener/` has it filmed on a phone and on a desktop.
+- **The opening** (`components/site/Intro.tsx`, `app/intro.css`, `components/site/opening.ts`): a navy card with the house's name in gold, as on its emblem. A drop of oil forms between the two words and falls; where it lands the gold rises and fills the screen, and the name turns ivory as the surface passes it. Then the name shrinks up into its place in the header and the page is there, on the same gold. On an upright phone the two words stand one on the other and fill the screen's width (they are the same width to within a hair). It plays once per visit (a `sessionStorage` flag), never with reduced motion, and not at all without scripts; a press, a key or a turn of the wheel ends it early. `demo/opener/` has it filmed on a phone and on a desktop; `tools/opening/film.mjs` films it again after a change.
   - It is on screen from the first paint, and the page loads behind it. The name is drawn from outlines (`components/site/wordmark.ts`, written by `tools/opening/wordmark.py`), so it does not wait for a web font, and every move is a transform or an opacity, so it stays smooth while the browser is busy starting the page. The oil's surface is two clip-path outlines written by `tools/opening/waves.mjs`.
   - The cover lifts once its 2.65 seconds are up and the page is ready to be seen: the fonts are in, every picture in the first screen has loaded, and nothing on the page is asking it to wait. An element asks by carrying `data-intro-hold`: the home page's flacon does until it is drawn. It never waits past 5 seconds. Nothing under the cover starts its own entrance until it lifts, and the flacon's first pour waits for it too (`whenOpeningLifts`).
   - `<html data-intro>` says where it is (the values are listed in `opening.ts`). To retime it, change the times at the top of `app/intro.css` and `least` in `opening.ts` together.
@@ -119,12 +120,12 @@ Motion:
 ```bash
 npm install --legacy-peer-deps   # eslint-config-next is pinned to 14.x; see below
 npm run dev                      # http://localhost:3000
-npm test                         # 76 tests, Node's own test runner, no extra dependencies
+npm test                         # 83 tests, Node's own test runner, no extra dependencies
 npx tsc --noEmit                 # type check
 npm run build                    # production build
 ```
 
-- Tests are in `tests/` and cover the pure logic: sizes and prices, the bag, the Square order, sign-up validation, drop dates, blend arithmetic and blend links. `tools/test/register.mjs` lets Node resolve the `@/` imports.
+- Tests are in `tests/` and cover the pure logic: sizes and prices, the bag, the Square order, sign-up validation, drop dates, blend arithmetic and blend links. `tests/opening.test.ts` holds the opening's letters, stylesheet and timetable to each other. `tools/test/register.mjs` lets Node resolve the `@/` imports.
 - `AGENTS.md` asks that the Next.js docs in `node_modules/next/dist/docs/` be read before changing framework code: this version differs from older ones (async `params` and `cookies`, `preload` on images, `revalidate` on pages).
 - `npm run lint` does not run: `eslint.config.mjs` imports a path the pinned `eslint-config-next` 14.x does not export. This predates the redesign and does not block builds.
 - Deploying: `vercel.json` sets the install command, caching for `/images`, `/hero` and `/art`, and security headers. Set the environment variables from `.env.example` in Vercel.

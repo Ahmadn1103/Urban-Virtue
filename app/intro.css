@@ -17,6 +17,12 @@
    components/site/opening.ts to the moment the oil has filled the screen.
    ========================================================================== */
 
+:root {
+  /* The card the opening starts on. `card` in components/site/opening.ts is the same colour,
+     for a phone's own bars. */
+  --intro-card: var(--navy-900);
+}
+
 .intro {
   display: none;
 
@@ -45,7 +51,7 @@ html[data-intro~="play"] .intro {
   z-index: 85;
   overflow: hidden;
   contain: strict;
-  background: var(--navy-900);
+  background: var(--intro-card);
   user-select: none;
   -webkit-user-select: none;
   /* Changes nothing: its start tells the script the cover's first frame is up */
@@ -473,7 +479,7 @@ html[data-intro="play"] body > :not(.intro) *::after {
    cannot reach it: it takes the card's colour, then the gold's, from here. A phone tints its
    own bars from the same colour. */
 html[data-intro="play"] {
-  background: var(--navy-900);
+  background: var(--intro-card);
   scrollbar-color: transparent transparent;
   animation: intro-canvas 0.01s linear 2s forwards;
 }
