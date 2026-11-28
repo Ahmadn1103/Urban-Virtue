@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import PendingBar from "@/components/PendingBar";
+import FlaconAhead from "@/components/hero/FlaconAhead";
+import { OPENING, whenOpeningLifts } from "@/components/site/opening";
 import { site } from "@/content/site";
 import { SIZES, findNote, formulaName, labelNotes, mixColor, tierFills } from "@/lib/catalog";
 
@@ -12,7 +14,11 @@ import { SIZES, findNote, formulaName, labelNotes, mixColor, tierFills } from "@
    they can be read through its glass and through the perfume itself. As the page arrives the
    flacon composes one blend (lavender, then Taifi rose, then Sudanese sandalwood), then seals it.
    It runs once; after that the flacon can be turned by dragging. With reduced motion it simply
-   shows the finished blend, and the letters keep one fixed depth. */
+   shows the finished blend, and the letters keep one fixed depth.
+
+   On the first page of a visit all of this is made ready under the opening (components/site/
+   Intro.tsx): the section asks the cover to stay down until the flacon is drawn, and the first
+   pour waits for the cover to lift. */
 
 // The house sells all three of these as single-note oils
 const BLEND = [
@@ -25,7 +31,18 @@ const PARTS = BLEND.map((b) => b.parts);
 const NAME = formulaName(NOTES);
 const STUDIO_LINK = `/custom-studio?notes=${NOTES.map((n) => n.id).join(",")}&parts=${PARTS.join(",")}`;
 
+// From when the page can be seen: the flacon has faded in by then
+const FIRST_POUR = 900;
 const BETWEEN_POURS = 1400;
+
+// The emblem printed on the flacon's label
+const LOGO = "/logo.jpeg";
+
+// The flacon's code (Three.js) is the largest thing this page loads. It is asked for as soon as
+// this file runs, so it downloads alongside the rest of the page and not after the page has come
+// to life. A failed download is dealt with where the flacon is made.
+const flaconCode = typeof window === "undefined" ? null : import("@/components/hero/flacon3d");
+flaconCode?.catch(() => {});
 
 // Which way the letters' depth runs when nothing is steering it (see --ex and --ey in home.css)
 const REST = { x: 0.55, y: 0.85 };
@@ -39,6 +56,8 @@ export default function HeroStage() {
   const [sealed, setSealed] = useState(false);
   const [drawn, setDrawn] = useState(false);
   const [failed, setFailed] = useState(false);
+  // The flacon's first frame is on screen with its label printed: nothing left to wait for
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const host = frame.current;
@@ -48,11 +67,10 @@ export default function HeroStage() {
 
     let cancelled = false;
     let flacon: ReturnType<typeof import("@/components/hero/flacon3d").createFlacon3D> | null = null;
+    let stopWaiting = () => {};
     const timers: ReturnType<typeof setTimeout>[] = [];
     const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms));
     const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    // Wait for the opening to lift before the first pour (it only plays once per visit)
-    const firstPour = document.documentElement.dataset.intro === "seen" ? 700 : 1700;
     const colors = NOTES.map((n) => n.color);
 
     // Pour the first `count` notes, sharing the volume poured so far by their parts
@@ -99,51 +117,58 @@ export default function HeroStage() {
       stageEl.addEventListener("pointerleave", onLeave);
     }
 
-    import("@/components/hero/flacon3d")
+    (flaconCode ?? import("@/components/hero/flacon3d"))
       .then(({ createFlacon3D }) => {
         if (cancelled) return;
-        flacon = createFlacon3D({
+        const made = createFlacon3D({
           host,
           sizes: SIZES,
           sizeId: "50",
-          logoSrc: "/logo.jpeg",
+          logoSrc: LOGO,
           reduceMotion,
           // Thin enough to read the headline through
           liquidOpacity: 0.66,
         });
-        flacon.setLabel({ name: NAME, notes: labelNotes(NOTES) });
+        flacon = made;
+        made.setLabel({ name: NAME, notes: labelNotes(NOTES) });
         setDrawn(true);
+        Promise.all([made.firstFrame, made.labelsReady]).then(() => {
+          if (!cancelled) setReady(true);
+        });
 
         if (reduceMotion) {
           fill(NOTES.length);
-          flacon.setBlended(true);
+          made.setBlended(true);
           setPoured(NOTES.length);
           setSealed(true);
           return;
         }
 
-        flacon.setCapOpen(true);
-        NOTES.forEach((note, i) => {
-          later(() => {
-            flacon?.pour(note.color);
-            // The liquid rises as the stream lands
+        // The cap is already off when the page is first seen; the pouring starts then
+        made.setCapOpen(true);
+        stopWaiting = whenOpeningLifts(() => {
+          NOTES.forEach((note, i) => {
             later(() => {
-              fill(i + 1);
-              flacon?.ping();
-              setPoured(i + 1);
-            }, 520);
-          }, firstPour + i * BETWEEN_POURS);
+              flacon?.pour(note.color);
+              // The liquid rises as the stream lands
+              later(() => {
+                fill(i + 1);
+                flacon?.ping();
+                setPoured(i + 1);
+              }, 520);
+            }, FIRST_POUR + i * BETWEEN_POURS);
+          });
+          const done = FIRST_POUR + NOTES.length * BETWEEN_POURS;
+          later(() => {
+            flacon?.setCapOpen(false);
+            flacon?.shake();
+          }, done + 300);
+          later(() => {
+            flacon?.setBlended(true);
+            flacon?.shine();
+            setSealed(true);
+          }, done + 1500);
         });
-        const done = firstPour + NOTES.length * BETWEEN_POURS;
-        later(() => {
-          flacon?.setCapOpen(false);
-          flacon?.shake();
-        }, done + 300);
-        later(() => {
-          flacon?.setBlended(true);
-          flacon?.shine();
-          setSealed(true);
-        }, done + 1500);
       })
       .catch(() => {
         // No WebGL: a still of the flacon stands in, and the words still say what it is
@@ -155,6 +180,7 @@ export default function HeroStage() {
 
     return () => {
       cancelled = true;
+      stopWaiting();
       timers.forEach(clearTimeout);
       cancelAnimationFrame(raf);
       stageEl.removeEventListener("pointermove", onMove);
@@ -164,7 +190,14 @@ export default function HeroStage() {
   }, []);
 
   return (
-    <section ref={stage} className="hm-hero gold" aria-labelledby="hm-title">
+    <section
+      ref={stage}
+      className="hm-hero gold"
+      aria-labelledby="hm-title"
+      // Keeps the opening's cover down until the flacon can be seen (or cannot be drawn at all)
+      {...(ready || failed ? null : { [OPENING.hold]: "" })}
+    >
+      <FlaconAhead logo={LOGO} />
       <div className="wrap hm-hero-in">
         <h1 ref={title} id="hm-title" className="hm-title">
           <span className="hm-line-1">

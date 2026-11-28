@@ -141,14 +141,15 @@
 }
 
 /* The two ways into the studio ask to be pressed: once the page has settled, each arrow leans
-   forward, one after the other, and that is all */
+   forward, one after the other, and that is all. (Timed from when the page can be seen: on the
+   first page of a visit, from when the opening lifts.) */
 @media (prefers-reduced-motion: no-preference) {
   .hm-foot .btn-xl::after {
-    animation: hm-nudge 0.9s var(--ease) 4.2s 2;
+    animation: hm-nudge 0.9s var(--ease) 3.2s 2;
   }
 
   .hm-note .btn-xl::after {
-    animation-delay: 4.65s;
+    animation-delay: 3.65s;
   }
 
   .hm-foot .btn-xl:hover::after {

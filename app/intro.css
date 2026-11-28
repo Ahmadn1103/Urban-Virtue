@@ -1,0 +1,490 @@
+/* ==========================================================================
+   THE OPENING (components/site/Intro.tsx)
+
+   A navy card with the house's name in gold. A drop of oil forms between the two words and
+   falls. Where it lands the gold rises and fills the screen, and the name turns ivory as the
+   surface passes it. Then the name draws up into its place in the header and the page is
+   there, on the same gold.
+
+   The cover is two copies of the same card. The gold one lies on the navy. The ivory one lies
+   inside the oil: the oil is a sheet with a wavy top edge that slides up the screen, and the
+   ivory card inside it slides the other way by exactly as much, so it stands still while the
+   sheet's edge uncovers it. Everything that moves is a transform or an opacity, which the
+   browser animates off the main thread: the opening stays smooth while the page behind it is
+   downloading and starting up.
+
+   The times here are the opening's timetable. If they change, change `least` in
+   components/site/opening.ts to the moment the oil has filled the screen.
+   ========================================================================== */
+
+.intro {
+  display: none;
+
+  /* The name runs the width of a phone, and stops growing on a wide screen */
+  --intro-name: min(100vw - 2 * var(--gutter), 1180px);
+  /* The depth of the band the oil's surface moves in: its slope and its swell */
+  --intro-surf: clamp(56px, 16vw, 148px);
+  /* When the drop lets go, and when the oil it lands in starts to rise */
+  --intro-drop-at: 0.9s;
+  --intro-rise-at: 1.3s;
+  --intro-rise: 1.2s;
+  /* How far ahead of the gold its paler far edge runs */
+  --intro-lead: 0.012s;
+  /* The oil surges in, slows as it passes through the name, and is gone quickly at the top */
+  --intro-surge: cubic-bezier(0.2, 0.55, 0.7, 0.45);
+  /* The name's way up to the header: a slow start, then a long settle */
+  --intro-glide: cubic-bezier(0.62, 0, 0.12, 1);
+}
+
+/* Shown only once the script has said so: with no script there is no cover */
+html[data-intro~="play"] .intro {
+  display: block;
+  position: fixed;
+  inset: 0;
+  /* Over everything on the page, and under the paper grain, which lies over the opening too */
+  z-index: 85;
+  overflow: hidden;
+  contain: strict;
+  background: var(--navy-900);
+  user-select: none;
+  -webkit-user-select: none;
+  /* Changes nothing: its start tells the script the cover's first frame is up */
+  animation: intro-clock 1ms;
+}
+
+@keyframes intro-clock {
+  to {
+    visibility: visible;
+  }
+}
+
+/* ---------- The card: the name, the drop, a line under them */
+
+.intro-card {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  /* A little above the middle, where a title sits best */
+  padding-bottom: 4vh;
+}
+
+.intro-card-foil {
+  color: var(--gold-500);
+}
+
+.intro-card-oil {
+  color: var(--ivory-50);
+}
+
+.intro-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* The name with its drop measures 5.997em (see wordmark.ts and .intro-fall) */
+  font-size: calc(var(--intro-name) / 5.997);
+  line-height: 1;
+}
+
+/* Each word is a window its letters rise into */
+.intro-word {
+  display: flex;
+  height: 0.832em;
+  overflow: hidden;
+}
+
+.intro-letter {
+  flex: none;
+  height: 100%;
+}
+
+.intro-letter svg,
+.intro-drop {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: currentColor;
+}
+
+/* The drop's place between the words, and the path it falls along */
+.intro-fall {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 0.47em;
+  height: 0.832em;
+}
+
+.intro-drop {
+  width: 0.232em;
+  height: 0.325em;
+  transform-origin: 50% 8%;
+}
+
+.intro-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: clamp(10px, 1.5vw, 22px) 0 0;
+  font-size: clamp(0.8125rem, 1.15vw, 1.0625rem);
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+/* An upright phone: the two words, which happen to be the same width to within a hair, stand
+   one on the other and fill the screen's width, with the drop between them */
+@media (max-width: 760px) and (orientation: portrait) {
+  .intro {
+    --intro-name: min(100vw - 2 * var(--gutter), 44vh);
+  }
+
+  .intro-name {
+    flex-direction: column;
+    /* Either word measures 2.765em */
+    font-size: calc(var(--intro-name) / 2.765);
+  }
+
+  .intro-fall {
+    width: 1em;
+    height: 0.34em;
+  }
+
+  .intro-drop {
+    width: 0.172em;
+    height: 0.24em;
+  }
+
+  .intro-line {
+    margin-top: 14px;
+  }
+}
+
+.intro-card-foil .intro-line {
+  color: var(--ivory-200);
+}
+
+.intro-card-oil .intro-line {
+  color: var(--navy-900);
+}
+
+/* ---------- On the navy: the letters rise in one after another, then the drop forms and falls */
+
+.intro-card-foil .intro-letter {
+  animation: intro-letter 0.8s var(--ease) calc(0.1s + var(--n) * 30ms) both;
+}
+
+@keyframes intro-letter {
+  from {
+    transform: translateY(104%);
+  }
+}
+
+.intro-card-foil .intro-line {
+  animation: intro-line 0.7s var(--ease) 0.52s both;
+}
+
+@keyframes intro-line {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* It swells from its point, hangs a moment, then lets go and stretches as it falls */
+.intro-card-foil .intro-drop {
+  animation:
+    intro-drop-form 0.44s cubic-bezier(0.3, 1.5, 0.5, 1) 0.42s both,
+    intro-drop-stretch 0.44s cubic-bezier(0.5, 0, 1, 0.6) var(--intro-drop-at) forwards;
+}
+
+@keyframes intro-drop-form {
+  from {
+    transform: scale(0);
+  }
+}
+
+@keyframes intro-drop-stretch {
+  to {
+    transform: scale(0.8, 1.45);
+  }
+}
+
+.intro-card-foil .intro-fall {
+  animation: intro-drop-fall 0.44s cubic-bezier(0.5, 0, 1, 0.6) var(--intro-drop-at) forwards;
+}
+
+@keyframes intro-drop-fall {
+  to {
+    transform: translateY(64vh);
+  }
+}
+
+/* ---------- The oil. Two sheets, each a fifth wider than the screen with the surface as its
+   top edge: a paler one behind, a moment ahead, and the gold of the page in front. Each rises
+   from under the screen until its surface has left the top, drifting sideways as it goes. */
+
+.intro-rise {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: calc(100% + var(--intro-surf));
+  transform: translateY(100%);
+  will-change: transform;
+  animation: intro-rise var(--intro-rise) var(--intro-surge) var(--intro-rise-at) forwards;
+}
+
+.intro-rise-back {
+  animation-delay: calc(var(--intro-rise-at) - var(--intro-lead));
+}
+
+@keyframes intro-rise {
+  to {
+    transform: translateY(calc(-1 * var(--intro-surf)));
+  }
+}
+
+.intro-sheet {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -10%;
+  width: 120%;
+  will-change: transform;
+  animation: intro-drift var(--intro-rise) linear var(--intro-rise-at) forwards;
+}
+
+@keyframes intro-drift {
+  to {
+    transform: translateX(-7%);
+  }
+}
+
+/* The front sheet's gold is a layer of its own, so it can fade while the name stays */
+.intro-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--gold-600);
+}
+
+/* The outlines are written by tools/opening/waves.mjs */
+.intro-rise-front .intro-sheet {
+  /* waves:front */
+  clip-path: polygon(0% calc(var(--intro-surf) * 0.428), 3.13% calc(var(--intro-surf) * 0.445), 6.25% calc(var(--intro-surf) * 0.447), 9.38% calc(var(--intro-surf) * 0.441), 12.5% calc(var(--intro-surf) * 0.437), 15.63% calc(var(--intro-surf) * 0.439), 18.75% calc(var(--intro-surf) * 0.448), 21.88% calc(var(--intro-surf) * 0.456), 25% calc(var(--intro-surf) * 0.457), 28.13% calc(var(--intro-surf) * 0.443), 31.25% calc(var(--intro-surf) * 0.41), 34.38% calc(var(--intro-surf) * 0.363), 37.5% calc(var(--intro-surf) * 0.311), 40.63% calc(var(--intro-surf) * 0.265), 43.75% calc(var(--intro-surf) * 0.24), 46.88% calc(var(--intro-surf) * 0.242), 50% calc(var(--intro-surf) * 0.273), 53.13% calc(var(--intro-surf) * 0.326), 56.25% calc(var(--intro-surf) * 0.392), 59.38% calc(var(--intro-surf) * 0.456), 62.5% calc(var(--intro-surf) * 0.509), 65.63% calc(var(--intro-surf) * 0.547), 68.75% calc(var(--intro-surf) * 0.57), 71.88% calc(var(--intro-surf) * 0.586), 75% calc(var(--intro-surf) * 0.602), 78.13% calc(var(--intro-surf) * 0.624), 81.25% calc(var(--intro-surf) * 0.653), 84.38% calc(var(--intro-surf) * 0.686), 87.5% calc(var(--intro-surf) * 0.712), 90.63% calc(var(--intro-surf) * 0.724), 93.75% calc(var(--intro-surf) * 0.713), 96.88% calc(var(--intro-surf) * 0.678), 100% calc(var(--intro-surf) * 0.624), 100% 100%, 0 100%);
+  /* waves:end */
+}
+
+.intro-rise-back .intro-sheet {
+  background: var(--gold-500);
+  animation-name: intro-drift-back;
+  animation-delay: calc(var(--intro-rise-at) - var(--intro-lead));
+  /* waves:back */
+  clip-path: polygon(0% calc(var(--intro-surf) * 0.117), 3.13% calc(var(--intro-surf) * 0.127), 6.25% calc(var(--intro-surf) * 0.121), 9.38% calc(var(--intro-surf) * 0.099), 12.5% calc(var(--intro-surf) * 0.067), 15.63% calc(var(--intro-surf) * 0.039), 18.75% calc(var(--intro-surf) * 0.03), 21.88% calc(var(--intro-surf) * 0.047), 25% calc(var(--intro-surf) * 0.09), 28.13% calc(var(--intro-surf) * 0.149), 31.25% calc(var(--intro-surf) * 0.209), 34.38% calc(var(--intro-surf) * 0.257), 37.5% calc(var(--intro-surf) * 0.286), 40.63% calc(var(--intro-surf) * 0.297), 43.75% calc(var(--intro-surf) * 0.3), 46.88% calc(var(--intro-surf) * 0.307), 50% calc(var(--intro-surf) * 0.329), 53.13% calc(var(--intro-surf) * 0.367), 56.25% calc(var(--intro-surf) * 0.416), 59.38% calc(var(--intro-surf) * 0.463), 62.5% calc(var(--intro-surf) * 0.492), 65.63% calc(var(--intro-surf) * 0.496), 68.75% calc(var(--intro-surf) * 0.473), 71.88% calc(var(--intro-surf) * 0.433), 75% calc(var(--intro-surf) * 0.39), 78.13% calc(var(--intro-surf) * 0.358), 81.25% calc(var(--intro-surf) * 0.346), 84.38% calc(var(--intro-surf) * 0.352), 87.5% calc(var(--intro-surf) * 0.368), 90.63% calc(var(--intro-surf) * 0.381), 93.75% calc(var(--intro-surf) * 0.381), 96.88% calc(var(--intro-surf) * 0.364), 100% calc(var(--intro-surf) * 0.336), 100% 100%, 0 100%);
+  /* waves:end */
+}
+
+@keyframes intro-drift-back {
+  from {
+    transform: translateX(-6%);
+  }
+}
+
+/* The ivory card inside the front sheet: it undoes the sheet's drift and its rise, move for
+   move, and so stays where the gold card is while the sheet's edge passes over it */
+.intro-still-x,
+.intro-still-y {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+.intro-still-x {
+  animation: intro-still-x var(--intro-rise) linear var(--intro-rise-at) forwards;
+}
+
+@keyframes intro-still-x {
+  to {
+    transform: translateX(7%);
+  }
+}
+
+.intro-still-y {
+  transform: translateY(-100%);
+  animation: intro-still-y var(--intro-rise) var(--intro-surge) var(--intro-rise-at) forwards;
+}
+
+@keyframes intro-still-y {
+  to {
+    transform: translateY(var(--intro-surf));
+  }
+}
+
+/* The sheet is wider than the screen by a tenth of the screen each side, and taller than it
+   by the band: this is the screen's own box again */
+.intro-card-oil {
+  inset: 0 auto auto calc(100% / 12);
+  width: calc(100% / 1.2);
+  height: calc(100% - var(--intro-surf));
+}
+
+/* Still waiting for the page once the screen is gold: the drop breathes */
+.intro-card-oil .intro-drop {
+  animation: intro-wait 0.9s ease-in-out 3s infinite alternate;
+}
+
+@keyframes intro-wait {
+  to {
+    opacity: 0.35;
+    transform: scale(0.86);
+  }
+}
+
+/* ---------- The cover goes. By now it is the page's own gold, so the gold only has to fade.
+   The name does not fade: its two words shrink and draw up until they lie exactly on the name
+   in the header (the script measures where that is: --intro-s, -ax, -ay, -bx and -by), and the
+   header's own name takes over as the cover is taken away. The drop falls once more, and the
+   page's own entrance starts under it all. */
+
+html[data-intro~="lift"] .intro,
+html[data-intro~="skip"] .intro {
+  pointer-events: none;
+}
+
+html[data-intro~="lift"] .intro {
+  background: none;
+}
+
+html[data-intro~="lift"] .intro-card-foil,
+html[data-intro~="lift"] .intro-rise-back {
+  visibility: hidden;
+}
+
+html[data-intro~="lift"] .intro-fill {
+  animation: intro-out 0.5s linear 0.1s forwards;
+}
+
+@keyframes intro-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Each word shrinks about its outer top corner while the span around it carries it there */
+.intro-move-a .intro-word {
+  transform-origin: 0 0;
+}
+
+.intro-move-b .intro-word {
+  transform-origin: 100% 0;
+}
+
+html[data-intro~="land"] .intro-card-oil .intro-move {
+  animation: intro-move 0.82s var(--intro-glide) forwards;
+}
+
+html[data-intro~="land"] .intro-card-oil .intro-word {
+  animation: intro-shrink 0.82s var(--intro-glide) forwards;
+}
+
+html[data-intro~="land"] .intro-card-oil .intro-move-a {
+  --intro-x: var(--intro-ax);
+  --intro-y: var(--intro-ay);
+}
+
+html[data-intro~="land"] .intro-card-oil .intro-move-b {
+  --intro-x: var(--intro-bx);
+  --intro-y: var(--intro-by);
+}
+
+@keyframes intro-move {
+  to {
+    transform: translate(var(--intro-x), var(--intro-y));
+  }
+}
+
+@keyframes intro-shrink {
+  to {
+    transform: scale(var(--intro-s));
+  }
+}
+
+/* Stood one on the other, the words would cross on their way to one line: there they shrink
+   ahead of their travel, so the lower one has room to come alongside */
+@media (max-width: 760px) and (orientation: portrait) {
+  html[data-intro~="land"] .intro-card-oil .intro-word {
+    animation-timing-function: cubic-bezier(0.15, 0.5, 0.1, 1);
+  }
+}
+
+/* Until the words arrive, the header keeps its own name back */
+html[data-intro~="land"] .home-link .lockup-name {
+  visibility: hidden;
+}
+
+/* Where the header's name could not be found, the two words part and fade */
+html[data-intro="play lift"] .intro-card-oil .intro-move {
+  animation:
+    intro-move 0.8s cubic-bezier(0.5, 0, 0.2, 1) forwards,
+    intro-out 0.4s linear 0.1s forwards;
+  --intro-y: 0px;
+}
+
+html[data-intro="play lift"] .intro-card-oil .intro-move-a {
+  --intro-x: -18vw;
+}
+
+html[data-intro="play lift"] .intro-card-oil .intro-move-b {
+  --intro-x: 18vw;
+}
+
+html[data-intro~="lift"] .intro-card-oil .intro-fall {
+  animation:
+    intro-drop-fall 0.5s cubic-bezier(0.5, 0, 1, 0.6) forwards,
+    intro-out 0.2s linear 0.22s forwards;
+}
+
+html[data-intro~="lift"] .intro-card-oil .intro-drop {
+  animation: none;
+}
+
+html[data-intro~="lift"] .intro-card-oil .intro-line {
+  animation: intro-out 0.2s linear forwards;
+}
+
+/* Pressed before it had finished: the whole cover fades at once */
+html[data-intro~="skip"] .intro {
+  animation: intro-out 0.32s linear forwards;
+}
+
+/* ---------- The page under the cover */
+
+/* While the cover is down the page is drawn but nothing on it starts its own entrance, so each
+   begins as the cover lifts. (`animation` comes back with the attribute's next value.) */
+html[data-intro="play"] body > :not(.intro),
+html[data-intro="play"] body > :not(.intro) *,
+html[data-intro="play"] body > :not(.intro) *::before,
+html[data-intro="play"] body > :not(.intro) *::after {
+  animation: none;
+}
+
+/* The strip a desktop browser keeps for its scrollbar is not part of the page, so the cover
+   cannot reach it: it takes the card's colour, then the gold's, from here. A phone tints its
+   own bars from the same colour. */
+html[data-intro="play"] {
+  background: var(--navy-900);
+  scrollbar-color: transparent transparent;
+  animation: intro-canvas 0.01s linear 2s forwards;
+}
+
+@keyframes intro-canvas {
+  to {
+    background-color: var(--gold-600);
+  }
+}
+
+/* A page's own entrance leaves the name a moment to get out of its way */
+html[data-intro~="lift"] {
+  --enter-delay: 0.4s;
+}

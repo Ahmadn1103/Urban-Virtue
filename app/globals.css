@@ -61,8 +61,9 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --quick: 200ms;
   --slow: 800ms;
-  /* How long a page's own entrance waits: for the opening to lift, on the first page of a visit */
-  --enter-delay: 1.2s;
+  /* How long a page's own entrance waits before it starts. On the first page of a visit nothing
+     starts until the opening lifts (app/intro.css holds it back, and lengthens this a little). */
+  --enter-delay: 0.05s;
 
   color-scheme: light;
 }
@@ -71,10 +72,6 @@
   :root {
     --header-h: 64px;
   }
-}
-
-html[data-intro="seen"] {
-  --enter-delay: 0.05s;
 }
 
 /* A gold field. Type across it is ivory when large and navy when small. */
@@ -660,70 +657,6 @@ select.field {
    data-reveal) and lets their parts rise into place as they arrive. It does this with the Web
    Animations API, so there is nothing here to style: with no script, or for a visitor who has
    asked for reduced motion, the page is simply all there. */
-
-/* ---------- The opening: a circle of colour grows from the centre, fills the screen with gold,
-   then lifts to show the page. Once per visit (components/site/Intro). */
-
-.intro {
-  position: fixed;
-  inset: 0;
-  z-index: 400;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  background: var(--ivory-100);
-  pointer-events: none;
-  animation: intro-lift 0.6s var(--ease) 1.25s forwards;
-}
-
-.intro i {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 150vmax;
-  aspect-ratio: 1;
-  margin: -75vmax 0 0 -75vmax;
-  border-radius: 50%;
-  transform: scale(0);
-  animation: intro-grow 0.95s cubic-bezier(0.6, 0, 0.3, 1) forwards;
-}
-
-.intro i:nth-child(1) {
-  background: var(--ivory-300);
-  animation-delay: 0.15s;
-}
-
-.intro i:nth-child(2) {
-  background: var(--gold-600);
-  animation-delay: 0.38s;
-}
-
-@keyframes intro-grow {
-  from {
-    transform: scale(0.03);
-  }
-  to {
-    transform: scale(1);
-  }
-}
-
-@keyframes intro-lift {
-  to {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-
-/* Seen it already this visit, or prefers no motion: skip straight to the page */
-html[data-intro="seen"] .intro {
-  display: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .intro {
-    display: none;
-  }
-}
 
 /* ---------- Loading */
 

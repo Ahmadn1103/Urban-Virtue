@@ -525,6 +525,7 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
       // First real frame is up: lets the page fade out its loading skeleton
       drawn = true;
       canvas.classList.add("is-drawn");
+      firstFrameUp();
     }
     // At rest nothing is moving, so there is nothing to draw until wake()
     if (dragging || time - lastActivity < REST_AFTER + 1.5) raf = requestAnimationFrame(tick);
@@ -659,6 +660,11 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
 
   }
   let drawn = false;
+  // Resolves once the first frame is on screen (never for a still, which has no render loop)
+  let firstFrameUp;
+  const firstFrame = new Promise((resolve) => {
+    firstFrameUp = resolve;
+  });
   kick();
 
   // ---------- Public handle
@@ -768,6 +774,7 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
       step(0);
     },
     labelsReady,
+    firstFrame,
     // Render the current pose once and return it as an image URL
     snapshot(type = "image/webp", quality = 0.9) {
       resize();
