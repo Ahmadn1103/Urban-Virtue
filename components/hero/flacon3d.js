@@ -379,7 +379,14 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
 
   // ---------- Live state
   const timer = new THREE.Timer();
+  // Two clocks, in seconds. `life` is the wall's. `time` is the flacon's own, which every move
+  // below is timed by: it keeps with the wall's until a caller asks for a faster pace, and then
+  // runs `pace` times as fast, so a whole sequence (pour, fill, seal) can be hurried without
+  // retiming each move. `ahead` is how far it has run on.
+  let life = 0;
   let time = 0;
+  let pace = 1;
+  let ahead = 0;
   let raf = 0;
   const order = sizes.map((z) => z.id);
   let active = flacons[sizeId] || flacons[50];
@@ -513,10 +520,13 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
     raf = 0;
     if (!visible) return;
     timer.update();
-    const dt = Math.min(timer.getDelta(), 1 / 30);
-    time = timer.getElapsed();
+    const real = Math.min(timer.getDelta(), 1 / 30);
+    const dt = real * pace;
+    ahead += dt - real;
+    life = timer.getElapsed();
+    time = life + ahead;
     if (woke) {
-      lastActivity = time;
+      lastActivity = life;
       woke = false;
     }
     step(dt);
@@ -525,16 +535,18 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
       // First real frame is up: lets the page fade out its loading skeleton
       drawn = true;
       canvas.classList.add("is-drawn");
+      firstFrameUp();
     }
     // At rest nothing is moving, so there is nothing to draw until wake()
-    if (dragging || time - lastActivity < REST_AFTER + 1.5) raf = requestAnimationFrame(tick);
+    if (dragging || life - lastActivity < REST_AFTER + 1.5) raf = requestAnimationFrame(tick);
   }
 
   // Advance every animation by dt seconds and pose the scene
   function step(dt) {
     const motion = reduceMotion ? 0 : 1;
-    // The sway dies away over the last four seconds before rest
-    const sway = 1 - THREE.MathUtils.smoothstep(time - lastActivity, REST_AFTER - 4, REST_AFTER);
+    // The sway dies away over the last four seconds before rest. It keeps the wall's time, as
+    // the cap's bob does: neither hurries when the rest of the flacon is asked to.
+    const sway = 1 - THREE.MathUtils.smoothstep(life - lastActivity, REST_AFTER - 4, REST_AFTER);
 
     // Camera framing eases between sizes so larger flacons genuinely read larger
     const own = anatomy(active.spec).frameH;
@@ -585,7 +597,7 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
     capLift = damp(capLift, capOpen ? 1 : 0, reduceMotion ? 60 : 4.5, dt);
     Object.keys(flacons).forEach((id) => {
       const f = flacons[id];
-      const bob = capOpen ? Math.sin(time * 2.1) * 0.06 * motion * sway : 0;
+      const bob = capOpen ? Math.sin(life * 2.1) * 0.06 * motion * sway : 0;
       f.capPivot.position.set(capLift * (f.spec.capR * 2.4 + 0.3), f.a.capSeat + capLift * f.a.lift + bob, 0);
       f.capPivot.rotation.z = -capLift * 0.32;
     });
@@ -620,7 +632,7 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
         dragYaw = damp(dragYaw, home, 2.2, dt);
       }
     }
-    const idle = pointerOn ? 0 : Math.sin(time * 0.45) * 0.38 * motion * sway;
+    const idle = pointerOn ? 0 : Math.sin(life * 0.45) * 0.38 * motion * sway;
     yaw = damp(yaw, (pointerOn ? pointerYaw : idle) + dragYaw, 5, dt);
     pitch = damp(pitch, pointerOn ? pointerPitch : 0, 5, dt);
 
@@ -659,6 +671,11 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
 
   }
   let drawn = false;
+  // Resolves once the first frame is on screen (never for a still, which has no render loop)
+  let firstFrameUp;
+  const firstFrame = new Promise((resolve) => {
+    firstFrameUp = resolve;
+  });
   kick();
 
   // ---------- Public handle
@@ -739,6 +756,11 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
       shineAt = time;
       wake();
     },
+    // How many times faster than life the flacon moves from now on (1 is life's own pace)
+    setPace(times) {
+      pace = times;
+      wake();
+    },
     pointer(px, py) {
       pointerOn = true;
       pointerYaw = px * 0.9;
@@ -768,6 +790,7 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
       step(0);
     },
     labelsReady,
+    firstFrame,
     // Render the current pose once and return it as an image URL
     snapshot(type = "image/webp", quality = 0.9) {
       resize();
