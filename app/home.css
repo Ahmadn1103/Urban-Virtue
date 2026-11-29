@@ -211,6 +211,12 @@
   }
 }
 
+/* Behind the opening the flacon is already standing when the cover goes: it is uncovered with
+   the page, and has no fade of its own (components/home/HeroStage sets this) */
+.hm-flacon.is-there {
+  animation: none;
+}
+
 @keyframes hm-rise {
   from {
     opacity: 0;

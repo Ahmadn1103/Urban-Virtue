@@ -17,8 +17,9 @@ import { SIZES, findNote, formulaName, labelNotes, mixColor, tierFills } from "@
    shows the finished blend, and the letters keep one fixed depth.
 
    On the first page of a visit all of this is made ready under the opening (components/site/
-   Intro.tsx): the section asks the cover to stay down until the flacon is drawn, and the first
-   pour waits for the cover to lift. */
+   Intro.tsx): the section asks the cover to stay down until the flacon is drawn, the flacon is
+   already standing there as the cover goes, and the first pour follows at once. The opening and
+   the pouring together are over in three seconds. */
 
 // The house sells all three of these as single-note oils
 const BLEND = [
@@ -31,9 +32,21 @@ const PARTS = BLEND.map((b) => b.parts);
 const NAME = formulaName(NOTES);
 const STUDIO_LINK = `/custom-studio?notes=${NOTES.map((n) => n.id).join(",")}&parts=${PARTS.join(",")}`;
 
-// From when the page can be seen: the flacon has faded in by then
-const FIRST_POUR = 900;
-const BETWEEN_POURS = 1400;
+// The flacon composes the blend at five times life's pace, which is what lets the whole arrival
+// fit in three seconds. The times after it are the flacon's own, in seconds, as it would move at
+// life's pace (a pour's stream lasts 1.25 of them): PACE fits them to the clock.
+const PACE = 5;
+const POUR_EVERY = 1.4;
+// The liquid rises as the stream lands
+const POUR_LANDS = 0.5;
+// The cap goes back on this long after the last pour starts, and the blend is sealed after that
+const CAP_ON = 0.9;
+const SEALED = 0.5;
+// The light across the glass; then the flacon is back at life's pace
+const GLINT = 1.4;
+// How long after the page can be seen the first pour starts, in ms. Behind the opening the
+// flacon is standing there as the cover goes; otherwise it has to fade in first.
+const FIRST_POUR = { opened: 200, plain: 500 };
 
 // The emblem printed on the flacon's label
 const LOGO = "/logo.jpeg";
@@ -58,6 +71,9 @@ export default function HeroStage() {
   const [failed, setFailed] = useState(false);
   // The flacon's first frame is on screen with its label printed: nothing left to wait for
   const [ready, setReady] = useState(false);
+  // The opening was over this page when it came to life, so the flacon needs no entrance of
+  // its own: it is uncovered with the rest of the page
+  const [opened, setOpened] = useState(false);
 
   useEffect(() => {
     const host = frame.current;
@@ -72,6 +88,8 @@ export default function HeroStage() {
     const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms));
     const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const colors = NOTES.map((n) => n.color);
+    const underOpening = document.documentElement.dataset.intro === "play";
+    if (underOpening) setOpened(true);
 
     // Pour the first `count` notes, sharing the volume poured so far by their parts
     const fill = (count: number) => {
@@ -147,27 +165,29 @@ export default function HeroStage() {
         // The cap is already off when the page is first seen; the pouring starts then
         made.setCapOpen(true);
         stopWaiting = whenOpeningLifts(() => {
+          const first = underOpening ? FIRST_POUR.opened : FIRST_POUR.plain;
+          // A moment in the flacon's own time, as ms from now on the clock
+          const at = (seconds: number) => first + (seconds * 1000) / PACE;
+          later(() => flacon?.setPace(PACE), first);
           NOTES.forEach((note, i) => {
+            later(() => flacon?.pour(note.color), at(i * POUR_EVERY));
             later(() => {
-              flacon?.pour(note.color);
-              // The liquid rises as the stream lands
-              later(() => {
-                fill(i + 1);
-                flacon?.ping();
-                setPoured(i + 1);
-              }, 520);
-            }, FIRST_POUR + i * BETWEEN_POURS);
+              fill(i + 1);
+              flacon?.ping();
+              setPoured(i + 1);
+            }, at(i * POUR_EVERY + POUR_LANDS));
           });
-          const done = FIRST_POUR + NOTES.length * BETWEEN_POURS;
+          const capOn = (NOTES.length - 1) * POUR_EVERY + CAP_ON;
           later(() => {
             flacon?.setCapOpen(false);
             flacon?.shake();
-          }, done + 300);
+          }, at(capOn));
           later(() => {
             flacon?.setBlended(true);
             flacon?.shine();
             setSealed(true);
-          }, done + 1500);
+          }, at(capOn + SEALED));
+          later(() => flacon?.setPace(1), at(capOn + SEALED + GLINT));
         });
       })
       .catch(() => {
@@ -206,7 +226,11 @@ export default function HeroStage() {
           <span className="hm-line-2">Perfume</span>
         </h1>
 
-        <div className={"hm-flacon" + (drawn ? " is-drawn" : "") + (failed ? " is-flat" : "")}>
+        <div
+          className={
+            "hm-flacon" + (drawn ? " is-drawn" : "") + (failed ? " is-flat" : "") + (opened ? " is-there" : "")
+          }
+        >
           <div
             ref={frame}
             className="hm-flacon-frame"

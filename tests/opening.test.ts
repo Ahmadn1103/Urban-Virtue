@@ -57,7 +57,7 @@ test("the cover lifts once the oil has filled the screen, and not long after", (
 });
 
 test("the oil starts to rise as the drop lands", () => {
-  const lands = time("drop-at") + 440;
+  const lands = time("drop-at") + time("drop");
   assert.ok(Math.abs(time("rise-at") - lands) <= 150, `rise at ${time("rise-at")}, drop down at ${lands}`);
 });
 
@@ -68,4 +68,8 @@ test("the timetable runs in order", () => {
   const glide = css.match(/animation: intro-move ([0-9.]+)s var\(--intro-glide\)/);
   assert.ok(glide, "the name's move to the header has no time");
   assert.ok(OPENING.out >= Number(glide[1]) * 1000, "the cover is taken away before the name has arrived");
+});
+
+test("the cover is up within two seconds of its first frame", () => {
+  assert.ok(OPENING.least <= 2000, `least is ${OPENING.least}`);
 });

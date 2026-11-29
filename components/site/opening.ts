@@ -7,6 +7,7 @@
      "play lift"   the gold has filled the screen and the cover is going: entrances begin
                    ("play lift land" when the name is on its way to the header's)
      "play skip"   the visitor pressed something before it finished: the cover fades at once
+     "seen after"  the cover has gone and the page's own entrances are still finishing
      "seen"        it has played this visit, or never will (reduced motion, forced colours) */
 
 export const OPENING = {
@@ -18,13 +19,14 @@ export const OPENING = {
   hold: "data-intro-hold",
   // Times in ms from the cover's first frame. The gold has filled the screen by this one: keep
   // it in step with the times in app/intro.css (tests/opening.test.ts checks that it is).
-  least: 2650,
+  least: 1700,
   // However slowly the page is arriving, the cover goes by now
-  most: 5000,
+  most: 3000,
   // When the screen turns from mostly navy to mostly gold, for the phone's own bars
-  flood: 2000,
-  // How long the cover takes to go
-  out: 1000,
+  flood: 1250,
+  // How long the cover takes to go, and how long after that the page's entrances have finished
+  out: 700,
+  settle: 2000,
   // The card and the field, for the phone's bars: --navy-900 and --gold-600 in app/globals.css
   card: "#101a31",
   field: "#a38330",

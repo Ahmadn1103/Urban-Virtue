@@ -25,8 +25,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 const ADDRESS = process.argv[2] ?? "http://localhost:3100/";
 const OUT = path.resolve(process.argv[3] ?? path.join(ROOT, "demo", "opener"));
 const FPS = 60;
-// The opening, the name's way to the header, the three pours and the seal
-const SECONDS = 11.5;
+// The opening, the name's way to the header, the three pours and the seal take three seconds:
+// then a second of the page at rest
+const SECONDS = 4;
 
 const FILMS = [
   // 780 x 1688

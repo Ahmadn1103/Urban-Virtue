@@ -30,6 +30,7 @@ type Options = {
   most: number;
   flood: number;
   out: number;
+  settle: number;
   card: string;
   field: string;
   clock: string;
@@ -139,9 +140,11 @@ function opening(o: Options) {
       state("play " + how + (how === "lift" && land() ? " land" : ""));
       doc.dispatchEvent(new Event(o.event));
       setTimeout(() => {
-        state("seen");
+        // After a lift the page's entrances are still running: "after" lasts until they are done
+        state(how === "lift" ? "seen after" : "seen");
         bars.remove();
         landing.forEach((k) => root.style.removeProperty("--intro-" + k));
+        if (how === "lift") setTimeout(() => state("seen"), o.settle);
       }, o.out);
     };
 

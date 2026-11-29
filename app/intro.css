@@ -13,8 +13,10 @@
    browser animates off the main thread: the opening stays smooth while the page behind it is
    downloading and starting up.
 
-   The times here are the opening's timetable. If they change, change `least` in
-   components/site/opening.ts to the moment the oil has filled the screen.
+   The times here are the opening's timetable: the cover is up by 1.7 seconds, and with the
+   home page's pouring after it (components/home/HeroStage) the whole arrival takes three. If
+   they change, change `least` in components/site/opening.ts to the moment the oil has filled
+   the screen.
    ========================================================================== */
 
 :root {
@@ -30,12 +32,14 @@
   --intro-name: min(100vw - 2 * var(--gutter), 1180px);
   /* The depth of the band the oil's surface moves in: its slope and its swell */
   --intro-surf: clamp(56px, 16vw, 148px);
-  /* When the drop lets go, and when the oil it lands in starts to rise */
-  --intro-drop-at: 0.9s;
-  --intro-rise-at: 1.3s;
-  --intro-rise: 1.2s;
+  /* When the drop lets go and how long it falls, and when the oil it lands in starts to rise
+     and how long that takes */
+  --intro-drop-at: 0.52s;
+  --intro-drop: 0.3s;
+  --intro-rise-at: 0.78s;
+  --intro-rise: 0.84s;
   /* How far ahead of the gold its paler far edge runs */
-  --intro-lead: 0.012s;
+  --intro-lead: 0.008s;
   /* The oil surges in, slows as it passes through the name, and is gone quickly at the top */
   --intro-surge: cubic-bezier(0.2, 0.55, 0.7, 0.45);
   /* The name's way up to the header: a slow start, then a long settle */
@@ -178,7 +182,7 @@ html[data-intro~="play"] .intro {
 /* ---------- On the navy: the letters rise in one after another, then the drop forms and falls */
 
 .intro-card-foil .intro-letter {
-  animation: intro-letter 0.8s var(--ease) calc(0.1s + var(--n) * 30ms) both;
+  animation: intro-letter 0.55s var(--ease) calc(0.04s + var(--n) * 18ms) both;
 }
 
 @keyframes intro-letter {
@@ -188,7 +192,7 @@ html[data-intro~="play"] .intro {
 }
 
 .intro-card-foil .intro-line {
-  animation: intro-line 0.7s var(--ease) 0.52s both;
+  animation: intro-line 0.45s var(--ease) 0.26s both;
 }
 
 @keyframes intro-line {
@@ -201,8 +205,8 @@ html[data-intro~="play"] .intro {
 /* It swells from its point, hangs a moment, then lets go and stretches as it falls */
 .intro-card-foil .intro-drop {
   animation:
-    intro-drop-form 0.44s cubic-bezier(0.3, 1.5, 0.5, 1) 0.42s both,
-    intro-drop-stretch 0.44s cubic-bezier(0.5, 0, 1, 0.6) var(--intro-drop-at) forwards;
+    intro-drop-form 0.26s cubic-bezier(0.3, 1.5, 0.5, 1) 0.24s both,
+    intro-drop-stretch var(--intro-drop) cubic-bezier(0.5, 0, 1, 0.6) var(--intro-drop-at) forwards;
 }
 
 @keyframes intro-drop-form {
@@ -218,7 +222,7 @@ html[data-intro~="play"] .intro {
 }
 
 .intro-card-foil .intro-fall {
-  animation: intro-drop-fall 0.44s cubic-bezier(0.5, 0, 1, 0.6) var(--intro-drop-at) forwards;
+  animation: intro-drop-fall var(--intro-drop) cubic-bezier(0.5, 0, 1, 0.6) var(--intro-drop-at) forwards;
 }
 
 @keyframes intro-drop-fall {
@@ -337,7 +341,7 @@ html[data-intro~="play"] .intro {
 
 /* Still waiting for the page once the screen is gold: the drop breathes */
 .intro-card-oil .intro-drop {
-  animation: intro-wait 0.9s ease-in-out 3s infinite alternate;
+  animation: intro-wait 0.9s ease-in-out 2s infinite alternate;
 }
 
 @keyframes intro-wait {
@@ -368,7 +372,7 @@ html[data-intro~="lift"] .intro-rise-back {
 }
 
 html[data-intro~="lift"] .intro-fill {
-  animation: intro-out 0.5s linear 0.1s forwards;
+  animation: intro-out 0.32s linear 0.04s forwards;
 }
 
 @keyframes intro-out {
@@ -387,11 +391,11 @@ html[data-intro~="lift"] .intro-fill {
 }
 
 html[data-intro~="land"] .intro-card-oil .intro-move {
-  animation: intro-move 0.82s var(--intro-glide) forwards;
+  animation: intro-move 0.55s var(--intro-glide) forwards;
 }
 
 html[data-intro~="land"] .intro-card-oil .intro-word {
-  animation: intro-shrink 0.82s var(--intro-glide) forwards;
+  animation: intro-shrink 0.55s var(--intro-glide) forwards;
 }
 
 html[data-intro~="land"] .intro-card-oil .intro-move-a {
@@ -432,8 +436,8 @@ html[data-intro~="land"] .home-link .lockup-name {
 /* Where the header's name could not be found, the two words part and fade */
 html[data-intro="play lift"] .intro-card-oil .intro-move {
   animation:
-    intro-move 0.8s cubic-bezier(0.5, 0, 0.2, 1) forwards,
-    intro-out 0.4s linear 0.1s forwards;
+    intro-move 0.55s cubic-bezier(0.5, 0, 0.2, 1) forwards,
+    intro-out 0.28s linear 0.06s forwards;
   --intro-y: 0px;
 }
 
@@ -447,8 +451,8 @@ html[data-intro="play lift"] .intro-card-oil .intro-move-b {
 
 html[data-intro~="lift"] .intro-card-oil .intro-fall {
   animation:
-    intro-drop-fall 0.5s cubic-bezier(0.5, 0, 1, 0.6) forwards,
-    intro-out 0.2s linear 0.22s forwards;
+    intro-drop-fall 0.36s cubic-bezier(0.5, 0, 1, 0.6) forwards,
+    intro-out 0.14s linear 0.14s forwards;
 }
 
 html[data-intro~="lift"] .intro-card-oil .intro-drop {
@@ -456,12 +460,12 @@ html[data-intro~="lift"] .intro-card-oil .intro-drop {
 }
 
 html[data-intro~="lift"] .intro-card-oil .intro-line {
-  animation: intro-out 0.2s linear forwards;
+  animation: intro-out 0.14s linear forwards;
 }
 
 /* Pressed before it had finished: the whole cover fades at once */
 html[data-intro~="skip"] .intro {
-  animation: intro-out 0.32s linear forwards;
+  animation: intro-out 0.25s linear forwards;
 }
 
 /* ---------- The page under the cover */
@@ -481,7 +485,7 @@ html[data-intro="play"] body > :not(.intro) *::after {
 html[data-intro="play"] {
   background: var(--intro-card);
   scrollbar-color: transparent transparent;
-  animation: intro-canvas 0.01s linear 2s forwards;
+  animation: intro-canvas 0.01s linear 1.25s forwards;
 }
 
 @keyframes intro-canvas {
@@ -490,7 +494,10 @@ html[data-intro="play"] {
   }
 }
 
-/* A page's own entrance leaves the name a moment to get out of its way */
-html[data-intro~="lift"] {
-  --enter-delay: 0.4s;
+/* A page's own entrance leaves the name a moment to get out of its way. "after" keeps the
+   same wait until every entrance has finished: were it to change while one was running, that
+   entrance would jump. */
+html[data-intro~="lift"],
+html[data-intro~="after"] {
+  --enter-delay: 0.2s;
 }
