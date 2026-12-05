@@ -63,9 +63,23 @@ These are noted in the code where they apply.
 8. **The colour scheme.** The agreement asks for "deep navy blue and foil gold ... applied across the whole site". The first build did that with navy backgrounds; the client then asked for the blue backgrounds to go and for three colours with clear roles. The site now uses both of the agreement's colours the other way round: gold for the fields, navy for the buttons, the emblem and the type. If the agreement is to match the site, that sentence wants a line in writing.
 9. **The opening's navy card.** The opening starts on the emblem's own navy, with the name in gold, for about a second and a half before the gold fills the screen. That is the one navy field on the site, and the client asked for the blue backgrounds to go (item 8), so it wants showing to them (`demo/opener/`). To start on another colour, change `--intro-card` in `app/intro.css` and `card` in `components/site/opening.ts`, and the colour of the name on it (`.intro-card-foil`).
 
+## Client review, 29 November
+
+The client saw the demo and asked for three things, all done:
+
+1. **The new emblem everywhere.** The source is `assests/new logo.jpeg`. Its copies in `public/brand/`: `uv-logo.jpg` (1024 px, for the header, the seals and link previews), `uv-logo-512.jpg` (the flacon's printed label), and `uv-logo-720.avif` / `.webp` (the opening). The favicon and app icons (`app/favicon.ico`, `app/icon.png`, `app/apple-icon.png`) are the UV monogram cut from it.
+2. **A brighter gold.** From mustard (`#a38330`) to the gold foil of the emblem's lettering (`#d2a845`); see "Design system".
+3. **The emblem in the opening.** It stands before the name, as it does in the header, and lands on the header's emblem as the name lands on the header's name.
+
+He also asked that the home page's two buttons be seen without scrolling: on screens wider than 760 px the headline is now sized by the screen's height as well as its width (`--hm-fit` in `app/home.css`).
+
+The 3D render of the real bottle waits for the new bottles, which are delayed. The site launches on 1 January either way.
+
 ## Photographs
 
 The 27 fragrance photographs are the house's own and are used as they are. The single-note oils use the stock pictures from the current store. When the December photographs arrive: put the files in `public/images`, point the `Local image file` column of the CSV at them, and update the image paths in `content/culture.ts`, `content/events.ts`, `content/drops.ts` and the ones named in `app/page.tsx` and `app/about/page.tsx`.
+
+The sources were resized to at most 1800 px on the long edge (41 MB down to 30 MB); the full-size originals are in `assests/images-originals/`, which is not committed. Pictures are served as AVIF or WebP and kept for 31 days (`images` in `next.config.ts`). The optimised copies cannot be invalidated: a replaced picture needs a new file name (or `.next/cache/images` cleared).
 
 On the home page every photograph is used once. Because the house used one picture for several fragrances, the families' round pictures are chosen by hand (`FAMILY_PHOTOS` in `app/page.tsx`) and so are the three pictures in the art and culture section (`WALL`).
 
@@ -77,19 +91,23 @@ On the home page every photograph is used once. Because the house used one pictu
 - `lib/flaconStills.ts` renders still pictures of sealed flacons for the bag, the shop card and the home page. Bump `VERSION` there whenever the flacon's look changes, so cached pictures are redrawn.
 - The flacon is drawn on a transparent canvas with no ground under it, lit to stand on gold. `liquidOpacity` thins the perfume: the home page uses it so the headline reads through the flacon.
 - Above 1100 px wide the studio fills one screen: `--chrome-h` is the measured height of the notice and header, set by `blend.js`. Once a blend is sealed the three slots give way to the result, so "Add to bag" stays on screen.
-- `tools/bottle-render/` holds the Blender scripts from the first demo. The only thing still used from them is `public/hero/bottle-empty.webp`, the picture shown where WebGL is unavailable; the note thumbnails beside it are no longer referenced.
+- `tools/bottle-render/` holds the Blender scripts from the first demo. The only thing still used from them is `public/hero/bottle-empty.webp`, the studio's picture where WebGL is unavailable; the note thumbnails beside it are no longer referenced.
+- **The home page's still** (`public/hero/flacon-still.avif`, 21 KB, and `.webp`) is the hero flacon in its opening pose (empty, cap on, label printed), rendered by `flacon3d.js` itself at 720 x 900 and twice the pixel density. It shows until the live flacon is drawn (`is-ready`), and wherever WebGL is missing. The camera frames the flacon by the frame's height, so the still is sized by height and lines up exactly. If the flacon or its label changes, render it again: create the flacon as `HeroStage` does, with `reduceMotion: true`, await `labelsReady`, then `settle()` and `snapshot("image/png")`, and convert the picture.
+- **Kept light for slow machines** (`flacon3d.js`): shaders compile off the main thread (`compileAsync`) and nothing is drawn until they are done; `ready` resolves once the flacon is on screen with its label. Live flacons draw at most 1.5x the pixel density, with antialiasing only on low-density screens, and on the default GPU. A pointer move keeps the flacon drawing for 1.5 seconds, not the full twelve. Callers build only the sizes they show (the hero builds the 50 ml alone).
 
 ## The bag and checkout
 
 - `lib/bag-core.ts` holds the rules; `lib/bag.ts` wraps it with the cookie. A bag line is a fragrance in one size, or a custom blend. Only the shopper's choices are stored: names and prices are worked out from the catalogue on every read, so an edited cookie or request cannot change a price.
 - Checkout is one button. `POST /api/checkout` builds a Square order from the bag (`lib/checkout.ts`) and returns the address of a Square-hosted payment page, which also collects the delivery address. Custom blends go to Square as ad hoc lines with the recipe in the line's note.
 - Modes: no keys is **test** (nothing charged, and the pages say so); keys with `SQUARE_ENVIRONMENT` unset is Square's **sandbox**; `SQUARE_ENVIRONMENT=production` is **live**.
+- Every call to Square gives up after 8 seconds (`lib/square.ts`). A timeout or a dropped connection is a `SquareError` like Square's own refusals, so checkout and sign-up answer with their friendly message, never a crash. Nothing is retried on its own: a payment must never be sent twice.
+- In the bag, a change of quantity or a removal shows at once and is sent in the background, one request at a time (the bag is a cookie, so two at once would each start from the same old copy). If one fails, only that change is undone and a message says so. Checkout waits for any change still on its way, so Square gets the bag on screen.
 
 ## Design system
 
 Three colours, each with one job (`app/globals.css`):
 
-- **Gold** (primary) is the field colour: the header, the opening of every page, the bands, the footer, and the giant words set across ivory. Add the class `gold` to a section to make one.
+- **Gold** (primary) is the field colour: the header, the opening of every page, the bands, the footer, and the giant words set across ivory. Add the class `gold` to a section to make one. It is the gold foil of the emblem's lettering (`--gold-600: #d2a845`, with `--gold-700` and `--gold-500` a step either side). The giant words on ivory use the deeper `--gold-700`, so they still read on the light page.
 - **Ivory** (secondary) is the page everything else is read on. `ivory` puts an ivory sheet back on a gold field (the studio's two panels).
 - **Navy** (accent) is the emblem, the type, and the one button a screen most wants pressed.
 
@@ -103,14 +121,14 @@ The home page's two main actions are the ways into the studio, at the client's r
 
 Motion:
 
-- **The opening** (`components/site/Intro.tsx`, `app/intro.css`, `components/site/opening.ts`): a navy card with the house's name in gold, as on its emblem. A drop of oil forms between the two words and falls; where it lands the gold rises and fills the screen, and the name turns ivory as the surface passes it. Then the name shrinks up into its place in the header and the page is there, on the same gold. On an upright phone the two words stand one on the other and fill the screen's width (they are the same width to within a hair). It plays once per visit (a `sessionStorage` flag), never with reduced motion, and not at all without scripts; a press, a key or a turn of the wheel ends it early. `demo/opener/` has it filmed on a phone and on a desktop; `tools/opening/film.mjs` films it again after a change.
+- **The opening** (`components/site/Intro.tsx`, `app/intro.css`, `components/site/opening.ts`): a navy card with the house's emblem and its name in gold, as on the emblem itself. A drop of oil forms between the two words and falls; where it lands the gold rises and fills the screen, and the name turns ivory as the surface passes it. Then the emblem and the name shrink up into their places in the header (the script measures both: `--intro-s`, `-ax` ... for the words, `--intro-cs`, `-cx`, `-cy` for the emblem), and the page is there, on the same gold. The emblem, its gap and the name with its drop measure 7.417em, which sizes the name; `tests/opening.test.ts` checks the sum. On an upright phone the two words stand one on the other and fill the screen's width (they are the same width to within a hair). It plays once per visit (a `sessionStorage` flag), never with reduced motion, and not at all without scripts; a press, a key or a turn of the wheel ends it early. `demo/opener/` has it filmed on a phone and on a desktop; `tools/opening/film.mjs` films it again after a change.
   - It is on screen from the first paint, and the page loads behind it. The name is drawn from outlines (`components/site/wordmark.ts`, written by `tools/opening/wordmark.py`), so it does not wait for a web font, and every move is a transform or an opacity, so it stays smooth while the browser is busy starting the page. The oil's surface is two clip-path outlines written by `tools/opening/waves.mjs`.
-  - The cover lifts once its 1.7 seconds are up and the page is ready to be seen: the fonts are in, every picture in the first screen has loaded, and nothing on the page is asking it to wait. An element asks by carrying `data-intro-hold`: the home page's flacon does until it is drawn. It never waits past 3 seconds. Nothing under the cover starts its own entrance until it lifts, and the flacon's first pour waits for it too (`whenOpeningLifts`).
+  - The cover lifts once its 1.7 seconds are up and the page is ready to be seen: the fonts are in, every picture in the first screen has loaded, and nothing on the page is asking it to wait. An element asks by carrying `data-intro-hold`: the home page's flacon does until it is drawn. It never waits past 3 seconds. Nothing under the cover starts its own entrance until it lifts, and the flacon's first pour waits for it too (`whenOpeningLifts`; `lib/afterIntro.ts` is the same as a promise, used by the flacon stills and the studio's scene).
   - On the home page the whole arrival takes three seconds: the cover is up at 1.7, the name is in the header by 2.3, and the flacon, already standing there as the cover goes, has been filled and sealed by 3. To fit, the flacon composes its blend at five times life's pace (`PACE` in `components/home/HeroStage.tsx`, `setPace` in `flacon3d.js`); in the studio it moves at life's pace, as before.
   - `<html data-intro>` says where it is (the values are listed in `opening.ts`). To retime it, change the times at the top of `app/intro.css` and `least` in `opening.ts` together.
-- **What loads when.** The flacon's code (Three.js, the largest file on the site) and the emblem for its label are listed in the home page's `<head>` as files to fetch at once (`components/hero/FlaconAhead.tsx`), so they download alongside the page, not after it has come to life. The still flacon further down the home page (`StudioFlacon`) is not drawn until it is within a screen of being seen, which keeps a second WebGL renderer out of the way while the page starts.
+- **What loads when.** The flacon's code (Three.js, the largest file on the site) and the emblem for its label are listed in the home page's `<head>` as files to fetch at once (`components/hero/FlaconAhead.tsx`), so they download alongside the page, not after it has come to life. The still flacon further down the home page (`StudioFlacon`) is not drawn until it is within a screen of being seen, which keeps a second WebGL renderer out of the way while the page starts. The shop's grid is in the page's HTML and is not built a second time in the browser; only a small part reads the address for filters (`components/shop/ShopBrowser.tsx`).
 - **Entrances** (`components/site/Reveals.tsx`): anything marked `data-reveal` below the fold rises into place as it arrives. It uses the Web Animations API and writes no classes or attributes, because React reports any attribute it did not put there itself.
-- **The home page's headline** is cut as blocks: 24 hard-edged copies in a darker gold stand behind each letter, and their direction eases toward the pointer (`--ex`, `--ey`, steered by `components/home/HeroStage.tsx`). The client asked for the word to look 3D and to run through the bottle; it is the one place the site uses `text-shadow`.
+- **The home page's headline** is cut as blocks: 16 hard-edged copies in a darker gold stand behind each letter, and their direction eases toward the pointer (`--ex`, `--ey`, steered by `components/home/HeroStage.tsx`). The client asked for the word to look 3D and to run through the bottle; it is the one place the site uses `text-shadow`. Each step of the lean repaints the giant word, so the copies were cut from 24 to 16 at twice the step (the same depth), and the lean stops as soon as a change would be too small to see.
 - **Nothing moves forever on its own.** The flacon sways while something is happening and for twelve seconds after, then comes to rest facing front and stops drawing until it is touched again (`wake()` in `flacon3d.js`). The emblem's ring of words turns with the scroll, not with the clock, and stands still in browsers that cannot tie an animation to scrolling.
 - Buttons give slightly when pressed. Everything is transform and opacity, and everything stands still for a visitor who asks for reduced motion.
 
@@ -121,7 +139,7 @@ Motion:
 ```bash
 npm install --legacy-peer-deps   # eslint-config-next is pinned to 14.x; see below
 npm run dev                      # http://localhost:3000
-npm test                         # 83 tests, Node's own test runner, no extra dependencies
+npm test                         # 84 tests, Node's own test runner, no extra dependencies
 npx tsc --noEmit                 # type check
 npm run build                    # production build
 ```
@@ -129,4 +147,4 @@ npm run build                    # production build
 - Tests are in `tests/` and cover the pure logic: sizes and prices, the bag, the Square order, sign-up validation, drop dates, blend arithmetic and blend links. `tests/opening.test.ts` holds the opening's letters, stylesheet and timetable to each other. `tools/test/register.mjs` lets Node resolve the `@/` imports.
 - `AGENTS.md` asks that the Next.js docs in `node_modules/next/dist/docs/` be read before changing framework code: this version differs from older ones (async `params` and `cookies`, `preload` on images, `revalidate` on pages).
 - `npm run lint` does not run: `eslint.config.mjs` imports a path the pinned `eslint-config-next` 14.x does not export. This predates the redesign and does not block builds.
-- Deploying: `vercel.json` sets the install command, caching for `/images`, `/hero` and `/art`, and security headers. Set the environment variables from `.env.example` in Vercel.
+- Deploying: pushing to `main` on GitHub deploys through Vercel. `vercel.json` sets the install command, caching for `/images`, `/hero`, `/art` and `/brand`, and security headers. Set the environment variables from `.env.example` in Vercel.
