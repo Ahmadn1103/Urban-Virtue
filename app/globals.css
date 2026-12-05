@@ -62,8 +62,9 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --quick: 200ms;
   --slow: 800ms;
-  /* How long a page's own entrance waits: for the opening to lift, on the first page of a visit */
-  --enter-delay: 1.6s;
+  /* How long a page's own entrance waits before it starts. On the first page of a visit nothing
+     starts until the opening lifts (app/intro.css holds it back, and lengthens this a little). */
+  --enter-delay: 0.05s;
 
   color-scheme: light;
 }
@@ -72,10 +73,6 @@
   :root {
     --header-h: 64px;
   }
-}
-
-html[data-intro="seen"] {
-  --enter-delay: 0.05s;
 }
 
 /* A gold field. Type across it is ivory when large and navy when small. */
@@ -661,144 +658,9 @@ select.field {
    Animations API, so there is nothing here to style: with no script, or for a visitor who has
    asked for reduced motion, the page is simply all there. */
 
-/* ---------- The opening: gold fills the screen, the lockup ([emblem] Urban Virtue) rises in
-   ivory, then flies up onto the header's own lockup while the gold fades. Once per visit (components/site/Intro).
-   Only transform and opacity move, so it runs on the compositor and stays smooth on slow machines.
-   Timeline: gold 0.1s-0.9s; words and emblem 0.5s-1.2s; flight 1.6s-2.35s; gone at 2.4s.
-   The flight is started by the Intro script (data-intro="flying"); without script the cover just
-   fades at 2.8s. Keep in step with --enter-delay and lib/afterIntro. */
-
-.intro {
-  position: fixed;
-  inset: 0;
-  z-index: 400;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  background: var(--ivory-100);
-  pointer-events: none;
-  contain: strict;
-  animation: intro-lift 0.5s var(--ease) 2.8s forwards;
-}
-
-.intro i {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 150vmax;
-  aspect-ratio: 1;
-  margin: -75vmax 0 0 -75vmax;
-  border-radius: 50%;
-  background: var(--gold-600);
-  transform: scale(0);
-  will-change: transform;
-  transition: opacity 0.55s linear 0.1s;
-  animation: intro-grow 0.8s cubic-bezier(0.6, 0, 0.3, 1) 0.1s forwards;
-}
-
-@keyframes intro-grow {
-  from {
-    transform: scale(0.03);
-  }
-  to {
-    transform: scale(1);
-  }
-}
-
-/* The lockup, built like the header's (.lockup): the emblem, then the name in Oswald, ivory,
-   upper case. --intro-seal and --intro-gap are copied from the header by the script so the two match exactly;
-   it flies as one piece from its left edge (--intro-fly-x, -y, -s, also measured). */
-.intro-lockup {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: var(--intro-gap, 0.45em);
-  transform-origin: left center;
-  font-family: var(--font-display);
-  font-size: clamp(2.6rem, 10vw, 8rem);
-  font-weight: 600;
-  line-height: 1;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: var(--ivory-50);
-  will-change: transform;
-  transition: transform 0.75s cubic-bezier(0.65, 0, 0.25, 1);
-}
-
-.intro-word {
-  display: block;
-  opacity: 0;
-  transform: translateY(0.35em);
-  animation: intro-rise 0.6s var(--ease) 0.5s forwards;
-}
-
-.intro-seal {
-  display: block;
-  width: var(--intro-seal, 1.6em);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  overflow: hidden;
-  flex-shrink: 0;
-  opacity: 0;
-  transform: scale(0.6) rotate(-20deg);
-  animation: intro-rise 0.7s var(--ease) 0.4s forwards;
-}
-
-.intro-seal img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-@keyframes intro-rise {
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes intro-lift {
-  to {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-
-/* The flight: the gold fades, the page shows through, and the name lands on the header's */
-html[data-intro="flying"] .intro {
-  background: transparent;
-}
-
-html[data-intro="flying"] .intro i {
-  opacity: 0;
-}
-
-html[data-intro="flying"] .intro-lockup {
-  transform: translate(var(--intro-fly-x, 0px), var(--intro-fly-y, -40vh)) scale(var(--intro-fly-s, 0.2));
-}
-
-/* The header's own lockup waits under the cover and takes over, in place, the moment the flight
-   lands (the intro's lockup is then exactly on top of it, so the swap can't be seen) */
-html[data-intro="playing"] .site-header .lockup,
-html[data-intro="flying"] .site-header .lockup {
-  opacity: 0;
-}
-
-/* Seen it already this visit, or prefers no motion: skip straight to the page */
-html[data-intro="seen"] .intro {
-  display: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .intro {
-    display: none;
-  }
-}
-
 /* ---------- The home hero's flacon, as a still of its opening pose (components/home/HeroStage).
-   It stands in until the live flacon has drawn, and wherever WebGL is missing. The 3D camera
+   It stands in until the live flacon has drawn with its label (is-ready), and wherever WebGL
+   is missing. The 3D camera
    frames the flacon by the frame's height, so the still is sized by height too and lines up. */
 .hm-hero .hm-flacon .hm-flacon-frame,
 .hm-hero .hm-flacon.is-flat .hm-flacon-frame {
@@ -809,7 +671,7 @@ html[data-intro="seen"] .intro {
   );
 }
 
-.hm-hero .hm-flacon.is-drawn .hm-flacon-frame {
+.hm-hero .hm-flacon.is-ready .hm-flacon-frame {
   background-image: none;
 }
 

@@ -136,14 +136,15 @@
 }
 
 /* The two ways into the studio ask to be pressed: once the page has settled, each arrow leans
-   forward, one after the other, and that is all */
+   forward, one after the other, and that is all. (Timed from when the page can be seen: on the
+   first page of a visit, from when the opening lifts.) */
 @media (prefers-reduced-motion: no-preference) {
   .hm-foot .btn-xl::after {
-    animation: hm-nudge 0.9s var(--ease) 4.2s 2;
+    animation: hm-nudge 0.9s var(--ease) 3.2s 2;
   }
 
   .hm-note .btn-xl::after {
-    animation-delay: 4.65s;
+    animation-delay: 3.65s;
   }
 
   .hm-foot .btn-xl:hover::after {
@@ -203,6 +204,12 @@
   .hm-foot {
     animation-delay: calc(var(--enter-delay) + 380ms);
   }
+}
+
+/* Behind the opening the flacon is already standing when the cover goes: it is uncovered with
+   the page, and has no fade of its own (components/home/HeroStage sets this) */
+.hm-flacon.is-there {
+  animation: none;
 }
 
 @keyframes hm-rise {
