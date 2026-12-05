@@ -126,7 +126,7 @@ function drawLabel(ctx, logo, fonts, text, volume) {
   const cx = LABEL_W / 2;
   const navy = "#14213d";
   const ivory = "#fbf7ec";
-  const gold = "#c9aa55";
+  const gold = "#dfb35e";
   const plateTop = 250;
   ctx.clearRect(0, 0, LABEL_W, LABEL_H);
   ctx.textAlign = "center";
@@ -300,12 +300,22 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
   canvas.className = "flacon-canvas";
   canvas.setAttribute("aria-hidden", "true");
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+  // Live: MSAA only on low-density screens (on dense ones the pixels already hide the edges)
+  // and at most 1.5x, which keeps the glass sharp at a fraction of the fill cost of 2x.
+  // Stills keep 2x + MSAA since they render once. "default" lets laptops stay on the
+  // integrated GPU instead of waking the discrete one.
+  const dpr = window.devicePixelRatio || 1;
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: still ? true : dpr < 1.5,
+    alpha: true,
+    powerPreference: "default",
+  });
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
-  renderer.setPixelRatio(still ? 2 : Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(still ? 2 : Math.min(dpr, 1.5));
   host.appendChild(canvas);
 
   const scene = new THREE.Scene();
@@ -324,7 +334,7 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
   scene.add(key, rim, sweep, new THREE.AmbientLight(0xffffff, 0.25));
 
   const shared = {
-    anisotropy: renderer.capabilities.getMaxAnisotropy(),
+    anisotropy: Math.min(4, renderer.capabilities.getMaxAnisotropy()),
     glassBack: glassMaterial({ side: THREE.BackSide, opacity: 0.07, edge: 0.2 }),
     glassFront: glassMaterial({ side: THREE.FrontSide, opacity: 0.1, edge: 0.4 }),
     glassBase: glassMaterial({ side: THREE.FrontSide, opacity: 0.22, edge: 0.24, tint: 0xfff0cc }),
@@ -381,8 +391,9 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
   const timer = new THREE.Timer();
   let time = 0;
   let raf = 0;
+  // sizes may be any subset (the home hero builds only the 50 ml): fall back to the first built
   const order = sizes.map((z) => z.id);
-  let active = flacons[sizeId] || flacons[50];
+  let active = flacons[sizeId] || flacons[50] || flacons[order[0]];
   active.theta = active.from = active.to = 0;
 
   const tiers = [0, 1, 2].map(() => ({ h: 0, target: 0, color: new THREE.Color(0xc88a55), goal: new THREE.Color(0xc88a55) }));
@@ -416,6 +427,17 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
   const REST_AFTER = 12; // seconds of quiet before it is at rest
   let lastActivity = 0;
   let woke = true;
+  // Pointer follow only needs frames while the tilt eases toward the cursor (damp rate 5:
+  // under 0.1% left after 1.5 s), not the full sway-and-rest cycle a real change gets
+  const POINTER_TAIL = 1.5;
+  let pointerAt = -Infinity;
+  let pointerWoke = false;
+
+  // Shaders compile in the background (KHR_parallel_shader_compile) before the first frame,
+  // so building the flacon doesn't freeze the page; the canvas stays transparent until then
+  let compiled = false;
+  let disposed = false;
+  let frameWaiters = [];
 
   // ---------- Label printing
   const fonts = {
@@ -500,13 +522,27 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
 
   // ---------- Render loop
   function kick() {
-    if (!still && !raf) raf = requestAnimationFrame(tick);
+    if (!still && compiled && !disposed && !raf) raf = requestAnimationFrame(tick);
   }
 
   // Something changed: draw again, and count the quiet from now
   function wake() {
     woke = true;
     kick();
+  }
+
+  // The pointer moved: draw until the tilt has caught up, without restarting the quiet count
+  function pointerWake() {
+    pointerWoke = true;
+    kick();
+  }
+
+  // Resolves once a frame has been drawn after this call
+  function nextDrawnFrame() {
+    return new Promise((resolve) => {
+      frameWaiters.push(resolve);
+      kick();
+    });
   }
 
   function tick() {
@@ -519,6 +555,10 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
       lastActivity = time;
       woke = false;
     }
+    if (pointerWoke) {
+      pointerAt = time;
+      pointerWoke = false;
+    }
     step(dt);
     renderer.render(scene, camera);
     if (!drawn) {
@@ -526,8 +566,15 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
       drawn = true;
       canvas.classList.add("is-drawn");
     }
+    if (frameWaiters.length) {
+      const waiting = frameWaiters;
+      frameWaiters = [];
+      waiting.forEach((resolve) => resolve());
+    }
     // At rest nothing is moving, so there is nothing to draw until wake()
-    if (dragging || time - lastActivity < REST_AFTER + 1.5) raf = requestAnimationFrame(tick);
+    if (dragging || time - lastActivity < REST_AFTER + 1.5 || time - pointerAt < POINTER_TAIL) {
+      raf = requestAnimationFrame(tick);
+    }
   }
 
   // Advance every animation by dt seconds and pose the scene
@@ -659,7 +706,26 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
 
   }
   let drawn = false;
-  kick();
+
+  // Compile every material up front (hidden meshes included) without blocking on the driver;
+  // nothing is drawn until it's done, so whatever sits behind the canvas shows meanwhile
+  let compiling;
+  try {
+    compiling = renderer.compileAsync(scene, camera);
+  } catch {
+    compiling = Promise.resolve(); // the first render compiles instead
+  }
+  const compiledReady = compiling
+    .catch(() => {})
+    .then(() => {
+      compiled = true;
+      kick();
+    });
+  // Live: resolves once the flacon is on screen with its real label (a placeholder can go).
+  // Still: resolves once settle() + snapshot() will draw without a shader stall.
+  const ready = Promise.all([compiledReady, labelsReady]).then(() =>
+    still || disposed ? undefined : nextDrawnFrame(),
+  );
 
   // ---------- Public handle
   return {
@@ -743,11 +809,11 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
       pointerOn = true;
       pointerYaw = px * 0.9;
       pointerPitch = py * 0.16;
-      wake();
+      pointerWake();
     },
     pointerLeave() {
       pointerOn = false;
-      wake();
+      pointerWake();
     },
     // Jump every animation to its resting state: no carousel swing, pour or fill
     settle() {
@@ -768,6 +834,8 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
       step(0);
     },
     labelsReady,
+    // Shaders compiled, label printed and (live) the first frame drawn; see above
+    ready,
     // Render the current pose once and return it as an image URL
     snapshot(type = "image/webp", quality = 0.9) {
       resize();
@@ -776,6 +844,7 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
     },
     // Stop rendering and free the GPU context (the bag page mounts one flacon per item)
     dispose() {
+      disposed = true;
       visible = false;
       cancelAnimationFrame(raf);
       raf = 0;

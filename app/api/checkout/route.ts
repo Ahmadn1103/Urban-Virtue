@@ -16,8 +16,9 @@ export async function POST(request: Request) {
     if (!link) return Response.json({ mode: "test", url: "/checkout/confirmation?test=1" });
     return Response.json({ mode: link.mode, url: link.url });
   } catch (err) {
+    // Covers error replies and no reply at all (network failure, 8 s timeout): see lib/square.ts
     if (err instanceof SquareError) {
-      console.error("[checkout]", err.message);
+      console.error("[checkout]", err.message, err.cause ?? "");
       return Response.json(
         { error: "We couldn't open the payment page. Nothing was charged. Please try again in a moment." },
         { status: 502 },

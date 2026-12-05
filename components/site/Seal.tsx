@@ -18,7 +18,7 @@ export default function Seal({ words }: { words: string }) {
         </text>
       </svg>
       <span className="seal-disc">
-        <Image src="/logo.jpeg" alt="" width={160} height={160} />
+        <Image src="/brand/uv-logo.jpg" alt="" width={160} height={160} />
       </span>
     </span>
   );

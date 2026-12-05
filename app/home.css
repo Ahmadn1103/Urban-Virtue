@@ -35,11 +35,14 @@
   --ey: 0.85;
 }
 
-/* The letters are cut as blocks: two dozen copies in a darker gold, each a step further along the
-   depth, stand behind every one. No blur, so the sides are as flat as the faces. */
+/* The letters are cut as blocks: sixteen copies in a darker gold, each a step further along the
+   depth, stand behind every one. No blur, so the sides are as flat as the faces. The depth follows
+   the pointer, so every copy is repainted on each move: sixteen is the fewest that keeps a
+   diagonal side straight at the steepest lean (twelve shows a saw edge); the step is 1.5 times
+   the old 24-copy step, so the depth is the same 0.0864em. */
 .hm-line-1,
 .hm-line-2 {
-  --step: 0.0036em;
+  --step: 0.0054em;
   /* The client asked for the headline to look 3D. These are hard-edged copies, not a soft shadow. */
   text-shadow: /* taste-skill-ignore */
     calc(var(--ex) * var(--step) * 1) calc(var(--ey) * var(--step) * 1) 0 var(--gold-700),
@@ -57,15 +60,7 @@
     calc(var(--ex) * var(--step) * 13) calc(var(--ey) * var(--step) * 13) 0 var(--gold-700),
     calc(var(--ex) * var(--step) * 14) calc(var(--ey) * var(--step) * 14) 0 var(--gold-700),
     calc(var(--ex) * var(--step) * 15) calc(var(--ey) * var(--step) * 15) 0 var(--gold-700),
-    calc(var(--ex) * var(--step) * 16) calc(var(--ey) * var(--step) * 16) 0 var(--gold-700),
-    calc(var(--ex) * var(--step) * 17) calc(var(--ey) * var(--step) * 17) 0 var(--gold-700),
-    calc(var(--ex) * var(--step) * 18) calc(var(--ey) * var(--step) * 18) 0 var(--gold-700),
-    calc(var(--ex) * var(--step) * 19) calc(var(--ey) * var(--step) * 19) 0 var(--gold-700),
-    calc(var(--ex) * var(--step) * 20) calc(var(--ey) * var(--step) * 20) 0 var(--gold-700),
-    calc(var(--ex) * var(--step) * 21) calc(var(--ey) * var(--step) * 21) 0 var(--gold-700),
-    calc(var(--ex) * var(--step) * 22) calc(var(--ey) * var(--step) * 22) 0 var(--gold-700),
-    calc(var(--ex) * var(--step) * 23) calc(var(--ey) * var(--step) * 23) 0 var(--gold-700),
-    calc(var(--ex) * var(--step) * 24) calc(var(--ey) * var(--step) * 24) 0 var(--gold-700);
+    calc(var(--ex) * var(--step) * 16) calc(var(--ey) * var(--step) * 16) 0 var(--gold-700);
 }
 
 /* "Create your" and "perfect" stand apart, and the flacon rises between them */
@@ -220,6 +215,34 @@
 @keyframes hm-fade {
   from {
     opacity: 0;
+  }
+}
+
+/* On a wide screen the headline is sized by the screen's height as well as its width, so the
+   words, the flacon and both ways into the studio all fit on the first screen. --hm-fit is the
+   largest "Perfume" that leaves room for the foot (about 320px, with the padding and a little
+   air); the two lines together stand about 1.14 times that size. */
+@media (min-width: 761px) {
+  .hm-title {
+    --hm-fit: calc((100svh - var(--header-h) - 44px - 320px) * 0.877);
+  }
+
+  .hm-line-1 {
+    gap: min(clamp(150px, 24vw, 400px), 3.85em);
+    font-size: clamp(2.25rem, min(6.6vw, var(--hm-fit) * 0.3), 6.5rem);
+  }
+
+  .hm-line-2 {
+    font-size: clamp(5.5rem, min(22vw, var(--hm-fit)), 23rem);
+  }
+
+  /* Three lines rather than four */
+  .hm-lead {
+    max-width: 34rem;
+  }
+
+  .hm-lead > p {
+    max-width: 30ch;
   }
 }
 

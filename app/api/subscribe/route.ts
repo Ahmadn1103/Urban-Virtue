@@ -19,8 +19,9 @@ export async function POST(request: Request) {
     const saved = await saveSignup(parsed.signup);
     return Response.json({ ok: true, mode: saved ? "live" : "test" });
   } catch (err) {
+    // Covers error replies and no reply at all (network failure, 8 s timeout): see lib/square.ts
     if (err instanceof SquareError) {
-      console.error("[subscribe]", err.message);
+      console.error("[subscribe]", err.message, err.cause ?? "");
       return Response.json(
         { error: "We couldn't save your address just now. Please try again in a moment." },
         { status: 502 },

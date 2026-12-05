@@ -53,3 +53,4 @@ tools/bottle-render/final_*.json
 # (assests/products.csv is still tracked; the build reads it)
 /assests/images/
 /assests/images.zip
+/assests/images-originals/

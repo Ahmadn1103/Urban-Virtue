@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import PendingBar from "@/components/PendingBar";
 import { site } from "@/content/site";
+import { afterIntro } from "@/lib/afterIntro";
 import { SIZES, findNote, formulaName, labelNotes, mixColor, tierFills } from "@/lib/catalog";
 
 /* The home page opens on a gold field with "Create your perfect perfume" set as large as the
@@ -51,8 +52,8 @@ export default function HeroStage() {
     const timers: ReturnType<typeof setTimeout>[] = [];
     const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms));
     const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    // Wait for the opening to lift before the first pour (it only plays once per visit)
-    const firstPour = document.documentElement.dataset.intro === "seen" ? 700 : 1700;
+    // The pours begin once the opening has lifted (see afterIntro below)
+    const firstPour = 500;
     const colors = NOTES.map((n) => n.color);
 
     // Pour the first `count` notes, sharing the volume poured so far by their parts
@@ -69,9 +70,10 @@ export default function HeroStage() {
       raf = 0;
       depth.x += (aim.x - depth.x) * 0.12;
       depth.y += (aim.y - depth.y) * 0.12;
-      titleEl.style.setProperty("--ex", depth.x.toFixed(3));
-      titleEl.style.setProperty("--ey", depth.y.toFixed(3));
-      if (Math.abs(aim.x - depth.x) + Math.abs(aim.y - depth.y) > 0.004) raf = requestAnimationFrame(lean);
+      titleEl.style.setProperty("--ex", depth.x.toFixed(2));
+      titleEl.style.setProperty("--ey", depth.y.toFixed(2));
+      // Stop as soon as the change is too small to see: every step repaints the giant letters
+      if (Math.abs(aim.x - depth.x) + Math.abs(aim.y - depth.y) > 0.015) raf = requestAnimationFrame(lean);
     };
     const steer = (x: number, y: number) => {
       aim.x = x;
@@ -99,20 +101,38 @@ export default function HeroStage() {
       stageEl.addEventListener("pointerleave", onLeave);
     }
 
-    import("@/components/hero/flacon3d")
-      .then(({ createFlacon3D }) => {
+    // The flacon gets ready while the opening plays, so it is already standing there when the gold
+    // lifts: three.js downloads straight away, and the scene is built once the gold has filled the
+    // screen. Until the live flacon has drawn its first frame, a still of the very same pose
+    // (/hero/flacon-still) stands in its place, so nothing ever waits on a blank.
+    const playing = document.documentElement.dataset.intro !== "seen" && !reduceMotion;
+    const goldFilled = new Promise<void>((resolve) =>
+      setTimeout(resolve, playing ? Math.max(0, 1000 - performance.now()) : 0),
+    );
+    Promise.all([import("@/components/hero/flacon3d"), goldFilled])
+      .then(([{ createFlacon3D }]) => {
         if (cancelled) return;
         flacon = createFlacon3D({
           host,
-          sizes: SIZES,
+          // The hero only ever shows the 50 ml flacon: build just that one
+          sizes: SIZES.filter((z) => z.id === "50"),
           sizeId: "50",
-          logoSrc: "/logo.jpeg",
+          logoSrc: "/brand/uv-logo-512.jpg",
           reduceMotion,
           // Thin enough to read the headline through
           liquidOpacity: 0.66,
         });
         flacon.setLabel({ name: NAME, notes: labelNotes(NOTES) });
-        setDrawn(true);
+        const live = flacon as typeof flacon & { ready?: Promise<unknown> };
+        (live.ready ?? live.labelsReady).then(() =>
+          requestAnimationFrame(() => {
+            if (!cancelled) setDrawn(true);
+          }),
+        );
+        return afterIntro();
+      })
+      .then(() => {
+        if (cancelled || !flacon) return;
 
         if (reduceMotion) {
           fill(NOTES.length);
@@ -165,6 +185,8 @@ export default function HeroStage() {
 
   return (
     <section ref={stage} className="hm-hero gold" aria-labelledby="hm-title">
+      {/* The flacon's still, fetched with the page so it shows the moment the opening lifts */}
+      <link rel="preload" as="image" href="/hero/flacon-still.avif" type="image/avif" fetchPriority="high" />
       <div className="wrap hm-hero-in">
         <h1 ref={title} id="hm-title" className="hm-title">
           <span className="hm-line-1">
@@ -180,12 +202,6 @@ export default function HeroStage() {
             role="img"
             aria-label={`A flacon being filled with ${NOTES.map((n) => n.name).join(", ")}`}
           />
-          {!drawn && !failed && (
-            <div className="flacon-skeleton" aria-hidden="true">
-              <span className="flacon-skeleton-cap" />
-              <span className="flacon-skeleton-body" />
-            </div>
-          )}
         </div>
 
         {/* The two ways into the studio are the page's main actions; the shop is the quiet one */}

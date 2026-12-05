@@ -20,8 +20,11 @@ export default function ProductPurchase({ slug, name, variants, soldOut }: Props
   if (!variant) return null;
   const total = money((Math.round(variant.price * 100) * qty) / 100);
 
+  // The button turns to "Adding…" on the press itself; the bag (and the header count) change only
+  // once the server has accepted the line, since it re-prices and may refuse (sold out, bag full).
   async function add(e: React.FormEvent) {
     e.preventDefault();
+    if (status.kind === "adding") return;
     setStatus({ kind: "adding" });
     try {
       const res = await fetch("/api/bag", {
@@ -83,7 +86,12 @@ export default function ProductPurchase({ slug, name, variants, soldOut }: Props
             +
           </button>
         </div>
-        <button className="btn btn-primary pd-add" type="submit" disabled={soldOut || status.kind === "adding"}>
+        <button
+          className="btn btn-primary pd-add"
+          type="submit"
+          disabled={soldOut || status.kind === "adding"}
+          aria-busy={status.kind === "adding"}
+        >
           {soldOut ? "Sold out" : status.kind === "adding" ? "Adding\u2026" : `Add to bag, ${total}`}
         </button>
       </div>

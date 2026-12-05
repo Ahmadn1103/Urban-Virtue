@@ -32,12 +32,12 @@ export const metadata: Metadata = {
   openGraph: {
     siteName: site.name,
     type: "website",
-    images: ["/logo.jpeg"],
+    images: ["/brand/uv-logo.jpg"],
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#a38330",
+  themeColor: "#d2a845",
   colorScheme: "light",
 };
 

@@ -44,27 +44,58 @@ export function checkoutMode(): CheckoutMode {
   return config()?.mode ?? "test";
 }
 
+// Every failure talking to Square: an error response, or no response at all (code NETWORK or
+// TIMEOUT, status 0). The routes turn any of them into a calm "try again" message.
 export class SquareError extends Error {
-  constructor(
-    public status: number,
-    public codes: string[],
-  ) {
-    super(`Square responded ${status}${codes.length ? ": " + codes.join(", ") : ""}`);
+  status: number;
+  codes: string[];
+  constructor(status: number, codes: string[], options?: { cause?: unknown }) {
+    super(
+      status === 0
+        ? `Square unreachable: ${codes.join(", ")}`
+        : `Square responded ${status}${codes.length ? ": " + codes.join(", ") : ""}`,
+      options,
+    );
+    this.status = status;
+    this.codes = codes;
   }
 }
 
+// How long to wait for Square before giving up. Never retried automatically: a payment link or
+// customer is created at most once per press.
+const TIMEOUT_MS = 8000;
+
+function unreachable(err: unknown, signal: AbortSignal): SquareError {
+  const timedOut = signal.aborted || (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError"));
+  return new SquareError(0, [timedOut ? "TIMEOUT" : "NETWORK"], { cause: err });
+}
+
 async function post<T>(cfg: Config, path: string, body: unknown): Promise<T> {
-  const res = await fetch(cfg.base + path, {
-    method: "POST",
-    headers: {
-      Authorization: "Bearer " + cfg.token,
-      "Content-Type": "application/json",
-      "Square-Version": SQUARE_VERSION,
-    },
-    body: JSON.stringify(body),
-    cache: "no-store",
-  });
-  const data = (await res.json().catch(() => ({}))) as { errors?: { code?: string }[] };
+  const signal = AbortSignal.timeout(TIMEOUT_MS);
+  let res: Response;
+  try {
+    res = await fetch(cfg.base + path, {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + cfg.token,
+        "Content-Type": "application/json",
+        "Square-Version": SQUARE_VERSION,
+      },
+      body: JSON.stringify(body),
+      cache: "no-store",
+      signal,
+    });
+  } catch (err) {
+    throw unreachable(err, signal);
+  }
+  let data: { errors?: { code?: string }[] };
+  try {
+    data = await res.json();
+  } catch (err) {
+    // The body stopped arriving (timeout or dropped connection): we can't tell what Square did
+    if (signal.aborted || !(err instanceof SyntaxError)) throw unreachable(err, signal);
+    data = {};
+  }
   if (!res.ok || data.errors?.length) {
     throw new SquareError(res.status, (data.errors ?? []).map((e) => e.code ?? "UNKNOWN"));
   }

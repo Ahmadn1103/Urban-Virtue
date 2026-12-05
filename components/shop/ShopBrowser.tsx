@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import CustomBlendCard from "./CustomBlendCard";
 import ProductCard from "./ProductCard";
@@ -10,25 +10,49 @@ import { DEFAULT_QUERY, SORTS, parseShopQuery, shopQueryString, type ShopQuery, 
 type Props = {
   products: CardProduct[];
   categories: Category[];
-  initial?: ShopQuery;
-  syncUrl?: boolean; // only the URL-driven instance writes the filters back to the address bar
 };
 
-// Reads the filters from the URL. The shop page is static, so this renders on the client inside
-// <Suspense>, with the unfiltered <ShopBrowser> as its prerendered fallback.
-export function ShopBrowserFromUrl(props: Omit<Props, "initial">) {
+// Reads the filters from the URL once, before paint. The shop page is static, so useSearchParams
+// renders this (and only this) on the client: it sits in its own <Suspense>, which keeps the
+// prerendered grid around it in the HTML and hydrates it in place rather than rendering it again.
+function UrlQuery({ categoryIds, onRead }: { categoryIds: string[]; onRead: (q: ShopQuery) => void }) {
   const search = useSearchParams().toString();
-  const ids = props.categories.map((c) => c.id);
-  // Read once on mount: later URL changes come from this component's own replaceState
-  const [initial] = useState(() => parseShopQuery(search, ids));
-  return <ShopBrowser {...props} initial={initial} syncUrl />;
+  const read = useRef(false);
+  // Once: later URL changes come from the browser's own replaceState
+  useLayoutEffect(() => {
+    if (read.current) return;
+    read.current = true;
+    onRead(parseShopQuery(search, categoryIds));
+  }, [search, categoryIds, onRead]);
+  return null;
 }
 
-// The collection: families down the side, search and sort above the grid
-export default function ShopBrowser({ products, categories, initial = DEFAULT_QUERY, syncUrl = false }: Props) {
-  const [category, setCategory] = useState(initial.category);
-  const [q, setQ] = useState(initial.q);
-  const [sort, setSort] = useState<SortKey>(initial.sort);
+// Keep the URL shareable without a navigation (Next syncs replaceState with its router)
+function writeUrl(query: ShopQuery) {
+  const qs = shopQueryString(query);
+  const next = "/shop" + (qs ? "?" + qs : "");
+  if (next !== window.location.pathname + window.location.search) {
+    window.history.replaceState(null, "", next);
+  }
+}
+
+// The collection: families down the side, search and sort above the grid. It renders unfiltered
+// (prerendered), then applies any ?category=…&q=…&sort=… from the address; with none, nothing re-renders.
+export default function ShopBrowser({ products, categories }: Props) {
+  const [category, setCategory] = useState(DEFAULT_QUERY.category);
+  const [q, setQ] = useState(DEFAULT_QUERY.q);
+  const [sort, setSort] = useState<SortKey>(DEFAULT_QUERY.sort);
+
+  const categoryIds = useMemo(() => categories.map((c) => c.id), [categories]);
+  // The address is only written once it has been read, so a shared link isn't wiped on load
+  const urlRead = useRef(false);
+  const onUrlRead = useCallback((query: ShopQuery) => {
+    urlRead.current = true;
+    setCategory(query.category);
+    setQ(query.q);
+    setSort(query.sort);
+    writeUrl(query); // tidies unknown params even when the filters stay at their defaults
+  }, []);
 
   const shown = useMemo(() => {
     // Each term must start a word, so "oud" finds Black Oud but not Ahoud
@@ -51,15 +75,9 @@ export default function ShopBrowser({ products, categories, initial = DEFAULT_QU
     return list.sort(by[sort]);
   }, [products, category, q, sort]);
 
-  // Keep the URL shareable without a navigation (Next syncs replaceState with its router)
   useEffect(() => {
-    if (!syncUrl) return;
-    const qs = shopQueryString({ category, q, sort });
-    const next = "/shop" + (qs ? "?" + qs : "");
-    if (next !== window.location.pathname + window.location.search) {
-      window.history.replaceState(null, "", next);
-    }
-  }, [category, q, sort, syncUrl]);
+    if (urlRead.current) writeUrl({ category, q, sort });
+  }, [category, q, sort]);
 
   // The custom blend leads the unfiltered collection, and answers searches for it
   const showCustom = !category && (!q.trim() || /\b(custom|bespoke|blend|studio|own)/i.test(q));
@@ -72,6 +90,9 @@ export default function ShopBrowser({ products, categories, initial = DEFAULT_QU
 
   return (
     <div className="shop-layout">
+      <Suspense fallback={null}>
+        <UrlQuery categoryIds={categoryIds} onRead={onUrlRead} />
+      </Suspense>
       <nav className="shop-rail" aria-label="Families">
         <ul>
           <li>

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import ShopBrowser, { ShopBrowserFromUrl } from "@/components/shop/ShopBrowser";
+import ShopBrowser from "@/components/shop/ShopBrowser";
 import PageHead from "@/components/site/PageHead";
 import { getCategories, getProducts, toCard } from "@/lib/products";
 
@@ -10,8 +9,8 @@ export const metadata: Metadata = {
     "Every Urban Virtue fragrance: house signatures, body musks and imported single-note oils, as perfume oil roll-ons and extrait de parfum sprays.",
 };
 
-// Static: the family, search and sort in the address (?category=…&q=…&sort=…) are applied in the
-// browser, and the unfiltered collection is what gets prerendered.
+// Static: the unfiltered collection is prerendered and hydrated in place; the family, search and sort
+// in the address (?category=…&q=…&sort=…) are applied in the browser, only when present.
 export default function ShopPage() {
   const products = getProducts().map(toCard);
   const categories = getCategories();
@@ -26,9 +25,7 @@ export default function ShopPage() {
       </PageHead>
 
       <div className="wrap">
-        <Suspense fallback={<ShopBrowser products={products} categories={categories} />}>
-          <ShopBrowserFromUrl products={products} categories={categories} />
-        </Suspense>
+        <ShopBrowser products={products} categories={categories} />
       </div>
     </main>
   );

@@ -1,3 +1,4 @@
+import { memo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import PendingBar from "@/components/PendingBar";
@@ -10,8 +11,9 @@ export const CARD_IMAGE_SIZES = "(max-width: 640px) 50vw, (max-width: 1100px) 33
 type Props = { product: CardProduct; eager?: boolean; sizes?: string };
 
 // One fragrance: its photograph, name, first notes and where its prices start.
-// Rendered by both the client-side browser and server pages.
-export default function ProductCard({ product, eager = false, sizes = CARD_IMAGE_SIZES }: Props) {
+// Rendered by both the client-side browser and server pages. Memoised so typing a search re-renders
+// only the grid, not the cards that stay in it.
+function ProductCard({ product, eager = false, sizes = CARD_IMAGE_SIZES }: Props) {
   const p = product;
   return (
     <Link className="product-card" href={`/shop/${p.slug}`}>
@@ -30,3 +32,5 @@ export default function ProductCard({ product, eager = false, sizes = CARD_IMAGE
     </Link>
   );
 }
+
+export default memo(ProductCard);

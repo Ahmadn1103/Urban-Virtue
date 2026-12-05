@@ -4,6 +4,7 @@
    sessionStorage, and the studio primes the cache on "Add to Bag" so the bag page opens with its
    bottles already drawn. Client-only. */
 
+import { afterIntro } from "./afterIntro";
 import { SIZES, cleanParts, labelNotes, mixColor, tierFills } from "./catalog";
 
 export type FlaconLook = {
@@ -14,7 +15,7 @@ export type FlaconLook = {
   width?: number; // CSS px of the 3:4 frame (default 180, the bag card); rendered at 2x
 };
 
-const VERSION = "6"; // bump when the flacon's look changes, to drop stale stills
+const VERSION = "7"; // bump when the flacon's look changes, to drop stale stills
 const STORE_PREFIX = "uv_still:";
 const memory = new Map<string, string>();
 
@@ -67,7 +68,8 @@ export function renderStills(
   looks: FlaconLook[],
   onStill?: (key: string, url: string) => void,
 ): Promise<void> {
-  const run = queue.then(() => renderBatch(looks, onStill));
+  // Rendering a still builds a WebGL scene: never while the opening is playing
+  const run = queue.then(afterIntro).then(() => renderBatch(looks, onStill));
   queue = run.catch(() => {});
   return run;
 }
@@ -92,15 +94,19 @@ async function renderBatch(looks: FlaconLook[], onStill?: (key: string, url: str
 
   let flacon: ReturnType<typeof createFlacon3D> | null = null;
   try {
+    // Build only the flacon sizes this batch poses (each size is its own geometry and label)
+    const looks = [...todo.values()];
+    const sizes = SIZES.filter((z) => looks.some((l) => l.size === z.id));
     flacon = createFlacon3D({
       host,
-      sizes: SIZES,
-      sizeId: todo.values().next().value!.size,
-      logoSrc: "/logo.jpeg",
+      sizes: sizes.length ? sizes : SIZES,
+      sizeId: looks[0].size,
+      logoSrc: "/brand/uv-logo-512.jpg",
       reduceMotion: true,
       still: true,
     });
-    await flacon.labelsReady;
+    // Shaders compiled off the main thread, plus the label's fonts and emblem
+    await flacon.ready;
 
     for (const [key, look] of todo) {
       const colors = look.notes.map((n) => n.color);

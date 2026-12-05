@@ -6,6 +6,7 @@
    This file owns the contents of #slots, #accordBreakdown, #sizes, #actions, #noteGrid and
    #botanicalStage: React renders those containers empty and never touches what is inside. */
 
+import { afterIntro } from "@/lib/afterIntro";
 import {
   ACCORDS,
   MAX,
@@ -97,14 +98,14 @@ export function startCustomBlend() {
     new Promise((resolve) =>
       window.requestIdleCallback ? requestIdleCallback(resolve, { timeout: 400 }) : setTimeout(resolve, 1),
     );
-  Promise.all([import("./flacon3d"), whenIdle()])
+  Promise.all([afterIntro().then(() => import("./flacon3d")), afterIntro().then(whenIdle)])
     .then(([{ createFlacon3D }]) => {
       if (!alive) return;
       flacon = createFlacon3D({
         host: el.frame,
         sizes: SIZES,
         sizeId: state.size,
-        logoSrc: "/logo.jpeg",
+        logoSrc: "/brand/uv-logo-512.jpg",
         reduceMotion,
       });
       if (state.phase !== "build") flacon.setBlended(true);

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import PendingBar from "@/components/PendingBar";
 import ProductCard from "@/components/shop/ProductCard";
 import PageHead from "@/components/site/PageHead";
@@ -12,8 +12,27 @@ import { MAX_QTY, partsLabel } from "@/lib/catalog";
 import { lookKey, lookOfLine, renderStills } from "@/lib/flaconStills";
 import type { CardProduct } from "@/lib/products";
 import type { CheckoutMode } from "@/lib/square";
+import { money } from "@/lib/variants";
 
 const isBlend = (l: BagLine): l is BlendLine => l.kind === "blend";
+
+// A change the shopper made that the server hasn't confirmed yet
+type Op = { id: string; qty: number } | { id: string; remove: true };
+
+const cents = (dollars: number) => Math.round(dollars * 100);
+
+// The bag as it will look once the server applies `op`: same arithmetic as lib/bag-core.ts toBag,
+// so the numbers don't jump when the real answer arrives.
+function applyOp(bag: Bag, op: Op): Bag {
+  const items = bag.items.flatMap((l): BagLine[] => {
+    if (l.id !== op.id) return [l];
+    if ("remove" in op) return [];
+    const lineTotal = (cents(l.unitPrice) * op.qty) / 100;
+    return [{ ...l, qty: op.qty, lineTotal, lineTotalLabel: money(lineTotal) }];
+  });
+  const subtotal = items.reduce((sum, l) => sum + cents(l.lineTotal), 0) / 100;
+  return { items, count: items.reduce((sum, l) => sum + l.qty, 0), subtotal, subtotalLabel: money(subtotal) };
+}
 
 // The bag: every line with its quantity, then one button to pay. Payment happens on a page hosted
 // by Square, which also collects the shopper's contact and shipping details, so there is no
@@ -22,11 +41,19 @@ type Props = { initialBag: Bag; mode: CheckoutMode; picks: CardProduct[] };
 
 export default function BagView({ initialBag, mode, picks }: Props) {
   const [bag, setBag] = useState(initialBag);
-  const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [paying, setPaying] = useState(false);
   const [stills, setStills] = useState<Record<string, string>>({});
   const [stillsFailed, setStillsFailed] = useState(false);
+
+  // Quantity and remove are optimistic: the page changes at once and the request follows. What is
+  // shown is always the server's last answer with the unconfirmed changes laid over it, so a
+  // failed change simply drops out (rolls back) without undoing the others. Requests go one at a
+  // time because the bag lives in a cookie: two in flight would each start from the same old
+  // cookie and the later answer would overwrite the earlier change.
+  const confirmed = useRef(initialBag);
+  const pending = useRef<Op[]>([]);
+  const queue = useRef<Promise<void>>(Promise.resolve());
 
   // Keep every header badge (the shared store in BagBadge) on the bag's real count
   useEffect(() => {
@@ -52,23 +79,46 @@ export default function BagView({ initialBag, mode, picks }: Props) {
 
   const unreachable = "We couldn't reach the server. Check your connection and try again.";
 
-  async function send(id: string, init: RequestInit) {
-    setBusyId(id);
+  // The bag on screen, kept here too so quick repeated presses each build on the last one
+  const shown = useRef(initialBag);
+  const show = () => {
+    shown.current = pending.current.reduce(applyOp, confirmed.current);
+    setBag(shown.current);
+  };
+
+  function bump(id: string, by: number) {
+    const line = shown.current.items.find((l) => l.id === id);
+    if (!line) return;
+    const qty = Math.min(MAX_QTY, Math.max(1, line.qty + by));
+    if (qty !== line.qty) change({ id, qty });
+  }
+
+  function change(op: Op) {
+    if (!shown.current.items.some((l) => l.id === op.id)) return; // already removed (double press)
     setError("");
+    pending.current = [...pending.current, op];
+    show();
+    queue.current = queue.current.then(() => sync(op));
+  }
+
+  async function sync(op: Op) {
+    const init: RequestInit =
+      "remove" in op ? { method: "DELETE" } : { method: "PATCH", body: JSON.stringify({ qty: op.qty }) };
     try {
-      const res = await fetch(`/api/bag/${id}`, { ...init, headers: { "Content-Type": "application/json" } });
+      const res = await fetch(`/api/bag/${op.id}`, { ...init, headers: { "Content-Type": "application/json" } });
       const data = await res.json().catch(() => ({}));
       if (res.status === 404) {
         // Stale tab: the line was removed elsewhere, so resync with the server
-        const fresh = await fetch("/api/bag");
-        if (fresh.ok) setBag(await fresh.json());
+        const fresh = await fetch("/api/bag").catch(() => null);
+        if (fresh?.ok) confirmed.current = await fresh.json();
       }
       if (!res.ok) throw new Error(data.error || "We couldn't update your bag. Please try again.");
-      setBag(data);
+      confirmed.current = data;
     } catch (err) {
       setError(err instanceof TypeError ? unreachable : (err as Error).message);
     } finally {
-      setBusyId(null);
+      pending.current = pending.current.filter((p) => p !== op);
+      show();
     }
   }
 
@@ -76,6 +126,8 @@ export default function BagView({ initialBag, mode, picks }: Props) {
     setPaying(true);
     setError("");
     try {
+      // Let any quantity change still on its way land first, so Square is given the bag on screen
+      await queue.current;
       const res = await fetch("/api/checkout", { method: "POST" });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.url) throw new Error(data.error || "We couldn't start checkout. Please try again.");
@@ -135,9 +187,8 @@ export default function BagView({ initialBag, mode, picks }: Props) {
       <div className="wrap bag-layout">
         <ul className="bag-lines">
           {bag.items.map((line) => {
-            const busy = busyId === line.id;
             return (
-              <li key={line.id} className={"bag-line" + (busy ? " is-busy" : "")}>
+              <li key={line.id} className="bag-line">
                 <div className="bag-thumb">
                   {isBlend(line) ? (
                     <BagFlacon line={line} src={stills[lookKey(lookOfLine(line))]} failed={stillsFailed} />
@@ -171,8 +222,8 @@ export default function BagView({ initialBag, mode, picks }: Props) {
                     <button
                       type="button"
                       aria-label="One fewer"
-                      disabled={busy || line.qty <= 1}
-                      onClick={() => send(line.id, { method: "PATCH", body: JSON.stringify({ qty: line.qty - 1 }) })}
+                      disabled={paying || line.qty <= 1}
+                      onClick={() => bump(line.id, -1)}
                     >
                       &minus;
                     </button>
@@ -180,8 +231,8 @@ export default function BagView({ initialBag, mode, picks }: Props) {
                     <button
                       type="button"
                       aria-label="One more"
-                      disabled={busy || line.qty >= MAX_QTY}
-                      onClick={() => send(line.id, { method: "PATCH", body: JSON.stringify({ qty: line.qty + 1 }) })}
+                      disabled={paying || line.qty >= MAX_QTY}
+                      onClick={() => bump(line.id, 1)}
                     >
                       +
                     </button>
@@ -189,8 +240,8 @@ export default function BagView({ initialBag, mode, picks }: Props) {
                   <button
                     type="button"
                     className="bag-remove"
-                    disabled={busy}
-                    onClick={() => send(line.id, { method: "DELETE" })}
+                    disabled={paying}
+                    onClick={() => change({ id: line.id, remove: true })}
                   >
                     Remove<span className="sr-only"> {line.name}</span>
                   </button>
