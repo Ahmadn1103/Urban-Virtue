@@ -101,7 +101,10 @@ export default function SiteFooter() {
         </div>
 
         <p className="footer-bottom">
-          © {new Date().getFullYear()} {site.legalName}. Hand blended in {site.city}.
+          © {new Date().getFullYear()} {site.legalName}. Hand blended in {site.city}. Website by{" "}
+          <a className="text-link" href="https://www.elegacy.tech" target="_blank" rel="noopener">
+            Elegacy
+          </a>
         </p>
       </div>
     </footer>
