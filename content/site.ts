@@ -34,7 +34,12 @@ export const site = {
      Until it arrives, entries marked `sample: true` in content/*.ts stand in so each layout can
      be reviewed, and every one of them carries a visible "Sample" tag.
      Set this to false to hide them all: the sections then show their empty states. */
-  showSamples: true,
+  showSamples: false,
+
+  /* Shipping on website orders, in dollars: a flat fee, waived when the bag's subtotal reaches
+     freeOver. TO CONFIRM with the client: these two amounts. Sales tax is not set here: checkout
+     applies whatever taxes are switched on in the house's Square account. */
+  shipping: { fee: 8, freeOver: 100 },
 } as const;
 
 export type NavItem = { href: string; label: string };
@@ -59,7 +64,7 @@ export function visible<T extends { sample?: boolean }>(items: T[]): T[] {
 // and offered again wherever a visitor has nothing in front of them (an empty bag). Each is a
 // fragrance's address on the site, /shop/<this>, which is made from its name in Square
 // ("Top Shotta By Urban Virtue" is "top-shotta-by-urban-virtue"). Any that are not in the catalogue
-// are skipped, and the first fragrances in the collection fill the remaining places.
+// or sold out are skipped, and the first fragrances in stock fill the remaining places.
 export const PERFUMERS_CHOICE: string[] = [
   "top-shotta-by-urban-virtue",
   "amberwood-musk-by-urban-virtue",
@@ -68,8 +73,9 @@ export const PERFUMERS_CHOICE: string[] = [
 ];
 
 export function perfumersChoice<T extends { slug: string; soldOut: boolean }>(products: T[], count = 4): T[] {
+  // A chosen fragrance that has sold out in Square is passed over until it is back
   const chosen = PERFUMERS_CHOICE.map((slug) => products.find((p) => p.slug === slug)).filter(
-    (p): p is T => p !== undefined,
+    (p): p is T => p !== undefined && !p.soldOut,
   );
   const rest = products.filter((p) => !p.soldOut && !chosen.includes(p));
   return [...chosen, ...rest].slice(0, count);

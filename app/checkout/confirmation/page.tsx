@@ -1,20 +1,41 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import PendingBar from "@/components/PendingBar";
 import ClearBag from "@/components/checkout/ClearBag";
 import { site } from "@/content/site";
+import { ORDER_COOKIE, orderPaid } from "@/lib/square";
 
 export const metadata: Metadata = {
   title: "Order confirmation",
   robots: { index: false },
 };
 
-// Where Square sends the shopper after payment (it adds the order's id to the address), and where
-// checkout lands in test mode (?test=1). Arriving with neither means no order was just placed.
+// Where Square sends the shopper after payment, and where checkout lands in test mode (?test=1).
+// The page asks Square whether the order checkout last opened (kept in a cookie, or named in the
+// address) has been paid, so it thanks no one who left the payment page without paying.
 export default async function ConfirmationPage({ searchParams }: PageProps<"/checkout/confirmation">) {
   const q = await searchParams;
   const test = q.test === "1";
-  const paid = typeof q.orderId === "string" || typeof q.transactionId === "string";
+  const fromSquare = typeof q.orderId === "string" || typeof q.transactionId === "string";
+  const orderId = (typeof q.orderId === "string" && q.orderId) || (await cookies()).get(ORDER_COOKIE)?.value;
+
+  let paid = false;
+  if (!test && orderId) {
+    try {
+      // null: no Square to ask, so trust the address Square sent the shopper back with
+      paid = (await orderPaid(orderId)) ?? fromSquare;
+      // Square can take a moment to record the payment against the order: ask once more
+      if (!paid) {
+        await new Promise((r) => setTimeout(r, 1500));
+        paid = (await orderPaid(orderId)) ?? fromSquare;
+      }
+    } catch (err) {
+      // Square didn't answer: thank a shopper Square sent back rather than tell them nothing was ordered
+      console.error("[confirmation]", err instanceof Error ? err.message : err);
+      paid = fromSquare;
+    }
+  }
 
   if (!test && !paid) {
     return (

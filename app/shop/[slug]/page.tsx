@@ -12,7 +12,14 @@ import { getProduct, getProducts, getRelated, toCard } from "@/lib/products";
 export const revalidate = 300;
 
 export async function generateStaticParams() {
-  return (await getProducts()).map((p) => ({ slug: p.slug }));
+  // If Square can't be read during a build, the build still finishes: each fragrance's page is
+  // then made the first time it is asked for
+  try {
+    return (await getProducts()).map((p) => ({ slug: p.slug }));
+  } catch (err) {
+    console.error("[shop] Square catalogue unavailable at build time", err);
+    return [];
+  }
 }
 
 export async function generateMetadata({ params }: PageProps<"/shop/[slug]">): Promise<Metadata> {

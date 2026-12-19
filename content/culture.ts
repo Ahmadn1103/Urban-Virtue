@@ -77,7 +77,7 @@ export const WORKS: Work[] = [
     image: "/images/15_prophetic-musk.jpeg",
     alt: "A mosque with tall lit minarets at night, with people gathered in the square below",
     caption: "Minarets at night, photographed for Prophetic Musk.",
-    product: "prophetic-musk",
+    product: "prophetic-musk-by-urban-virtue",
     shape: "tall",
   },
   {

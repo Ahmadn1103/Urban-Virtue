@@ -12,16 +12,22 @@
 
    Checked against Square's reference on 24 Nov 2026 (API version 2026-11-18): the payment-link
    path, the line-item fields, ask_for_shipping_address, the response's payment_link.url and
-   CreateCustomer. Two details could not be re-read that day and should be confirmed in the first
-   sandbox run: the checkout_options.redirect_url field, and the orderId query parameter Square
-   adds when it sends the buyer back. */
+   CreateCustomer. The redirect_url was confirmed on a live payment link on 19 Dec 2026. The
+   confirmation page does not depend on any query parameter Square adds when it sends the buyer
+   back: checkout keeps the order's id in a cookie, and the page asks Square whether it was paid
+   (orderPaid). Each order names the location's taxes (activeTaxIds) and the shipping fee from
+   content/site.ts. */
 
 import { createHash } from "node:crypto";
 import type { Bag } from "./bag-core";
-import { paymentLinkRequest } from "./checkout";
+import { paymentLinkRequest, shippingFor } from "./checkout";
 import type { Signup } from "./signup";
 
 const SQUARE_VERSION = "2026-11-18";
+
+// The Square order the shopper was last sent to pay for (set by /api/checkout). The confirmation
+// page reads it, so it does not depend on what Square adds to the address on the way back.
+export const ORDER_COOKIE = "uv_order";
 
 export type CheckoutMode = "test" | "sandbox" | "live";
 
@@ -170,6 +176,46 @@ export async function listCatalog(): Promise<Catalog | null> {
   return { objects, locationId: cfg.locationId, mode: cfg.mode };
 }
 
+// ---------- Checkout
+
+/* The sales taxes switched on in the house's Square account for this location. Square does not add
+   them to a payment link by itself, so checkout names them on every order. Read from Square (kept
+   for ten minutes) so a change of rate there needs no change here. */
+type CatalogTax = {
+  id: string;
+  is_deleted?: boolean;
+  present_at_all_locations?: boolean;
+  present_at_location_ids?: string[];
+  absent_at_location_ids?: string[];
+  tax_data?: { enabled?: boolean };
+};
+
+const TAX_TTL_MS = 10 * 60 * 1000;
+let taxCache: { ids: string[]; at: number; key: string } | null = null;
+
+async function activeTaxIds(cfg: Config): Promise<string[]> {
+  const key = cfg.base + cfg.locationId;
+  if (taxCache && taxCache.key === key && Date.now() - taxCache.at < TAX_TTL_MS) return taxCache.ids;
+  const ids: string[] = [];
+  let cursor: string | undefined;
+  do {
+    const data = await call<{ objects?: CatalogTax[]; cursor?: string }>(
+      cfg,
+      "/v2/catalog/list?types=TAX" + (cursor ? "&cursor=" + encodeURIComponent(cursor) : ""),
+      { method: "GET", cache: "no-store" },
+    );
+    for (const t of data.objects ?? []) {
+      const here = t.present_at_all_locations
+        ? !t.absent_at_location_ids?.includes(cfg.locationId)
+        : !!t.present_at_location_ids?.includes(cfg.locationId);
+      if (!t.is_deleted && t.tax_data?.enabled && here) ids.push(t.id);
+    }
+    cursor = data.cursor;
+  } while (cursor);
+  taxCache = { ids, at: Date.now(), key };
+  return ids;
+}
+
 // Creates the Square-hosted payment page for this bag. Returns null in test mode.
 export async function createPaymentLink(
   bag: Bag,
@@ -182,6 +228,8 @@ export async function createPaymentLink(
     locationId: cfg.locationId,
     redirectUrl,
     idempotencyKey: crypto.randomUUID(),
+    taxIds: await activeTaxIds(cfg),
+    shipping: shippingFor(bag.subtotal),
   });
   const data = await post<{ payment_link?: { url?: string; order_id?: string } }>(
     cfg,
@@ -190,6 +238,23 @@ export async function createPaymentLink(
   );
   if (!data.payment_link?.url) throw new SquareError(502, ["NO_PAYMENT_LINK"]);
   return { url: data.payment_link.url, orderId: data.payment_link.order_id ?? null, mode: cfg.mode };
+}
+
+/* Whether this order has been paid for. The confirmation page asks, rather than trusting the
+   address it was opened at: a shopper who leaves Square's page without paying, or who types the
+   address in, is not thanked for an order. null when there is no Square to ask (test mode). */
+export async function orderPaid(orderId: string): Promise<boolean | null> {
+  const cfg = config();
+  if (!cfg) return null;
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(orderId)) return false;
+  const data = await call<{ order?: { state?: string; tenders?: unknown[]; location_id?: string } }>(
+    cfg,
+    "/v2/orders/" + orderId,
+    { method: "GET", cache: "no-store" },
+  );
+  const o = data.order;
+  if (!o || o.location_id !== cfg.locationId) return false;
+  return o.state === "COMPLETED" || (o.state !== "CANCELED" && (o.tenders?.length ?? 0) > 0);
 }
 
 /* Saves a newsletter or drop-alert sign-up as a customer in Square, tagged so the house can find

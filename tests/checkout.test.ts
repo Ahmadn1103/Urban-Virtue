@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Bag } from "@/lib/bag-core";
-import { orderLines, paymentLinkRequest, toCents } from "@/lib/checkout";
+import { orderLines, paymentLinkRequest, shippingFor, toCents } from "@/lib/checkout";
 
 const bag: Bag = {
   count: 3,
@@ -82,4 +82,42 @@ test("the payment link request asks Square to collect the shipping address and r
     redirect_url: "https://www.urbanvirtue.co/checkout/confirmation",
     ask_for_shipping_address: true,
   });
+});
+
+test("shipping is the flat fee below the free threshold and nothing from it up", () => {
+  const rule = { fee: 8, freeOver: 100 };
+  assert.equal(shippingFor(19.99, rule), 8);
+  assert.equal(shippingFor(99.99, rule), 8);
+  assert.equal(shippingFor(100, rule), 0);
+  assert.equal(shippingFor(164.98, rule), 0);
+  assert.equal(shippingFor(0, rule), 0);
+});
+
+test("the payment link request carries the house's taxes and the shipping fee", () => {
+  const body = paymentLinkRequest({
+    bag,
+    locationId: "LOC123",
+    redirectUrl: "https://www.urbanvirtue.co/checkout/confirmation",
+    idempotencyKey: "key-2",
+    taxIds: ["TAX_DC"],
+    shipping: 8,
+  });
+  assert.deepEqual(body.order.taxes, [{ uid: "tax-1", catalog_object_id: "TAX_DC", scope: "ORDER" }]);
+  assert.deepEqual(body.checkout_options.shipping_fee, {
+    name: "Shipping",
+    charge: { amount: 800, currency: "USD" },
+  });
+});
+
+test("free shipping and no taxes leave those fields out of the request", () => {
+  const body = paymentLinkRequest({
+    bag,
+    locationId: "LOC123",
+    redirectUrl: "https://example.com/c",
+    idempotencyKey: "key-3",
+    taxIds: [],
+    shipping: 0,
+  });
+  assert.equal("taxes" in body.order, false);
+  assert.equal("shipping_fee" in body.checkout_options, false);
 });

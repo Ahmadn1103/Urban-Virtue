@@ -9,6 +9,8 @@ import PageHead from "@/components/site/PageHead";
 import BagFlacon from "./BagFlacon";
 import type { Bag, BagLine, BlendLine } from "@/lib/bag";
 import { MAX_QTY, partsLabel } from "@/lib/catalog";
+import { shippingFor } from "@/lib/checkout";
+import { site } from "@/content/site";
 import { lookKey, lookOfLine, renderStills } from "@/lib/flaconStills";
 import type { CardProduct } from "@/lib/products";
 import type { CheckoutMode } from "@/lib/square";
@@ -176,6 +178,8 @@ export default function BagView({ initialBag, mode, picks }: Props) {
     );
   }
 
+  const shipping = shippingFor(bag.subtotal);
+
   return (
     <main id="main" className="bag-page">
       <PageHead title="Your bag">
@@ -265,10 +269,17 @@ export default function BagView({ initialBag, mode, picks }: Props) {
               <dd className="num">{bag.subtotalLabel}</dd>
             </div>
             <div>
-              <dt>Shipping and tax</dt>
-              <dd>Confirmed at payment</dd>
+              <dt>Shipping</dt>
+              <dd className="num">{shipping ? money(shipping) : "Free"}</dd>
+            </div>
+            <div>
+              <dt>Sales tax</dt>
+              <dd>Added at payment</dd>
             </div>
           </dl>
+          {shipping > 0 && (
+            <p className="bag-secure">Free shipping on orders of {money(site.shipping.freeOver)} or more.</p>
+          )}
 
           <button className="btn btn-primary btn-wide" type="button" disabled={paying} onClick={checkout}>
             {paying ? "Opening payment\u2026" : "Checkout"}
