@@ -27,6 +27,7 @@ type Options = {
   key: string;
   event: string;
   hold: string;
+  hush: string;
   least: number;
   most: number;
   flood: number;
@@ -39,6 +40,7 @@ type Options = {
   name: string;
   seal: string;
   mark: string;
+  cover: string;
   base: number;
 };
 
@@ -61,6 +63,7 @@ function opening(o: Options) {
       sessionStorage.setItem(o.key, "1");
     } catch {}
     state("play");
+    root.setAttribute(o.hush, "");
 
     // The opening's clock starts with the cover's first frame, not when this runs: on a slow
     // connection the stylesheet is still on its way, and nothing is drawn (or moves) until it
@@ -100,16 +103,20 @@ function opening(o: Options) {
     };
 
     // Where the two words must go to lie exactly on the name in the header: how far each moves
-    // and how much it shrinks, left on <html> for the stylesheet. False if the header's name
+    // and how much it shrinks, left on the cover for the stylesheet. (Not on <html>: every element
+    // inherits custom properties, and setting them there would restyle the whole page.) False if the header's name
     // cannot be found on screen, and then the words simply part.
     // The emblem goes the same way onto the header's emblem: --intro-cs, -cx and -cy.
     const landing = ["s", "ax", "ay", "bx", "by", "cs", "cx", "cy"];
+    // Looked up when needed: this script runs before the cover's markup has arrived
+    const cover = () => doc.querySelector<HTMLElement>(o.cover);
     const land = () => {
+      const box = cover();
       const name = doc.querySelector<HTMLElement>(o.name);
       const words = doc.querySelectorAll<HTMLElement>(o.words);
       const seal = doc.querySelector<HTMLElement>(o.seal);
       const mark = doc.querySelector<HTMLElement>(o.mark);
-      if (!name || words.length !== 2 || !seal || !mark) return false;
+      if (!name || words.length !== 2 || !seal || !mark || !box) return false;
       const to = name.getBoundingClientRect();
       if (!to.width || to.bottom < 0 || to.top > window.innerHeight) return false;
       const from = seal.getBoundingClientRect();
@@ -138,7 +145,7 @@ function opening(o: Options) {
         onto.left - from.left + "px",
         onto.top - from.top + "px",
       ];
-      landing.forEach((k, i) => root.style.setProperty("--intro-" + k, String(moves[i])));
+      landing.forEach((k, i) => box.style.setProperty("--intro-" + k, String(moves[i])));
       return true;
     };
 
@@ -151,12 +158,20 @@ function opening(o: Options) {
       skips.forEach((type) => removeEventListener(type, skip, true));
       bars.content = o.field;
       state("play " + how + (how === "lift" && land() ? " land" : ""));
-      doc.dispatchEvent(new Event(o.event));
+      // The cover's last moves start first; the page is let go two frames later (data-hush in
+      // app/intro.css), once those moves are running on their own
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          root.removeAttribute(o.hush);
+          doc.dispatchEvent(new Event(o.event));
+        }),
+      );
       setTimeout(() => {
+        root.removeAttribute(o.hush);
         // After a lift the page's entrances are still running: "after" lasts until they are done
         state(how === "lift" ? "seen after" : "seen");
         bars.remove();
-        landing.forEach((k) => root.style.removeProperty("--intro-" + k));
+        landing.forEach((k) => cover()?.style.removeProperty("--intro-" + k));
         if (how === "lift") setTimeout(() => state("seen"), o.settle);
       }, o.out);
     };
@@ -194,6 +209,8 @@ const OPTIONS: Options = {
   // The emblem before the name, and the header's emblem it comes to rest on
   seal: ".intro-card-oil .intro-seal",
   mark: ".home-link .lockup-seal",
+  // The cover itself, which carries the measurements (--intro-s and the rest)
+  cover: ".intro",
   // How far the baseline lies below the top of a word's box, in ems
   base: (BOX - OVER) / 1000,
 };

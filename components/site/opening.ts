@@ -17,6 +17,9 @@ export const OPENING = {
   event: "uv:intro-lift",
   // An element carrying this attribute asks the cover to stay down until the attribute is gone
   hold: "data-intro-hold",
+  // On <html> while the page's own entrances are held: from the start until two frames after
+  // the cover starts to go (see app/intro.css)
+  hush: "data-hush",
   // Times in ms from the cover's first frame. The gold has filled the screen by this one: keep
   // it in step with the times in app/intro.css (tests/opening.test.ts checks that it is).
   least: 1700,

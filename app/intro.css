@@ -399,8 +399,8 @@ html[data-intro~="play"] .intro {
 
 /* ---------- The cover goes. By now it is the page's own gold, so the gold only has to fade.
    The name does not fade: the emblem and the two words shrink and draw up until they lie exactly
-   on the emblem and the name in the header (the script measures where: --intro-s, -ax, -ay, -bx,
-   -by, and --intro-cs, -cx, -cy for the emblem), and the header's own take over as the cover is
+   on the emblem and the name in the header (the script measures where and sets it on .intro:
+   --intro-s, -ax, -ay, -bx, -by, and --intro-cs, -cx, -cy for the emblem), and the header's own take over as the cover is
    taken away. The drop falls once more, and the
    page's own entrance starts under it all. */
 
@@ -493,19 +493,19 @@ html[data-intro~="land"] .home-link .lockup-seal {
 }
 
 /* Where the header's name could not be found, the two words part and fade */
-html[data-intro="play lift"] .intro-card-oil .intro-move {
+html[data-intro~="lift"]:not([data-intro~="land"]) .intro-card-oil .intro-move {
   animation:
     intro-move 0.55s cubic-bezier(0.5, 0, 0.2, 1) forwards,
     intro-out 0.28s linear 0.06s forwards;
   --intro-y: 0px;
 }
 
-html[data-intro="play lift"] .intro-card-oil .intro-move-a,
-html[data-intro="play lift"] .intro-card-oil .intro-move-c {
+html[data-intro~="lift"]:not([data-intro~="land"]) .intro-card-oil .intro-move-a,
+html[data-intro~="lift"]:not([data-intro~="land"]) .intro-card-oil .intro-move-c {
   --intro-x: -18vw;
 }
 
-html[data-intro="play lift"] .intro-card-oil .intro-move-b {
+html[data-intro~="lift"]:not([data-intro~="land"]) .intro-card-oil .intro-move-b {
   --intro-x: 18vw;
 }
 
@@ -531,11 +531,16 @@ html[data-intro~="skip"] .intro {
 /* ---------- The page under the cover */
 
 /* While the cover is down the page is drawn but nothing on it starts its own entrance, so each
-   begins as the cover lifts. (`animation` comes back with the attribute's next value.) */
-html[data-intro="play"] body > :not(.intro),
-html[data-intro="play"] body > :not(.intro) *,
-html[data-intro="play"] body > :not(.intro) *::before,
-html[data-intro="play"] body > :not(.intro) *::after {
+   begins as the cover lifts. The hold is an attribute of its own, `data-hush`, which the script
+   takes away two frames after the cover starts to go: letting go restyles the whole page, and
+   done in the same frame as the cover's last moves begin, that work would make them stutter at
+   their start. Begun first, they run on the compositor and are not held up by it. Nothing else
+   that every element inherits may change with data-intro as the cover lifts, for the same reason
+   (hence --enter-delay is set from "play" on, and the scrollbar stays hidden while hushed). */
+html[data-hush] body > :not(.intro),
+html[data-hush] body > :not(.intro) *,
+html[data-hush] body > :not(.intro) *::before,
+html[data-hush] body > :not(.intro) *::after {
   animation: none;
 }
 
@@ -544,8 +549,11 @@ html[data-intro="play"] body > :not(.intro) *::after {
    own bars from the same colour. */
 html[data-intro="play"] {
   background: var(--intro-card);
-  scrollbar-color: transparent transparent;
   animation: intro-canvas 0.01s linear 1.25s forwards;
+}
+
+html[data-hush] {
+  scrollbar-color: transparent transparent;
 }
 
 @keyframes intro-canvas {
@@ -557,7 +565,7 @@ html[data-intro="play"] {
 /* A page's own entrance leaves the name a moment to get out of its way. "after" keeps the
    same wait until every entrance has finished: were it to change while one was running, that
    entrance would jump. */
-html[data-intro~="lift"],
+html[data-intro~="play"],
 html[data-intro~="after"] {
   --enter-delay: 0.2s;
 }
