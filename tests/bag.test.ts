@@ -16,7 +16,7 @@ import {
 import { MAX_QTY } from "@/lib/catalog";
 import { parseSizes } from "@/lib/variants";
 
-// A two-product catalogue standing in for products.csv
+// A two-product catalogue standing in for the Square catalogue
 const lookup: Lookup = {
   product(slug) {
     if (slug === "top-shotta-by-urban-virtue") {

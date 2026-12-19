@@ -1,6 +1,8 @@
 /* Urban Virtue: turning a bag into a Square order.
    Pure: builds the request body for Square's "create payment link" call (lib/square.ts sends it).
-   Prices come from the bag, which the server has already worked out from the catalogue. */
+   A fragrance is sent as its Square variation, so Square names and prices it from the same
+   catalogue the shop shows and counts it against the house's stock. A custom blend is not in the
+   catalogue, so it goes as an ad hoc line priced from the bag, with its recipe in the note. */
 
 import type { Bag } from "./bag-core";
 import { partsLabel } from "./catalog";
@@ -9,29 +11,36 @@ export function toCents(dollars: number): number {
   return Math.round(dollars * 100);
 }
 
-export type OrderLine = {
-  name: string;
-  variation_name: string;
+export type CatalogLine = {
+  catalog_object_id: string;
   quantity: string; // Square takes quantities as strings
-  base_price_money: { amount: number; currency: "USD" };
-  note?: string;
 };
 
+export type AdHocLine = {
+  name: string;
+  variation_name: string;
+  quantity: string;
+  base_price_money: { amount: number; currency: "USD" };
+  note: string;
+};
+
+export type OrderLine = CatalogLine | AdHocLine;
+
 export function orderLines(bag: Bag): OrderLine[] {
-  return bag.items.map((line) => {
-    const base: OrderLine = {
-      name: line.kind === "blend" ? "Custom blend: " + line.name : line.name,
+  return bag.items.map((line): OrderLine => {
+    if (line.kind === "product") {
+      return { catalog_object_id: line.variationId, quantity: String(line.qty) };
+    }
+    return {
+      name: "Custom blend: " + line.name,
       variation_name: line.detail,
       quantity: String(line.qty),
       base_price_money: { amount: toCents(line.unitPrice), currency: "USD" },
-    };
-    if (line.kind === "blend") {
-      // Everything the perfumer needs to make it, since a custom blend isn't in Square's catalogue
-      base.note =
+      // Everything the perfumer needs to make it
+      note:
         `Formula No. ${line.formulaNo}. ${partsLabel(line.notes, line.parts)}.` +
-        (line.inscription ? ` Inscription: ${line.inscription}` : "");
-    }
-    return base;
+        (line.inscription ? ` Inscription: ${line.inscription}` : ""),
+    };
   });
 }
 

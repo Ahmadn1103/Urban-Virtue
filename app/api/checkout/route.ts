@@ -4,14 +4,13 @@ import { SquareError, createPaymentLink } from "@/lib/square";
 // POST /api/checkout: turns the bag into a Square-hosted payment page and says where to send the
 // shopper. In test mode (no Square keys) it points straight at the confirmation page instead.
 export async function POST(request: Request) {
-  const bag = await getBag();
-  if (!bag.items.length) {
-    return Response.json({ error: "Your bag is empty." }, { status: 400 });
-  }
-
   const origin = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(request.url).origin;
 
   try {
+    const bag = await getBag();
+    if (!bag.items.length) {
+      return Response.json({ error: "Your bag is empty." }, { status: 400 });
+    }
     const link = await createPaymentLink(bag, origin + "/checkout/confirmation");
     if (!link) return Response.json({ mode: "test", url: "/checkout/confirmation?test=1" });
     return Response.json({ mode: link.mode, url: link.url });

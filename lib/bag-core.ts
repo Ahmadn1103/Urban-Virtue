@@ -72,7 +72,7 @@ export type BlendLine = LineBase & {
   inscription: string;
 };
 
-export type ProductLine = LineBase & { kind: "product"; slug: string; image: string };
+export type ProductLine = LineBase & { kind: "product"; slug: string; image: string; variationId: string };
 
 export type BagLine = BlendLine | ProductLine;
 
@@ -245,6 +245,7 @@ function toLine(item: StoredItem, lookup: Lookup): BagLine | null {
       kind: "product",
       id: item.id,
       slug: product.slug,
+      variationId: variant.id,
       name: product.name,
       detail: variant.label,
       image: product.image,

@@ -1,14 +1,14 @@
 /* Urban Virtue: the calls to Square. Server-only.
-   The house already sells through Square, so checkout hands the bag to a Square-hosted payment
-   page (orders then land in the Square account they use every day), and email sign-ups are saved
-   to its customer directory.
+   The house already sells through Square, so the collection is read from its Square catalogue
+   (lib/products.ts), checkout hands the bag to a Square-hosted payment page (orders then land in
+   the Square account they use every day), and email sign-ups are saved to its customer directory.
 
    Nothing is sent until these are set in the environment (see .env.example):
      SQUARE_ACCESS_TOKEN   an access token for the house's Square account
      SQUARE_LOCATION_ID    the location that online orders belong to
      SQUARE_ENVIRONMENT    "production" to take real payments; anything else uses Square's sandbox
-   Without them the site runs in test mode: checkout and sign-ups say plainly that nothing was
-   charged or saved.
+   Without them the site runs in test mode: the shop is empty, and checkout and sign-ups say
+   plainly that nothing was charged or saved.
 
    Checked against Square's reference on 24 Nov 2026 (API version 2026-11-18): the payment-link
    path, the line-item fields, ask_for_shipping_address, the response's payment_link.url and
@@ -70,19 +70,17 @@ function unreachable(err: unknown, signal: AbortSignal): SquareError {
   return new SquareError(0, [timedOut ? "TIMEOUT" : "NETWORK"], { cause: err });
 }
 
-async function post<T>(cfg: Config, path: string, body: unknown): Promise<T> {
+async function call<T>(cfg: Config, path: string, init: RequestInit): Promise<T> {
   const signal = AbortSignal.timeout(TIMEOUT_MS);
   let res: Response;
   try {
     res = await fetch(cfg.base + path, {
-      method: "POST",
+      ...init,
       headers: {
         Authorization: "Bearer " + cfg.token,
         "Content-Type": "application/json",
         "Square-Version": SQUARE_VERSION,
       },
-      body: JSON.stringify(body),
-      cache: "no-store",
       signal,
     });
   } catch (err) {
@@ -100,6 +98,76 @@ async function post<T>(cfg: Config, path: string, body: unknown): Promise<T> {
     throw new SquareError(res.status, (data.errors ?? []).map((e) => e.code ?? "UNKNOWN"));
   }
   return data as T;
+}
+
+function post<T>(cfg: Config, path: string, body: unknown): Promise<T> {
+  return call<T>(cfg, path, { method: "POST", body: JSON.stringify(body), cache: "no-store" });
+}
+
+// ---------- The catalogue
+
+// The catalogue is kept in Next's data cache and read again from Square at most this often, so a
+// price, photograph or new fragrance changed in Square shows on the site within five minutes.
+export const CATALOG_REVALIDATE = 300;
+export const CATALOG_TAG = "square-catalog";
+
+// The parts of Square's catalogue objects the site reads (Square sends many more fields)
+export type CatalogObject = {
+  type: string; // "ITEM", "CATEGORY", "IMAGE"
+  id: string;
+  is_deleted?: boolean;
+  present_at_all_locations?: boolean;
+  present_at_location_ids?: string[];
+  absent_at_location_ids?: string[];
+  item_data?: {
+    name?: string;
+    description?: string;
+    description_plaintext?: string;
+    is_archived?: boolean;
+    ecom_visibility?: string; // "VISIBLE", "HIDDEN", "UNAVAILABLE", "UNINDEXED"
+    product_type?: string;
+    category_id?: string;
+    categories?: { id: string; ordinal?: number }[];
+    reporting_category?: { id: string };
+    image_ids?: string[];
+    variations?: CatalogObject[];
+  };
+  item_variation_data?: {
+    name?: string;
+    ordinal?: number;
+    pricing_type?: string; // "FIXED_PRICING" or "VARIABLE_PRICING"
+    price_money?: { amount?: number; currency?: string };
+    sellable?: boolean;
+    image_ids?: string[];
+    location_overrides?: { location_id?: string; sold_out?: boolean }[];
+  };
+  category_data?: { name?: string; category_type?: string };
+  image_data?: { url?: string; name?: string; caption?: string };
+};
+
+export type Catalog = { objects: CatalogObject[]; locationId: string; mode: "sandbox" | "live" };
+
+/* Every item, category and image in the house's Square catalogue, or null in test mode.
+   Throws a SquareError if Square cannot be read: during a rebuild that keeps the last good copy of
+   each page, rather than replacing the collection with an empty one. */
+export async function listCatalog(): Promise<Catalog | null> {
+  const cfg = config();
+  if (!cfg) return null;
+  const objects: CatalogObject[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < 50; page++) {
+    const query = new URLSearchParams({ types: "ITEM,CATEGORY,IMAGE" });
+    if (cursor) query.set("cursor", cursor);
+    const data = await call<{ objects?: CatalogObject[]; cursor?: string }>(cfg, "/v2/catalog/list?" + query, {
+      method: "GET",
+      cache: "force-cache",
+      next: { revalidate: CATALOG_REVALIDATE, tags: [CATALOG_TAG] },
+    });
+    objects.push(...(data.objects ?? []));
+    cursor = data.cursor;
+    if (!cursor) break;
+  }
+  return { objects, locationId: cfg.locationId, mode: cfg.mode };
 }
 
 // Creates the Square-hosted payment page for this bag. Returns null in test mode.

@@ -1,8 +1,12 @@
-import { BagFullError, addToBag, clearBag, getBagAndSyncCount, parseAddRequest } from "@/lib/bag";
+import { BagFullError, addToBag, catalogUnavailable, clearBag, getBagAndSyncCount, parseAddRequest } from "@/lib/bag";
 
 // GET /api/bag: the shopper's bag, priced from the catalogue
 export async function GET() {
-  return Response.json(await getBagAndSyncCount());
+  try {
+    return Response.json(await getBagAndSyncCount());
+  } catch (err) {
+    return catalogUnavailable(err);
+  }
 }
 
 // POST /api/bag: add a ready-made fragrance  { kind: "product", slug, variant, qty? }
@@ -15,17 +19,16 @@ export async function POST(request: Request) {
     return Response.json({ error: "Expected a JSON body." }, { status: 400 });
   }
 
-  const parsed = parseAddRequest(body);
-  if ("error" in parsed) return Response.json({ error: parsed.error }, { status: 400 });
-
   try {
+    const parsed = await parseAddRequest(body);
+    if ("error" in parsed) return Response.json({ error: parsed.error }, { status: 400 });
     const { bag, itemId } = await addToBag(parsed.item);
     return Response.json({ ...bag, itemId }, { status: 201 });
   } catch (err) {
     if (err instanceof BagFullError) {
       return Response.json({ error: err.message }, { status: 409 });
     }
-    throw err;
+    return catalogUnavailable(err);
   }
 }
 

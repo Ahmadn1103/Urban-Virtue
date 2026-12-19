@@ -7,15 +7,16 @@ import ProductCard, { CARD_IMAGE_SIZES } from "@/components/shop/ProductCard";
 import ProductPurchase from "@/components/shop/ProductPurchase";
 import { getProduct, getProducts, getRelated, toCard } from "@/lib/products";
 
-// Only the fragrances in products.csv exist; any other address is a 404 without touching the server
-export const dynamicParams = false;
+// Every fragrance in the Square catalogue is prerendered and rebuilt at most every five minutes. One
+// added in Square later is rendered on its first visit; an address that matches none is a 404.
+export const revalidate = 300;
 
-export function generateStaticParams() {
-  return getProducts().map((p) => ({ slug: p.slug }));
+export async function generateStaticParams() {
+  return (await getProducts()).map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/shop/[slug]">): Promise<Metadata> {
-  const product = getProduct((await params).slug);
+  const product = await getProduct((await params).slug);
   if (!product) return {};
   const notes = product.notes
     ? [...product.notes.top, ...product.notes.heart, ...product.notes.base]
@@ -34,10 +35,12 @@ const TIERS = [
 ] as const;
 
 export default async function ProductPage({ params }: PageProps<"/shop/[slug]">) {
-  const product = getProduct((await params).slug);
+  const products = await getProducts();
+  const slug = (await params).slug;
+  const product = products.find((x) => x.slug === slug);
   if (!product) notFound();
   const p = product;
-  const related = getRelated(p);
+  const related = getRelated(p, products);
   const primary = p.categories[0];
 
   return (

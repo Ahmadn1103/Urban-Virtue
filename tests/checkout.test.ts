@@ -12,6 +12,7 @@ const bag: Bag = {
       kind: "product",
       id: "aaaaaa000001",
       slug: "top-shotta-by-urban-virtue",
+      variationId: "VAR_TOP_SHOTTA_10",
       name: "Top Shotta",
       detail: "10 mL Oil Roll-On",
       image: "/images/03_top-shotta-by-urban-virtue.jpeg",
@@ -50,17 +51,13 @@ test("toCents turns a dollar price into whole cents", () => {
   assert.equal(toCents(0.1 + 0.2), 30);
 });
 
-test("a fragrance becomes an order line named for it, with its size and price in cents", () => {
-  assert.deepEqual(orderLines(bag)[0], {
-    name: "Top Shotta",
-    variation_name: "10 mL Oil Roll-On",
-    quantity: "2",
-    base_price_money: { amount: 3999, currency: "USD" },
-  });
+test("a fragrance is sent as its Square variation, so Square names and prices it from its catalogue", () => {
+  assert.deepEqual(orderLines(bag)[0], { catalog_object_id: "VAR_TOP_SHOTTA_10", quantity: "2" });
 });
 
 test("a custom blend's order line carries the recipe the perfumer needs", () => {
   const line = orderLines(bag)[1];
+  assert.ok("name" in line);
   assert.equal(line.name, "Custom blend: Velvet Night");
   assert.equal(line.variation_name, "50 ml flacon");
   assert.equal(line.quantity, "1");

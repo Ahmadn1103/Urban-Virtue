@@ -56,10 +56,21 @@ export function visible<T extends { sample?: boolean }>(items: T[]): T[] {
 }
 
 // The four fragrances the house itself features as "Perfumers Choice": shown on the home page,
-// and offered again wherever a visitor has nothing in front of them (an empty bag)
-export const PERFUMERS_CHOICE = [
+// and offered again wherever a visitor has nothing in front of them (an empty bag). Each is a
+// fragrance's address on the site, /shop/<this>, which is made from its name in Square
+// ("Top Shotta By Urban Virtue" is "top-shotta-by-urban-virtue"). Any that are not in the catalogue
+// are skipped, and the first fragrances in the collection fill the remaining places.
+export const PERFUMERS_CHOICE: string[] = [
   "top-shotta-by-urban-virtue",
   "amberwood-musk-by-urban-virtue",
   "ahoud-bedazzled-by-urban-virtue",
   "petal-mirage-by-urban-virtue",
 ];
+
+export function perfumersChoice<T extends { slug: string; soldOut: boolean }>(products: T[], count = 4): T[] {
+  const chosen = PERFUMERS_CHOICE.map((slug) => products.find((p) => p.slug === slug)).filter(
+    (p): p is T => p !== undefined,
+  );
+  const rest = products.filter((p) => !p.soldOut && !chosen.includes(p));
+  return [...chosen, ...rest].slice(0, count);
+}

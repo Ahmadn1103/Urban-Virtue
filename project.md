@@ -2,7 +2,7 @@
 
 The website for Urban Virtue, a perfume house in Washington, DC that hand blends perfume oils in small batches. It is built to the Website Services Agreement in `docs/` (Section 1 lists the eleven things it must do) and replaces the house's Square Online store at urbanvirtue.co.
 
-Stack: Next.js 16 (App Router, Turbopack), React 19, Three.js for the flacon, plain CSS with custom properties. No database: the bag is a cookie, and orders and email sign-ups go to the house's Square account.
+Stack: Next.js 16 (App Router, Turbopack), React 19, Three.js for the flacon, plain CSS with custom properties. No database: the collection is read from the house's Square catalogue, the bag is a cookie, and orders and email sign-ups go to the same Square account.
 
 ## Where each part of the agreement lives
 
@@ -24,9 +24,9 @@ Stack: Next.js 16 (App Router, Turbopack), React 19, Three.js for the flacon, pl
 
 | Route | What it is | Rendering |
 | --- | --- | --- |
-| `/` | "Create your perfect perfume" with the live flacon, the perfumer's choice, the story, families, drop countdown, studio, portfolio, events | Static, rebuilt hourly |
-| `/shop` | The collection: a row of family pills, search, sort | Static |
-| `/shop/[slug]` | One fragrance: sizes, quantity, add to bag, notes | Static (41 prebuilt) |
+| `/` | "Create your perfect perfume" with the live flacon, the perfumer's choice, the story, families, drop countdown, studio, portfolio, events | Static, rebuilt every 5 minutes |
+| `/shop` | The collection: a row of family pills, search, sort | Static, rebuilt from Square every 5 minutes |
+| `/shop/[slug]` | One fragrance: sizes, quantity, add to bag, notes | Static, one per Square item, rebuilt every 5 minutes |
 | `/custom-studio` | The blend studio | Static |
 | `/about`, `/culture` | The story and the portfolio | Static |
 | `/events`, `/drops` | Dates, countdown, letters archive | Static, rebuilt hourly |
@@ -38,14 +38,15 @@ The header, footer, drop notice, the opening and the letters sign-up are in the 
 
 ## Content the client edits through us
 
-Everything a non-developer would want changed is in `content/` and one CSV:
+Everything a non-developer would want changed is in `content/`, and the collection is in Square:
 
 - `content/site.ts`: contact details, social links, the booking link, the navigation, the four "Perfumers Choice" fragrances, and the `showSamples` switch.
 - `content/story.ts`: the About copy, word for word from the house's current About page.
 - `content/drops.ts`: drops (name, release date and time, summary) and the letters archive.
 - `content/events.ts`: events. One passes from "Coming up" to "Past events" by itself.
 - `content/culture.ts`: the portfolio.
-- `assests/products.csv`: the catalogue. `Sizes` holds each fragrance's sizes and prices as `label=price|label=price`; `Availability` is `In stock` or `Sold out`.
+- **The collection is the house's Square catalogue** (`lib/products.ts`). Each item that sells online at the shop's location is a fragrance: its variations are its sizes and prices, its categories are the families, its first photograph is its picture, its description gives the intro and the notes ("Top Notes: … Middle Notes: … Base Notes: …", or "Scent Profile: a • b Mood: …" for single notes). A size marked sold out at the location is not offered; when all are, the fragrance shows "Sold out". Items set to "not available" online in Square, archived items and variable-priced items are left out. The address `/shop/<slug>` is made from the name ("Top Shotta By Urban Virtue" is `top-shotta-by-urban-virtue`), so renaming an item in Square changes its address. Changes show within five minutes. A fragrance with no photograph in Square shows the emblem.
+- `content/site.ts`: `PERFUMERS_CHOICE` names the four featured fragrances by their address; any not in Square are filled from the rest of the collection. `SIGNATURES` in `app/page.tsx` works the same way.
 
 **Sample content.** The house has not yet sent its events, release calendar, newsletters or collaborations. Entries marked `sample: true` stand in so every layout can be reviewed, and each shows a visible "Sample" tag. Replace them with real entries, or set `showSamples: false` in `content/site.ts` to hide them all (the sections then show their empty states).
 
@@ -53,9 +54,9 @@ Everything a non-developer would want changed is in `content/` and one CSV:
 
 These are noted in the code where they apply.
 
-1. **Square keys.** Checkout and sign-ups run in test mode until `SQUARE_ACCESS_TOKEN` and `SQUARE_LOCATION_ID` are set (see `.env.example`). Run one sandbox order first: `lib/square.ts` lists two details of Square's API that still need confirming there.
+1. **Square keys.** The shop is empty, and checkout and sign-ups run in test mode, until `SQUARE_ACCESS_TOKEN` and `SQUARE_LOCATION_ID` are set (see `.env.example`). The token needs the `ITEMS_READ`, `ORDERS_WRITE`, `PAYMENTS_WRITE` and `CUSTOMERS_WRITE` permissions. Run one sandbox order first: `lib/square.ts` lists two details of Square's API that still need confirming there.
 2. **Custom blend notes and prices.** The nine notes and the $48 / $85 / $145 flacon prices in `lib/catalog.ts` are from the approved demo, not from the house's price list.
-3. **Catalogue details.** Sizes and prices were read from urbanvirtue.co on 24 Nov 2026. Ahoud, Rose Musk and Istanbul Rose list a 6 mL smallest size where the others list 5 mL. Four fragrances were in a 25% seasonal sale, which is not carried over. Sahara Blanc appears in the live store as White Oud.
+3. **Catalogue details.** The collection, its sizes, prices and photographs are whatever the house's Square catalogue holds. The earlier copy of the catalogue (a CSV and screenshots of the old store) has been removed.
 4. **Address and hours.** The live site shows 1763 Columbia Rd NW Ste 175 as "Location"; Yelp shows 4702 14th St NW; no public page gives opening hours. The site says "by appointment" and labels the Columbia Rd address "Mail".
 5. **Email platform.** Sign-ups are saved as customers in Square. If the house sends email from somewhere else, `saveSignup` in `lib/square.ts` is the one function to replace.
 6. **Shipping, tax, returns, privacy.** No policies were supplied, so the site states none. Shipping fee and tax are whatever the house's Square account applies at payment.
@@ -77,11 +78,11 @@ The 3D render of the real bottle waits for the new bottles, which are delayed. T
 
 ## Photographs
 
-The 27 fragrance photographs are the house's own and are used as they are. The single-note oils use the stock pictures from the current store. When the December photographs arrive: put the files in `public/images`, point the `Local image file` column of the CSV at them, and update the image paths in `content/culture.ts`, `content/events.ts`, `content/drops.ts` and the ones named in `app/page.tsx` and `app/about/page.tsx`.
+The fragrances' photographs come from Square: upload them to each item there (`lib/square-images.ts` lists the hosts the site will show pictures from). The pictures left in `public/images` are used only as photographs on the home, about, culture, events and drops pages. When the December photographs arrive, put them in `public/images` and update the image paths in `content/culture.ts`, `content/events.ts`, `content/drops.ts` and the ones named in `app/page.tsx` and `app/about/page.tsx`.
 
 The sources were resized to at most 1800 px on the long edge (41 MB down to 30 MB); the full-size originals are in `assests/images-originals/`, which is not committed. Pictures are served as AVIF or WebP and kept for 31 days (`images` in `next.config.ts`). The optimised copies cannot be invalidated: a replaced picture needs a new file name (or `.next/cache/images` cleared).
 
-On the home page every photograph is used once. Because the house used one picture for several fragrances, the families' round pictures are chosen by hand (`FAMILY_PHOTOS` in `app/page.tsx`) and so are the three pictures in the art and culture section (`WALL`).
+On the home page each family's round picture is the photograph of one of its fragrances in Square, a different one for each family where it can be. The three pictures in the art and culture section are chosen by hand (`WALL`).
 
 ## The custom blend studio
 
@@ -97,8 +98,8 @@ On the home page every photograph is used once. Because the house used one pictu
 
 ## The bag and checkout
 
-- `lib/bag-core.ts` holds the rules; `lib/bag.ts` wraps it with the cookie. A bag line is a fragrance in one size, or a custom blend. Only the shopper's choices are stored: names and prices are worked out from the catalogue on every read, so an edited cookie or request cannot change a price.
-- Checkout is one button. `POST /api/checkout` builds a Square order from the bag (`lib/checkout.ts`) and returns the address of a Square-hosted payment page, which also collects the delivery address. Custom blends go to Square as ad hoc lines with the recipe in the line's note.
+- `lib/bag-core.ts` holds the rules; `lib/bag.ts` wraps it with the cookie. A bag line is a fragrance in one size (its Square variation id), or a custom blend. Only the shopper's choices are stored: names and prices are worked out from the catalogue on every read, so an edited cookie or request cannot change a price. If Square cannot be read, the bag's routes answer 503 and leave the cookie alone.
+- Checkout is one button. `POST /api/checkout` builds a Square order from the bag (`lib/checkout.ts`) and returns the address of a Square-hosted payment page, which also collects the delivery address. Fragrances go to Square as their catalogue variations, so Square prices them and counts them against stock. Custom blends go as ad hoc lines with the recipe in the line's note.
 - Modes: no keys is **test** (nothing charged, and the pages say so); keys with `SQUARE_ENVIRONMENT` unset is Square's **sandbox**; `SQUARE_ENVIRONMENT=production` is **live**.
 - Every call to Square gives up after 8 seconds (`lib/square.ts`). A timeout or a dropped connection is a `SquareError` like Square's own refusals, so checkout and sign-up answer with their friendly message, never a crash. Nothing is retried on its own: a payment must never be sent twice.
 - In the bag, a change of quantity or a removal shows at once and is sent in the background, one request at a time (the bag is a cookie, so two at once would each start from the same old copy). If one fails, only that change is undone and a message says so. Checkout waits for any change still on its way, so Square gets the bag on screen.
@@ -139,12 +140,12 @@ Motion:
 ```bash
 npm install --legacy-peer-deps   # eslint-config-next is pinned to 14.x; see below
 npm run dev                      # http://localhost:3000
-npm test                         # 84 tests, Node's own test runner, no extra dependencies
+npm test                         # 87 tests, Node's own test runner, no extra dependencies
 npx tsc --noEmit                 # type check
 npm run build                    # production build
 ```
 
-- Tests are in `tests/` and cover the pure logic: sizes and prices, the bag, the Square order, sign-up validation, drop dates, blend arithmetic and blend links. `tests/opening.test.ts` holds the opening's letters, stylesheet and timetable to each other. `tools/test/register.mjs` lets Node resolve the `@/` imports.
+- Tests are in `tests/` and cover the pure logic: reading the Square catalogue, sizes and prices, the bag, the Square order, sign-up validation, drop dates, blend arithmetic and blend links. `tests/opening.test.ts` holds the opening's letters, stylesheet and timetable to each other. `tools/test/register.mjs` lets Node resolve the `@/` imports.
 - `AGENTS.md` asks that the Next.js docs in `node_modules/next/dist/docs/` be read before changing framework code: this version differs from older ones (async `params` and `cookies`, `preload` on images, `revalidate` on pages).
 - `npm run lint` does not run: `eslint.config.mjs` imports a path the pinned `eslint-config-next` 14.x does not export. This predates the redesign and does not block builds.
 - Deploying: pushing to `main` on GitHub deploys through Vercel. `vercel.json` sets the install command, caching for `/images`, `/hero`, `/art` and `/brand`, and security headers. Set the environment variables from `.env.example` in Vercel.

@@ -21,7 +21,7 @@ Copy `.env.example` to `.env.local` to connect Square. Without it the site runs 
 - `components/site/`: header, footer, sign-up form, countdown.
 - `components/hero/`: the custom blend studio and its 3D flacon.
 - `content/`: the words, dates and links the client will want changed.
-- `assests/products.csv`: the catalogue, with each fragrance's sizes and prices.
+- The catalogue is read from the house's Square account (`lib/products.ts`); set the Square variables from `.env.example`.
 - `lib/`: the logic (catalogue, bag, checkout, drops), with tests in `tests/`.
 
 `project.md` has the detail: how each part works, what is sample content, and what still needs confirming with the client.

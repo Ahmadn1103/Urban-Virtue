@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import BagView from "@/components/bag/BagView";
-import { PERFUMERS_CHOICE } from "@/content/site";
+import { perfumersChoice } from "@/content/site";
 import { getBag } from "@/lib/bag";
-import { getProduct, toCard } from "@/lib/products";
+import { getProducts, toCard } from "@/lib/products";
 import { checkoutMode } from "@/lib/square";
 import "./bag.css";
 
@@ -16,8 +16,6 @@ export const metadata: Metadata = {
 export default async function BagPage() {
   const bag = await getBag();
   // Somewhere to go from an empty bag
-  const picks = PERFUMERS_CHOICE.map((slug) => getProduct(slug))
-    .filter((p) => p !== undefined)
-    .map(toCard);
+  const picks = perfumersChoice(await getProducts()).map(toCard);
   return <BagView initialBag={bag} mode={checkoutMode()} picks={picks} />;
 }

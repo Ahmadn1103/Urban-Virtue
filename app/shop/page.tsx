@@ -9,11 +9,15 @@ export const metadata: Metadata = {
     "Every Urban Virtue fragrance: house signatures, body musks and imported single-note oils, as perfume oil roll-ons and extrait de parfum sprays.",
 };
 
-// Static: the unfiltered collection is prerendered and hydrated in place; the family, search and sort
-// in the address (?category=…&q=…&sort=…) are applied in the browser, only when present.
-export default function ShopPage() {
-  const products = getProducts().map(toCard);
-  const categories = getCategories();
+// Static, rebuilt from the Square catalogue at most every five minutes. The unfiltered collection is
+// prerendered and hydrated in place; the family, search and sort in the address
+// (?category=…&q=…&sort=…) are applied in the browser, only when present.
+export const revalidate = 300;
+
+export default async function ShopPage() {
+  const all = await getProducts();
+  const products = all.map(toCard);
+  const categories = getCategories(all);
 
   return (
     <main id="main">

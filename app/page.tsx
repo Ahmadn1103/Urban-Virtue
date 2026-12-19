@@ -9,30 +9,18 @@ import Seal from "@/components/site/Seal";
 import { WORKS } from "@/content/culture";
 import { DROPS } from "@/content/drops";
 import { EVENTS } from "@/content/events";
-import { PERFUMERS_CHOICE, site, visible } from "@/content/site";
+import { perfumersChoice, site, visible } from "@/content/site";
 import { story } from "@/content/story";
 import { SIZES } from "@/lib/catalog";
 import { pickDrop } from "@/lib/drops";
 import { isPast } from "@/lib/format";
-import { getCategories, getProduct, getProducts } from "@/lib/products";
+import { NO_PHOTO, getCategories, getProducts } from "@/lib/products";
 import { money } from "@/lib/variants";
 import "./home.css";
 
-// Two of the house's own signatures, shown beside the story
+// Two of the house's own signatures, shown beside the story: their addresses on the site, as for
+// PERFUMERS_CHOICE in content/site.ts. Any not in the Square catalogue are left out.
 const SIGNATURES = ["araq-al-nabi-by-urban-virtue", "orchid-by-urban-virtue"];
-
-// Every photograph appears once on this page, so each family is given its picture by hand.
-// A family added to the catalogue later falls back to its first fragrance's picture.
-const FAMILY_PHOTOS: Record<string, string> = {
-  "fall-collection": "/images/07_one-and-only-by-gissah.jpeg",
-  "gourmand-oriental-and-amber-parfum": "/images/26_baccarat-rouge-540-by-maison-francis-kurkdjian.jpeg",
-  "earthy-and-woody-parfum": "/images/06_pspice-by-urban-virtue.jpeg",
-  "body-musk": "/images/14_rose-musk-by-urban-virtue.jpeg",
-  "the-liquid-grail": "/images/09_orchid-oud-by-urban-virtue.jpeg",
-  "floral-and-citrus-parfum": "/images/18_amira-princess-by-urban-virtue.jpeg",
-  "aqua-parfum": "/images/27_vetiver-tonic-by-urban-virtue.jpeg",
-  "single-notes": "/images/30_taifi-rose-imported.png",
-};
 
 // Three pictures from the portfolio for the art & culture section
 const WALL = ["sudanese-sandal", "prophetic-musk", "lavender-leather"];
@@ -43,26 +31,27 @@ const DROP_PHOTO = {
   alt: "A cut-crystal decanter of golden perfume oil beside a small roll-on bottle",
 };
 
-// Rebuilt hourly, so the featured drop and the next events stay current. The countdown itself
-// runs in the browser.
-export const revalidate = 3600;
+// Rebuilt from the Square catalogue at most every five minutes, which also keeps the featured drop
+// and the next events current. The countdown itself runs in the browser.
+export const revalidate = 300;
 
-export default function Home() {
-  const products = getProducts();
+export default async function Home() {
+  const products = await getProducts();
   const now = Date.now();
 
-  // Each family with its picture and where its prices start
+  // Each family with a picture from Square (a different fragrance's for each family where it can be)
+  // and where its prices start
+  const used = new Set<string>();
   const families = getCategories(products).map((c) => {
     const members = products.filter((p) => p.categories.some((x) => x.id === c.id));
-    return {
-      ...c,
-      image: FAMILY_PHOTOS[c.id] ?? members[0].image,
-      from: Math.min(...members.map((p) => p.priceMin)),
-    };
+    const photographed = members.filter((p) => p.image !== NO_PHOTO);
+    const pick = photographed.find((p) => !used.has(p.image)) ?? photographed[0] ?? members[0];
+    used.add(pick.image);
+    return { ...c, image: pick.image, from: Math.min(...members.map((p) => p.priceMin)) };
   });
 
-  const choice = PERFUMERS_CHOICE.map((slug) => getProduct(slug)).filter((p) => p !== undefined);
-  const signatures = SIGNATURES.map((slug) => getProduct(slug)).filter((p) => p !== undefined);
+  const choice = perfumersChoice(products);
+  const signatures = SIGNATURES.map((slug) => products.find((p) => p.slug === slug)).filter((p) => p !== undefined);
   const drop = pickDrop(visible(DROPS), now);
   const upcoming = visible(EVENTS)
     .filter((e) => !isPast(e.startsAt, now))
@@ -84,10 +73,10 @@ export default function Home() {
             </h2>
             <Link className="go" href="/shop">
               <PendingBar />
-              All {products.length} fragrances
+              {products.length ? `All ${products.length} fragrances` : "The collection"}
             </Link>
           </div>
-          <ul className="hm-arches">
+          {choice.length > 0 && <ul className="hm-arches">
             {choice.map((p) => (
               <li key={p.slug}>
                 <Link className="hm-arch" href={`/shop/${p.slug}`}>
@@ -100,7 +89,7 @@ export default function Home() {
                 </Link>
               </li>
             ))}
-          </ul>
+          </ul>}
         </div>
         <div className="hm-seal">
           <Seal words="Hand blended in Washington DC · A house of fragrance · " />
@@ -149,7 +138,7 @@ export default function Home() {
           />
         </div>
         <div className="hm-house-side" data-reveal>
-          <ul className="hm-capsules">
+          {signatures.length > 0 && <ul className="hm-capsules">
             {signatures.map((p) => (
               <li key={p.slug}>
                 <Link href={`/shop/${p.slug}`}>
@@ -161,13 +150,13 @@ export default function Home() {
                 </Link>
               </li>
             ))}
-          </ul>
+          </ul>}
           <p>{story.belief}</p>
         </div>
       </section>
 
-      {/* ---------- The families: eight round pictures */}
-      <section className="section wrap" aria-labelledby="fam-title">
+      {/* ---------- The families: a round picture for each family in the Square catalogue */}
+      {families.length > 0 && <section className="section wrap" aria-labelledby="fam-title">
         <div className="section-head" data-reveal>
           <h2 id="fam-title" className="display-l">
             Find your family
@@ -193,7 +182,7 @@ export default function Home() {
             </li>
           ))}
         </ul>
-      </section>
+      </section>}
 
       {/* ---------- The next drop */}
       <DropBand drop={drop} photo={DROP_PHOTO} />
