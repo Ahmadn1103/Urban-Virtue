@@ -346,11 +346,6 @@
   text-transform: uppercase;
 }
 
-.dr-form {
-  width: 100%;
-  max-width: 520px;
-}
-
 .dr-hero-pic {
   position: relative;
   justify-self: end;
