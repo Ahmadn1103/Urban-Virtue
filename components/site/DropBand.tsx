@@ -6,15 +6,14 @@ import PendingBar from "@/components/PendingBar";
 import { dropPhase, type Drop } from "@/lib/drops";
 import { dayParts, formatDay, formatTime } from "@/lib/format";
 import Countdown from "./Countdown";
-import SignupForm from "./SignupForm";
 import { useNow } from "./useNow";
 
 type Props = { drop: Drop | null; photo: { src: string; alt: string } };
 
 // The home page's drop section: the words set large beside one photograph in the house's arch
-// (the drop's own, or `photo` when it has none), with the release date on a round navy mark, the
-// countdown and one field for the alert. Once the drop is out it points to the shop; with nothing
-// on the calendar it takes newsletter sign-ups instead.
+// (the drop's own, or `photo` when it has none), with the release date on a round navy mark and
+// the countdown. Once the drop is out it points to the shop; with nothing on the calendar it
+// points to the house's letters instead.
 export default function DropBand({ drop, photo }: Props) {
   const now = useNow();
   // Before the clock is known, trust the page's own choice of drop (made when it was built)
@@ -34,7 +33,10 @@ export default function DropBand({ drop, photo }: Props) {
         {!active && (
           <>
             <p className="lede">Limited fragrances are announced by letter before they reach the shop.</p>
-            <SignupForm source="newsletter" cta="Join the list" hint="Unsubscribe at any time." />
+            <Link className="btn btn-primary" href="/drops#letters">
+              <PendingBar />
+              Read our letters
+            </Link>
           </>
         )}
 
@@ -51,7 +53,10 @@ export default function DropBand({ drop, photo }: Props) {
         {active && phase === "upcoming" && (
           <>
             <Countdown target={active.releaseAt} spoken={`${active.name} is released on ${when}.`} />
-            <SignupForm source="drop" drop={active.slug} cta="Notify me" hint="One email, the moment it is out." />
+            <Link className="btn btn-primary" href="/drops">
+              <PendingBar />
+              See the drop
+            </Link>
           </>
         )}
 

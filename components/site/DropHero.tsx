@@ -6,14 +6,13 @@ import PendingBar from "@/components/PendingBar";
 import { dropPhase, type Drop } from "@/lib/drops";
 import { dayParts, formatDay, formatTime } from "@/lib/format";
 import Countdown from "./Countdown";
-import SignupForm from "./SignupForm";
 import { useNow } from "./useNow";
 
 type Props = { drop: Drop | null; social: readonly { label: string; handle: string; href: string }[] };
 
-// The top of the Drops page, on gold: the countdown set large, the drop's name, and one field for
-// the alert, beside the drop's picture in the house's arch. Once the drop is out it points to the
-// shop; with nothing on the calendar it takes newsletter sign-ups instead.
+// The top of the Drops page, on gold: the countdown set large and the drop's name, beside the
+// drop's picture in the house's arch. Once the drop is out it points to the shop; with nothing
+// on the calendar it points down the page to the house's letters instead.
 export default function DropHero({ drop, social }: Props) {
   const now = useNow();
   const phase = drop ? (now ? dropPhase(drop, now) : "upcoming") : "past";
@@ -30,12 +29,12 @@ export default function DropHero({ drop, social }: Props) {
                 Drops
               </h1>
               <p className="statement">
-                The next drop is not announced yet. Limited fragrances are announced by letter first: join the list to
-                hear before anyone else.
+                The next drop is not announced yet. Limited fragrances are announced by letter first, and every
+                letter is kept on this page.
               </p>
-              <div className="dr-form">
-                <SignupForm source="newsletter" cta="Join the list" hint="Unsubscribe at any time." />
-              </div>
+              <a className="btn btn-primary" href="#letters">
+                Read our letters
+              </a>
             </>
           )}
 
@@ -56,9 +55,6 @@ export default function DropHero({ drop, social }: Props) {
               <p className="lede">
                 {formatDay(active.releaseAt)}, {formatTime(active.releaseAt)}. {active.summary}
               </p>
-              <div className="dr-form">
-                <SignupForm source="drop" drop={active.slug} cta="Notify me" hint="One email, the moment it is out." />
-              </div>
             </>
           )}
 

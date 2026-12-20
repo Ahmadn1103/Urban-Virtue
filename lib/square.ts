@@ -1,27 +1,25 @@
 /* Urban Virtue: the calls to Square. Server-only.
    The house already sells through Square, so the collection is read from its Square catalogue
    (lib/products.ts), checkout hands the bag to a Square-hosted payment page (orders then land in
-   the Square account they use every day), and email sign-ups are saved to its customer directory.
+   the Square account they use every day).
 
    Nothing is sent until these are set in the environment (see .env.example):
      SQUARE_ACCESS_TOKEN   an access token for the house's Square account
      SQUARE_LOCATION_ID    the location that online orders belong to
      SQUARE_ENVIRONMENT    "production" to take real payments; anything else uses Square's sandbox
-   Without them the site runs in test mode: the shop is empty, and checkout and sign-ups say
-   plainly that nothing was charged or saved.
+   Without them the site runs in test mode: the shop is empty, and checkout says plainly that
+   nothing was charged.
 
    Checked against Square's reference on 24 Nov 2026 (API version 2026-11-18): the payment-link
-   path, the line-item fields, ask_for_shipping_address, the response's payment_link.url and
-   CreateCustomer. The redirect_url was confirmed on a live payment link on 19 Dec 2026. The
+   path, the line-item fields, ask_for_shipping_address and the response's payment_link.url. The
+   redirect_url was confirmed on a live payment link on 19 Dec 2026. The
    confirmation page does not depend on any query parameter Square adds when it sends the buyer
    back: checkout keeps the order's id in a cookie, and the page asks Square whether it was paid
    (orderPaid). Each order names the location's taxes (activeTaxIds) and the shipping fee from
    content/site.ts. */
 
-import { createHash } from "node:crypto";
 import type { Bag } from "./bag-core";
 import { paymentLinkRequest, shippingFor } from "./checkout";
-import type { Signup } from "./signup";
 
 const SQUARE_VERSION = "2026-11-18";
 
@@ -255,25 +253,4 @@ export async function orderPaid(orderId: string): Promise<boolean | null> {
   const o = data.order;
   if (!o || o.location_id !== cfg.locationId) return false;
   return o.state === "COMPLETED" || (o.state !== "CANCELED" && (o.tenders?.length ?? 0) > 0);
-}
-
-/* Saves a newsletter or drop-alert sign-up as a customer in Square, tagged so the house can find
-   them ("website-newsletter" or "website-drop-alert"). Returns false in test mode.
-   TO CONFIRM with the client: which service they send email from. If it isn't Square, this is
-   the one function to replace. */
-export async function saveSignup(signup: Signup): Promise<boolean> {
-  const cfg = config();
-  if (!cfg) return false;
-  const tag = signup.source === "drop" ? "website-drop-alert" : "website-newsletter";
-  await post(cfg, "/v2/customers", {
-    // The same address signing up for the same thing again is not saved twice
-    idempotency_key: createHash("sha256").update(`${tag}:${signup.drop ?? ""}:${signup.email}`).digest("hex").slice(0, 45),
-    email_address: signup.email,
-    reference_id: tag,
-    note:
-      signup.source === "drop"
-        ? `Asked to be told about the drop "${signup.drop ?? "next"}" on the website.`
-        : "Signed up for letters on the website.",
-  });
-  return true;
 }

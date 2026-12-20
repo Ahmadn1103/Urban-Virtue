@@ -13,12 +13,12 @@ npm test
 npm run build
 ```
 
-Copy `.env.example` to `.env.local` to connect Square. Without it the site runs in test mode: checkout and email sign-ups work end to end and say plainly that nothing was charged or saved.
+Copy `.env.example` to `.env.local` to connect Square. Without it the site runs in test mode: checkout works end to end and says plainly that nothing was charged.
 
 ## Where things live
 
 - `app/`: one folder per page, plus `globals.css` (the design system).
-- `components/site/`: header, footer, sign-up form, countdown.
+- `components/site/`: header, footer, countdown.
 - `components/hero/`: the custom blend studio and its 3D flacon.
 - `content/`: the words, dates and links the client will want changed.
 - The catalogue is read from the house's Square account (`lib/products.ts`); set the Square variables from `.env.example`.

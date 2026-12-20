@@ -44,7 +44,7 @@ export default function DropNoticeBar({ drop }: { drop: Drop }) {
         <p>
           {phase === "live" ? `${drop.name} is out now. ` : `${drop.name} arrives ${formatDay(drop.releaseAt)}. `}
           <Link href={phase === "live" ? (drop.shopHref ?? "/shop") : "/drops"}>
-            {phase === "live" ? "Shop the drop" : "Get the alert"}
+            {phase === "live" ? "Shop the drop" : "See the drop"}
           </Link>
           {drop.sample && " (sample)"}
         </p>

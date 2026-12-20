@@ -5,6 +5,7 @@ import PageHead from "@/components/site/PageHead";
 import { EVENTS } from "@/content/events";
 import { site, visible } from "@/content/site";
 import { formatDayYear, isPast } from "@/lib/format";
+import Link from "next/link";
 import "../house.css";
 
 export const metadata: Metadata = {
@@ -39,8 +40,11 @@ export default function EventsPage() {
         </div>
         {upcoming.length === 0 && (
           <p className="empty-note ev-none">
-            No public dates are announced yet. Letters from the house go out before every event: the sign-up is at
-            the foot of this page.
+            No public dates are announced yet. New dates are announced here and in{" "}
+            <Link className="text-link" href="/drops#letters">
+              the house&rsquo;s letters
+            </Link>
+            .
           </p>
         )}
         <ul className="event-list">
