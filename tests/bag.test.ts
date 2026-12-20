@@ -23,7 +23,7 @@ const lookup: Lookup = {
       return {
         slug,
         name: "Top Shotta",
-        image: "/images/03_top-shotta-by-urban-virtue.jpeg",
+        image: "/images/03_top-shotta-by-urban-virtue.webp",
         soldOut: false,
         variants: parseSizes("5 mL Oil Roll-On=19.99|10 mL Oil Roll-On=39.99"),
       };

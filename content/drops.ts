@@ -14,7 +14,7 @@ export const DROPS: Drop[] = [
     // Date and time with the Washington, DC offset (-05:00 in winter, -04:00 in summer)
     releaseAt: "2026-12-19T12:00:00-05:00",
     summary: "A limited fragrance for the cold months, in the house's new bottles. Name, notes and price to come.",
-    image: "/images/16_oud-for-greatness-by-initio.jpeg",
+    image: "/images/16_oud-for-greatness-by-initio.webp",
     imageAlt: "A cut-crystal decanter of golden perfume oil beside a small roll-on bottle",
     shopHref: "/shop",
     sample: true,

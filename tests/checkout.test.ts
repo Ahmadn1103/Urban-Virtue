@@ -15,7 +15,7 @@ const bag: Bag = {
       variationId: "VAR_TOP_SHOTTA_10",
       name: "Top Shotta",
       detail: "10 mL Oil Roll-On",
-      image: "/images/03_top-shotta-by-urban-virtue.jpeg",
+      image: "/images/03_top-shotta-by-urban-virtue.webp",
       qty: 2,
       unitPrice: 39.99,
       lineTotal: 79.98,

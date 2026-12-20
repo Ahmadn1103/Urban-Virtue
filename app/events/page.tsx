@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import EventRow, { StandingRow } from "@/components/site/EventRow";
 import PageHead from "@/components/site/PageHead";
+import Picture from "@/components/site/Picture";
 import { EVENTS } from "@/content/events";
 import { site, visible } from "@/content/site";
 import { formatDayYear, isPast } from "@/lib/format";
@@ -67,7 +67,7 @@ export default function EventsPage() {
               <li key={e.slug}>
                 {e.image && (
                   <div className="plate-img">
-                    <Image src={e.image} alt="" fill sizes="(max-width: 760px) 100vw, 30vw" />
+                    <Picture src={e.image} alt="" fill sizes="(max-width: 760px) 100vw, 30vw" />
                     {e.sample && <span className="tag tag-sample cu-sample">Sample</span>}
                   </div>
                 )}

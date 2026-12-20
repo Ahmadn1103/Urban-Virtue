@@ -1,0 +1,71 @@
+/* ==========================================================================
+   PHOTOGRAPHS (components/site/Picture.tsx)
+
+   Every photograph stands in a box that already has its shape and its ground: an arch, a
+   circle, a plate. While the picture is on its way the box breathes between its own tone and
+   the next one (flat tones only, as everywhere on the site: no sheen is swept across it), and
+   when the picture is here it fades in over that. Opacity is all that moves, which the browser
+   animates off the page's own thread.
+
+   Under the opening's cover nothing here moves (app/intro.css holds every animation on the
+   page until the cover lifts), and a picture that arrives there is simply in its place when
+   the cover goes. Without scripts there is no opening and no data-intro: the box is a still
+   tone and the picture shows as the browser gets it.
+   ========================================================================== */
+
+/* The place held for a picture: the box's own ground shows through until this breathes in */
+.pic-wait {
+  position: absolute;
+  inset: 0;
+  background: var(--surface-2);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* It breathes for some forty seconds and then rests on the box's own tone: nothing on the site
+   moves forever, and a picture far down a long page may not be asked for until it is nearly
+   in view. (An even count, so it comes to rest where it began.) */
+html[data-intro] .pic-wait {
+  animation: pic-wait 1.6s ease-in-out 24 alternate;
+}
+
+/* The picture is fading in over it: it holds the tone it had reached */
+html[data-intro] .pic-wait.is-set {
+  animation-play-state: paused;
+}
+
+@keyframes pic-wait {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 0.6;
+  }
+}
+
+/* Not here yet when the page came to life: out of sight until it has loaded and been decoded */
+.pic.is-waiting {
+  opacity: 0;
+}
+
+.pic.is-in {
+  animation: pic-in 0.36s var(--ease) both;
+}
+
+@keyframes pic-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-intro] .pic-wait,
+  .pic.is-in {
+    animation: none;
+  }
+}

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import PendingBar from "@/components/PendingBar";
 import PageHead from "@/components/site/PageHead";
+import Picture from "@/components/site/Picture";
 import { WORKS } from "@/content/culture";
 import { site, visible } from "@/content/site";
 import { story } from "@/content/story";
@@ -28,7 +28,7 @@ export default function CulturePage() {
         {works.map((w, i) => (
           <figure key={w.slug} className={`plate cu-${w.shape}`}>
             <div className="plate-img">
-              <Image src={w.image} alt={w.alt} fill preload={i < 3} sizes="(max-width: 560px) 100vw, (max-width: 900px) 50vw, 32vw" />
+              <Picture src={w.image} alt={w.alt} fill preload={i < 3} sizes="(max-width: 560px) 100vw, (max-width: 900px) 50vw, 32vw" />
               {w.sample && <span className="tag tag-sample cu-sample">Sample</span>}
             </div>
             <figcaption>

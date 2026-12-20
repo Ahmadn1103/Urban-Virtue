@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import PendingBar from "@/components/PendingBar";
 import ProductCard, { CARD_IMAGE_SIZES } from "@/components/shop/ProductCard";
 import ProductPurchase from "@/components/shop/ProductPurchase";
+import Picture from "@/components/site/Picture";
 import { getProduct, getProducts, getRelated, toCard } from "@/lib/products";
 
 // Every fragrance in the Square catalogue is prerendered and rebuilt at most every five minutes. One
@@ -56,9 +56,16 @@ export default async function ProductPage({ params }: PageProps<"/shop/[slug]">)
       <article className="pd-layout">
         <div className="pd-media gold">
           <div className="plate-img arch">
-            {/* The file the shop card already loaded paints at once, then the sharp one covers it */}
-            <Image className="pd-media-low" src={p.image} alt="" fill sizes={CARD_IMAGE_SIZES} />
-            <Image src={p.image} alt={`${p.name}, photographed by the house`} fill preload sizes="(max-width: 900px) 80vw, 520px" />
+            {/* The file the shop card already loaded paints at once, then the sharp one fades in over it */}
+            <Picture className="pd-media-low" src={p.image} alt="" fill sizes={CARD_IMAGE_SIZES} />
+            <Picture
+              src={p.image}
+              alt={`${p.name}, photographed by the house`}
+              fill
+              preload
+              held={false}
+              sizes="(max-width: 900px) 80vw, 520px"
+            />
           </div>
         </div>
 
