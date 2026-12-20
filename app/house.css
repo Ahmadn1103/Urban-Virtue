@@ -131,10 +131,12 @@
   min-height: 44px;
 }
 
-.ab-find dd a:not(.text-link):hover {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.28em;
+@media (hover: hover) {
+  .ab-find dd a:not(.text-link):hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.28em;
+  }
 }
 
 @media (max-width: 900px) {
@@ -379,8 +381,10 @@
   transition: text-underline-offset var(--quick) var(--ease);
 }
 
-.dr-social a:hover {
-  text-underline-offset: 0.42em;
+@media (hover: hover) {
+  .dr-social a:hover {
+    text-underline-offset: 0.42em;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

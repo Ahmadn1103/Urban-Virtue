@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import PendingBar from "@/components/PendingBar";
@@ -33,60 +33,148 @@ export function SiteNav({ items, label }: { items: NavItem[]; label: string }) {
   );
 }
 
-// The menu button and its full-screen sheet (narrow screens). A native <dialog> gives focus
-// trapping, Escape to close and an inert page behind it for free.
+// Whatever stands outside the header and can be reached: put out of reach while the menu is down
+const BEHIND = "body > :not(header, script, style, link, template, next-route-announcer)";
+
+// The menu button and its sheet (narrow screens). The header stays where it is, and stays live:
+// the button's two bars cross into a close mark, and a gold sheet is let down from under the
+// header's edge to the foot of the screen, with the links arriving on it one after another. It
+// goes back the way it came. Every move is a transform or an opacity (app/globals.css); nothing
+// here keeps time, so a visitor who asks for reduced motion simply gets it open or shut.
+//
+// It is not a <dialog>: a modal one covers the header it belongs to and puts the button that
+// opened it out of reach. So the rest of the page is made inert by hand while the sheet is down,
+// Escape closes it, and the page behind does not scroll.
 export function SiteMenu({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  // The link that was pressed: it stays lit while its page is on the way
+  const [going, setGoing] = useState("");
+  // How much of the screen is left under the header, in px (the sheet's own reach is longer)
+  const [room, setRoom] = useState(0);
+  const button = useRef<HTMLButtonElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
+  const giveUp = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Opened from the keyboard (a press of Enter or Space is a click with no pointer behind it)
+  const byKey = useRef(false);
 
-  // Following a link closes the sheet
+  // The sheet stays down over the old page until the new one is there, and lifts to show it
   useEffect(() => {
-    dialog.current?.close();
+    clearTimeout(giveUp.current);
+    setOpen(false);
+    setGoing("");
   }, [pathname]);
+
+  useEffect(() => {
+    if (!open) return;
+    const root = document.documentElement;
+    const header = button.current?.closest("header");
+    const measure = () => {
+      if (header) setRoom(Math.max(0, Math.round(window.innerHeight - header.getBoundingClientRect().bottom)));
+    };
+    measure();
+
+    // The page behind: out of reach, and held still (see html[data-menu] in app/globals.css)
+    root.setAttribute("data-menu", "");
+    const behind = Array.from(document.querySelectorAll(BEHIND)).filter((el) => !el.hasAttribute("inert"));
+    behind.forEach((el) => el.setAttribute("inert", ""));
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      button.current?.focus();
+    };
+    // A screen turned or a window widened until the header shows its links: the sheet goes
+    const wide = matchMedia("(min-width: 1100px)");
+    const onWide = () => wide.matches && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("resize", measure);
+    wide.addEventListener("change", onWide);
+
+    // The sheet starts from its top. For a visitor on the keyboard, focus goes down with it to
+    // its first link; under a finger or a pointer focus is left alone (the links follow the
+    // button in the page, so they are the next stop either way).
+    const scroller = sheet.current?.querySelector(".site-menu-in");
+    if (scroller) scroller.scrollTop = 0;
+    if (byKey.current) sheet.current?.querySelector<HTMLElement>("nav a")?.focus({ preventScroll: true });
+
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", measure);
+      wide.removeEventListener("change", onWide);
+      root.removeAttribute("data-menu");
+      behind.forEach((el) => el.removeAttribute("inert"));
+      // Focus comes back up with it, if it was down there
+      if (sheet.current?.contains(document.activeElement)) button.current?.focus({ preventScroll: true });
+    };
+  }, [open]);
+
+  useEffect(() => () => clearTimeout(giveUp.current), []);
+
+  function follow(href: string) {
+    // The page already open: there is nothing to wait for
+    if (href === pathname) return setOpen(false);
+    setGoing(href);
+    // Its page is on the way. Should it never come, the sheet does not stay down for ever.
+    clearTimeout(giveUp.current);
+    giveUp.current = setTimeout(() => {
+      setOpen(false);
+      setGoing("");
+    }, 4000);
+  }
 
   return (
     <>
       <button
+        ref={button}
         type="button"
         className="menu-btn"
-        aria-label="Open menu"
-        aria-haspopup="dialog"
-        onClick={() => dialog.current?.showModal()}
+        aria-label={open ? "Close menu" : "Open menu"}
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={(e) => {
+          byKey.current = e.detail === 0;
+          setOpen(!open);
+        }}
       >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-          <path d="M3.5 8h17M3.5 16h17" />
-        </svg>
+        <span className="menu-bars" aria-hidden="true">
+          <i />
+          <i />
+        </span>
       </button>
 
-      <dialog ref={dialog} className="site-menu gold" aria-label="Menu">
-        <div className="site-menu-in">
-          <div className="site-menu-top">
-            <span className="lockup-name">{site.name}</span>
-            <button type="button" className="menu-btn" aria-label="Close menu" onClick={() => dialog.current?.close()}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                <path d="M5 5l14 14M19 5 5 19" />
-              </svg>
-            </button>
-          </div>
-          <nav aria-label="Main">
-            {items.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={isCurrent(pathname, item.href) ? "page" : undefined}
-                onClick={() => dialog.current?.close()}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-          <div className="site-menu-foot">
-            <a href={"mailto:" + site.email}>{site.email}</a>
-            <a href={site.phoneHref}>{site.phone}</a>
-            <span>{site.city}</span>
+      <div
+        ref={sheet}
+        id={id}
+        className="site-menu"
+        data-open={open ? "" : undefined}
+        style={room ? ({ "--menu-room": room + "px" } as CSSProperties) : undefined}
+      >
+        <div className="site-menu-sheet gold">
+          <div className="site-menu-in">
+            <nav aria-label="Main">
+              {items.map((item, i) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={isCurrent(pathname, item.href) ? "page" : undefined}
+                  data-going={going === item.href ? "" : undefined}
+                  style={{ "--i": i } as CSSProperties}
+                  onClick={() => follow(item.href)}
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+            <div className="site-menu-foot" style={{ "--i": items.length } as CSSProperties}>
+              <a href={"mailto:" + site.email}>{site.email}</a>
+              <a href={site.phoneHref}>{site.phone}</a>
+              <span>{site.city}</span>
+            </div>
           </div>
         </div>
-      </dialog>
+      </div>
     </>
   );
 }

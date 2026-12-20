@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 const COUNT_COOKIE = "uv_bag_count"; // written by lib/bag.ts
 
@@ -57,8 +57,30 @@ const getServerSnapshot = () => 0; // static HTML has no bag; the count appears 
 
 export default function BagBadge() {
   const n = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const badge = useRef<HTMLSpanElement>(null);
+
+  // The count jumps a little when the bag changes, so an "Add to bag" pressed far down a page is
+  // seen to have landed up here. Only on a change made now: not for the number a page opens with.
+  useEffect(() => {
+    const bump = () => {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      badge.current?.animate?.(
+        [{ transform: "scale(1)" }, { transform: "scale(1.4)", offset: 0.3 }, { transform: "scale(1)" }],
+        { duration: 460, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+      );
+    };
+    window.addEventListener("uv:bag-count", bump);
+    return () => window.removeEventListener("uv:bag-count", bump);
+  }, []);
+
   return (
-    <span className="bag-badge" id="cartCounter" data-react-badge="" style={{ display: n > 0 ? "inline-flex" : "none" }}>
+    <span
+      ref={badge}
+      className="bag-badge"
+      id="cartCounter"
+      data-react-badge=""
+      style={{ display: n > 0 ? "inline-flex" : "none" }}
+    >
       {n}
     </span>
   );

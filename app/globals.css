@@ -62,6 +62,9 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --quick: 200ms;
   --slow: 800ms;
+  /* How long a pressed thing takes to come back up. The way down takes no time at all, so the
+     briefest tap of a finger shows; it is the way back that is eased. */
+  --release: 280ms;
   /* How long a page's own entrance waits before it starts. On the first page of a visit nothing
      starts until the opening lifts (app/intro.css holds it back, and lengthens this a little). */
   --enter-delay: 0.05s;
@@ -309,8 +312,19 @@ label {
   transition: text-underline-offset var(--quick) var(--ease);
 }
 
-.text-link:hover {
-  text-underline-offset: 0.42em;
+/* What answers a pointer resting on a thing is kept for screens that have one. A touch screen
+   has no hover, only a memory of the last tap: the style stuck there until something else was
+   touched (a button stayed navy, the emblem stayed turned), which read as the page being stuck.
+   Every hover rule on the site is inside this query for that reason. */
+@media (hover: hover) {
+  .text-link:hover {
+    text-underline-offset: 0.42em;
+  }
+}
+
+/* A link in the text gives under a finger, as the buttons do */
+.text-link:active {
+  opacity: 0.6;
 }
 
 /* ---------- Actions
@@ -335,18 +349,40 @@ label {
   text-align: center;
   white-space: nowrap;
   cursor: pointer;
+  /* The button's own answer to a press takes the place of the browser's flash */
+  -webkit-tap-highlight-color: transparent;
   transition: background-color var(--quick) var(--ease), color var(--quick) var(--ease),
-    transform 120ms var(--ease);
+    transform var(--release) var(--ease);
 }
 
-.btn:hover:not(:disabled) {
-  background: var(--navy-800);
-  color: var(--ivory-50);
+@media (hover: hover) {
+  .btn:hover:not(:disabled) {
+    background: var(--navy-800);
+    color: var(--ivory-50);
+  }
 }
 
-/* The press is felt at once */
-.btn:active:not(:disabled) {
+/* The press is felt at once, and held while the page it leads to is on its way (data-going:
+   components/site/NavFeedback) */
+.btn:active:not(:disabled),
+.btn[data-going] {
   transform: scale(0.97);
+  transition-duration: 60ms, 60ms, 0s;
+}
+
+/* Under a finger a button turns navy for as long as it is pressed, as it does under a pointer */
+@media (hover: none) {
+  .btn:active:not(:disabled),
+  .btn[data-going] {
+    background: var(--navy-800);
+    color: var(--ivory-50);
+  }
+
+  .btn-primary:active:not(:disabled),
+  .btn-primary[data-going] {
+    background: var(--accent-hover);
+    color: var(--accent-ink);
+  }
 }
 
 .btn:disabled,
@@ -361,9 +397,11 @@ label {
   color: var(--accent-ink);
 }
 
-.btn-primary:hover:not(:disabled) {
-  background: var(--accent-hover);
-  color: var(--accent-ink);
+@media (hover: hover) {
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+    color: var(--accent-ink);
+  }
 }
 
 .btn-small {
@@ -403,13 +441,24 @@ label {
 }
 
 .btn-primary.btn-xl::after,
-.btn-xl:hover:not(:disabled)::after {
+.btn-xl:active:not(:disabled)::after,
+.btn-xl[data-going]::after {
   background-color: var(--ivory-50);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18'%3E%3Cpath d='M3 9h11M10 4.5 14.5 9 10 13.5' fill='none' stroke='%2314213d' stroke-width='1.6'/%3E%3C/svg%3E");
 }
 
-.btn-xl:hover:not(:disabled)::after {
+/* The arrow leans forward under a pointer, and under a press */
+.btn-xl:active:not(:disabled)::after,
+.btn-xl[data-going]::after {
   transform: translateX(4px);
+}
+
+@media (hover: hover) {
+  .btn-xl:hover:not(:disabled)::after {
+    background-color: var(--ivory-50);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18'%3E%3Cpath d='M3 9h11M10 4.5 14.5 9 10 13.5' fill='none' stroke='%2314213d' stroke-width='1.6'/%3E%3C/svg%3E");
+    transform: translateX(4px);
+  }
 }
 
 .btn-shine {
@@ -437,11 +486,24 @@ label {
   background: var(--accent)
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18'%3E%3Cpath d='M3 9h11M10 4.5 14.5 9 10 13.5' fill='none' stroke='%23fbf7ec' stroke-width='1.6'/%3E%3C/svg%3E")
     center no-repeat;
-  transition: transform var(--quick) var(--ease);
+  transition: transform var(--release) var(--ease);
 }
 
-.go:hover::after {
+.go {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) {
+  .go:hover::after {
+    transform: translateX(6px);
+  }
+}
+
+/* Pressed, the arrow starts forward at once, and stays there while its page is on the way */
+.go:active::after,
+.go[data-going]::after {
   transform: translateX(6px);
+  transition-duration: 0s;
 }
 
 .spinner {
@@ -736,7 +798,9 @@ select.field {
   margin-top: 3%;
 }
 
-/* Page-change progress: components/PendingBar sets <html data-navigating> while a page loads */
+/* Page-change progress: <html data-navigating> is set from the tap on a link until its page is
+   there (components/site/NavFeedback, and components/PendingBar while a page is fetched). The
+   line waits a moment before it shows: a page that opens at once gets none. */
 html[data-navigating] body::before {
   content: "";
   position: fixed;
@@ -745,7 +809,8 @@ html[data-navigating] body::before {
   z-index: 200;
   background: var(--navy-800);
   transform-origin: left;
-  animation: nav-progress 1.4s var(--ease) infinite;
+  opacity: 0;
+  animation: nav-progress 1.4s var(--ease) 0.12s infinite;
 }
 
 @keyframes nav-progress {
@@ -805,12 +870,21 @@ html[data-navigating] {
   display: grid;
   place-items: center;
   border-radius: 50%;
+  -webkit-tap-highlight-color: transparent;
   transition: background-color var(--quick) var(--ease), color var(--quick) var(--ease);
 }
 
-.announcement-close:hover {
+@media (hover: hover) {
+  .announcement-close:hover {
+    background: var(--navy-800);
+    color: var(--ivory-50);
+  }
+}
+
+.announcement-close:active {
   background: var(--navy-800);
   color: var(--ivory-50);
+  transition-duration: 0s;
 }
 
 /* ---------- Header: links either side of the name, on the gold every page opens with */
@@ -841,16 +915,24 @@ html[data-navigating] {
   gap: 12px;
 }
 
+.home-link {
+  -webkit-tap-highlight-color: transparent;
+}
+
 .home-link .lockup-seal {
   transition: transform 0.5s var(--ease);
 }
 
-.home-link:hover .lockup-seal {
-  transform: rotate(-14deg) scale(1.08);
+@media (hover: hover) {
+  .home-link:hover .lockup-seal {
+    transform: rotate(-14deg) scale(1.08);
+  }
 }
 
-.home-link:active .lockup-seal {
+.home-link:active .lockup-seal,
+.home-link[data-going] .lockup-seal {
   transform: scale(0.94);
+  transition-duration: 0s;
 }
 
 .lockup-seal {
@@ -910,9 +992,15 @@ html[data-navigating] {
   transition: transform var(--quick) var(--ease);
 }
 
-.nav-link:hover::after,
-.nav-link.is-active::after {
+.nav-link.is-active::after,
+.nav-link[data-going]::after {
   transform: scaleX(1);
+}
+
+@media (hover: hover) {
+  .nav-link:hover::after {
+    transform: scaleX(1);
+  }
 }
 
 .header-actions {
@@ -936,20 +1024,29 @@ html[data-navigating] {
   display: grid;
   place-items: center;
   border-radius: 50%;
+  -webkit-tap-highlight-color: transparent;
   transition: background-color var(--quick) var(--ease), color var(--quick) var(--ease),
-    transform 120ms var(--ease);
+    transform var(--release) var(--ease);
 }
 
-.bag-btn:hover,
-.menu-btn:hover,
-.bag-btn.is-active {
+.bag-btn.is-active,
+.bag-btn[data-going] {
   background: var(--navy-800);
   color: var(--ivory-50);
 }
 
+@media (hover: hover) {
+  .bag-btn:hover,
+  .menu-btn:hover {
+    background: var(--navy-800);
+    color: var(--ivory-50);
+  }
+}
+
 .bag-btn:active,
 .menu-btn:active {
-  transform: scale(0.94);
+  transform: scale(0.9);
+  transition-duration: var(--quick), var(--quick), 0s;
 }
 
 .bag-btn svg,
@@ -976,10 +1073,17 @@ html[data-navigating] {
   font-variant-numeric: tabular-nums;
 }
 
-.bag-btn:hover .bag-badge,
-.bag-btn.is-active .bag-badge {
+.bag-btn.is-active .bag-badge,
+.bag-btn[data-going] .bag-badge {
   background: var(--ivory-50);
   color: var(--navy-800);
+}
+
+@media (hover: hover) {
+  .bag-btn:hover .bag-badge {
+    background: var(--ivory-50);
+    color: var(--navy-800);
+  }
 }
 
 @media (min-width: 1100px) {
@@ -1009,43 +1113,100 @@ html[data-navigating] {
   }
 }
 
-/* ---------- Full-screen menu (small screens) */
+/* ---------- The menu (small screens): a gold sheet let down from under the header
+   components/site/SiteNav.tsx opens and shuts it (data-open); how it moves is all here, and
+   every move is a transform or an opacity. The header stays where it is: the button's two bars
+   cross into a close mark, the sheet comes down from under the header's edge, and the links
+   arrive on it one after another. Shutting, the words go first and the sheet rolls up after.
+
+   The sheet's box hangs from the header and is deeper than the screen: on an iPhone the browser
+   floats its bar over the foot of the page, and what the page calls the screen stops above it,
+   so a sheet as deep as the screen would leave the page showing under the bar. */
+
+.menu-bars {
+  position: relative;
+  width: 22px;
+  height: 22px;
+}
+
+.menu-bars i {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 50%;
+  height: 1.5px;
+  margin-top: -0.75px;
+  background: currentColor;
+  transition: transform 320ms var(--ease);
+}
+
+.menu-bars i:first-child {
+  transform: translateY(-3.75px);
+}
+
+.menu-bars i:last-child {
+  transform: translateY(3.75px);
+}
+
+.menu-btn[aria-expanded="true"] .menu-bars i:first-child {
+  transform: rotate(45deg) scaleX(1.12);
+}
+
+.menu-btn[aria-expanded="true"] .menu-bars i:last-child {
+  transform: rotate(-45deg) scaleX(1.12);
+}
 
 .site-menu {
-  width: 100vw;
-  height: 100dvh;
-  max-width: none;
-  max-height: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: var(--gold-600);
-  color: var(--navy-900);
-  overscroll-behavior: contain;
+  --menu-open: 340ms;
+  --menu-shut: 260ms;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  /* Shut, it takes no room: a box this deep under the header would add to the foot of every page */
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  /* Shutting, it stays until the sheet has rolled up, and is then gone at a stroke */
+  transition: visibility 0s linear var(--menu-shut), height 0s linear var(--menu-shut);
 }
 
-.site-menu::backdrop {
-  background: var(--gold-600);
+.site-menu[data-open] {
+  height: calc(100vh + 240px);
+  height: calc(100lvh + 240px);
+  visibility: visible;
+  transition: none;
 }
 
+.site-menu-sheet {
+  position: absolute;
+  inset: 0;
+  transform: translateY(-100%);
+  /* Up: it gathers speed, like a blind let go */
+  transition: transform var(--menu-shut) cubic-bezier(0.4, 0, 0.9, 0.4);
+  will-change: transform;
+}
+
+.site-menu[data-open] .site-menu-sheet {
+  transform: none;
+  transition: transform var(--menu-open) var(--ease);
+}
+
+/* The sheet's words keep to the screen that is left under the header (measured as it opens),
+   and scroll within it if a screen is too short for them */
 .site-menu-in {
   display: flex;
   flex-direction: column;
-  min-height: 100%;
-  padding: 0 var(--gutter) 36px;
-}
-
-.site-menu-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: var(--header-h);
+  height: var(--menu-room, calc(100dvh - var(--header-h)));
+  padding: 0 var(--gutter) 28px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .site-menu nav {
   display: flex;
   flex-direction: column;
-  margin-top: 4vh;
+  margin-top: 3vh;
 }
 
 .site-menu nav a {
@@ -1056,44 +1217,14 @@ html[data-navigating] {
   line-height: 1.12;
   text-transform: uppercase;
   color: var(--ivory-50);
+  -webkit-tap-highlight-color: transparent;
 }
 
-.site-menu nav a[aria-current="page"] {
+/* The page you are on; and, at once, the link under a finger and the one whose page is on its way */
+.site-menu nav a[aria-current="page"],
+.site-menu nav a[data-going],
+.site-menu nav a:active {
   color: var(--navy-900);
-}
-
-/* The links arrive one after another as the sheet opens */
-@media (prefers-reduced-motion: no-preference) {
-  .site-menu[open] nav a {
-    animation: menu-in 0.55s var(--ease) both;
-  }
-
-  .site-menu[open] nav a:nth-child(2) {
-    animation-delay: 40ms;
-  }
-
-  .site-menu[open] nav a:nth-child(3) {
-    animation-delay: 80ms;
-  }
-
-  .site-menu[open] nav a:nth-child(4) {
-    animation-delay: 120ms;
-  }
-
-  .site-menu[open] nav a:nth-child(5) {
-    animation-delay: 160ms;
-  }
-
-  .site-menu[open] nav a:nth-child(n + 6) {
-    animation-delay: 200ms;
-  }
-}
-
-@keyframes menu-in {
-  from {
-    opacity: 0;
-    transform: translateY(24px);
-  }
 }
 
 .site-menu-foot {
@@ -1102,6 +1233,57 @@ html[data-navigating] {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+/* Shut, the words wait a little below their places. They rise into them one after another once
+   the sheet is on its way down (--i is each one's turn), and go at once when it shuts. */
+.site-menu nav a,
+.site-menu-foot {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 110ms linear, transform 0s linear var(--menu-shut);
+}
+
+.site-menu[data-open] nav a,
+.site-menu[data-open] .site-menu-foot {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 300ms var(--ease) calc(90ms + var(--i, 0) * 28ms),
+    transform 440ms var(--ease) calc(90ms + var(--i, 0) * 28ms);
+}
+
+@media (min-width: 1100px) {
+  .site-menu {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-menu,
+  .site-menu-sheet,
+  .site-menu nav a,
+  .site-menu-foot,
+  .menu-bars i {
+    transition: none !important;
+  }
+}
+
+/* While the menu is down the page behind is held still. Under a finger: nothing may be dragged
+   but the sheet's own words. Under a pointer: the page does not scroll (the room for its
+   scrollbar is kept, so nothing shifts). */
+html[data-menu] body {
+  touch-action: none;
+}
+
+html[data-menu] .site-menu-in {
+  touch-action: pan-y;
+}
+
+@media (hover: hover) {
+  html[data-menu] {
+    overflow: hidden;
+  }
 }
 
 /* ---------- The close of every page, on gold: letters, the name set large, the ways in */
@@ -1168,9 +1350,15 @@ html[data-navigating] {
   min-height: 36px;
 }
 
-.footer-col a:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.28em;
+@media (hover: hover) {
+  .footer-col a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.28em;
+  }
+}
+
+.footer-col a:active {
+  opacity: 0.6;
 }
 
 .footer-col address {
@@ -1609,12 +1797,22 @@ body:has(.bag-page) .footer-name {
 .qty button {
   height: 100%;
   font-size: 1.25rem;
+  -webkit-tap-highlight-color: transparent;
   transition: background-color var(--quick) var(--ease), color var(--quick) var(--ease);
 }
 
-.qty button:hover:not(:disabled) {
+@media (hover: hover) {
+  .qty button:hover:not(:disabled) {
+    background: var(--navy-800);
+    color: var(--ivory-50);
+  }
+}
+
+/* Navy for as long as it is pressed, and at once */
+.qty button:active:not(:disabled) {
   background: var(--navy-800);
   color: var(--ivory-50);
+  transition-duration: 0s;
 }
 
 .qty button:disabled {
@@ -1623,6 +1821,47 @@ body:has(.bag-page) .footer-name {
 
 .qty output {
   text-align: center;
+}
+
+/* ---------- Under a finger
+   A touch screen keeps the hover of the last thing tapped. The rules that answer a pointer are
+   kept for screens that have one (see .text-link); the pictures that grow a little under a
+   pointer are put back here, where no pointer is, so a tapped card does not stay grown. A card
+   that is a link gives a little under the finger instead, at once, and stays so while its page
+   is on the way. */
+@media (hover: none) {
+  html .product-card:hover .product-card-img img,
+  html .custom-card:hover .studio-flacon img,
+  html .hm-arch:hover .hm-arch-img img,
+  html .hm-capsules a:hover img,
+  html .hm-fam a:hover .hm-fam-img,
+  html .cu-wall .plate:hover .plate-img img {
+    transform: none;
+  }
+}
+
+.product-card,
+.custom-card,
+.hm-arch,
+.hm-capsules a,
+.hm-fam a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.product-card,
+.custom-card,
+.hm-arch {
+  transition: transform var(--release) var(--ease);
+}
+
+.product-card:active,
+.custom-card:active,
+.hm-arch:active,
+.product-card[data-going],
+.custom-card[data-going],
+.hm-arch[data-going] {
+  transform: scale(0.98);
+  transition-duration: 0s;
 }
 
 /* ---------- Visitors who ask for less motion, or more contrast */

@@ -203,9 +203,19 @@
   inset: -9px;
 }
 
-.slot-x:hover {
+/* Only under a pointer: a touch screen keeps the hover of the last thing tapped (see .text-link
+   in globals.css). The same goes for the three rules like it below. */
+@media (hover: hover) {
+  .slot-x:hover {
+    background: var(--navy-800);
+    color: var(--ivory-50);
+  }
+}
+
+.slot-x:active {
   background: var(--navy-800);
   color: var(--ivory-50);
+  transition-duration: 0s;
 }
 
 .slot-name {
@@ -251,13 +261,18 @@
     transform 120ms var(--ease);
 }
 
-.slot-parts button:hover:not(:disabled) {
-  background: var(--navy-800);
-  color: var(--ivory-50);
+@media (hover: hover) {
+  .slot-parts button:hover:not(:disabled) {
+    background: var(--navy-800);
+    color: var(--ivory-50);
+  }
 }
 
 .slot-parts button:active:not(:disabled) {
+  background: var(--navy-800);
+  color: var(--ivory-50);
   transform: scale(0.92);
+  transition-duration: 0s;
 }
 
 .slot-parts button:disabled {
@@ -397,12 +412,15 @@
   font-variant-numeric: tabular-nums;
 }
 
-.size:hover {
-  background: var(--surface-2);
+@media (hover: hover) {
+  .size:hover {
+    background: var(--surface-2);
+  }
 }
 
 .size:active {
   transform: scale(0.96);
+  transition-duration: 0s;
 }
 
 .size[aria-pressed="true"] {
@@ -691,12 +709,15 @@
     opacity 0.3s var(--ease), transform 120ms var(--ease);
 }
 
-.note:hover:not(:disabled) {
-  background: var(--surface-2);
+@media (hover: hover) {
+  .note:hover:not(:disabled) {
+    background: var(--surface-2);
+  }
 }
 
 .note:active:not(:disabled) {
   transform: scale(0.97);
+  transition-duration: 0s;
 }
 
 .note[aria-pressed="true"],
