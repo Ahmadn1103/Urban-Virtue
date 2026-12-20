@@ -32,8 +32,9 @@
   background: var(--surface);
   font-weight: 500;
   white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
   transition: background-color var(--quick) var(--ease), color var(--quick) var(--ease),
-    transform 120ms var(--ease);
+    transform var(--release) var(--ease);
 }
 
 .shop-rail small {
@@ -42,12 +43,17 @@
   color: var(--ink-soft);
 }
 
-.shop-rail button:hover {
-  background: var(--surface-2);
+/* Only under a pointer (see .text-link in globals.css): on a touch screen the pill last tapped
+   kept this tone, and read as half chosen */
+@media (hover: hover) {
+  .shop-rail button:hover {
+    background: var(--surface-2);
+  }
 }
 
 .shop-rail button:active {
-  transform: scale(0.97);
+  transform: scale(0.96);
+  transition-duration: 0s;
 }
 
 .shop-rail button[aria-pressed="true"] {
@@ -218,8 +224,10 @@
   text-underline-offset: 0.28em;
 }
 
-.pd-crumbs a:hover {
-  text-underline-offset: 0.42em;
+@media (hover: hover) {
+  .pd-crumbs a:hover {
+    text-underline-offset: 0.42em;
+  }
 }
 
 .pd-house {
@@ -271,8 +279,9 @@
   border-radius: 999px;
   background: var(--surface);
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition: background-color var(--quick) var(--ease), color var(--quick) var(--ease),
-    transform 120ms var(--ease);
+    transform var(--release) var(--ease);
 }
 
 .pd-size input {
@@ -285,12 +294,15 @@
   cursor: pointer;
 }
 
-.pd-size:hover {
-  background: var(--surface-2);
+@media (hover: hover) {
+  .pd-size:hover {
+    background: var(--surface-2);
+  }
 }
 
 .pd-size:active {
-  transform: scale(0.99);
+  transform: scale(0.98);
+  transition-duration: 0s;
 }
 
 .pd-size:has(input:checked) {
@@ -395,9 +407,18 @@
   transition: background-color var(--quick) var(--ease), color var(--quick) var(--ease);
 }
 
-.pd-fams .tag:hover {
+@media (hover: hover) {
+  .pd-fams .tag:hover {
+    background: var(--navy-800);
+    color: var(--ivory-50);
+  }
+}
+
+.pd-fams .tag:active,
+.pd-fams .tag[data-going] {
   background: var(--navy-800);
   color: var(--ivory-50);
+  transition-duration: 0s;
 }
 
 .pd-studio {

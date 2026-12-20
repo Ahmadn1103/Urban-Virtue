@@ -117,10 +117,12 @@
   text-transform: uppercase;
 }
 
-.bag-what a:hover {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
+@media (hover: hover) {
+  .bag-what a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
 }
 
 .bag-what .meta {
@@ -169,8 +171,14 @@
   transition: text-underline-offset var(--quick) var(--ease);
 }
 
-.bag-remove:hover:not(:disabled) {
-  text-underline-offset: 0.42em;
+@media (hover: hover) {
+  .bag-remove:hover:not(:disabled) {
+    text-underline-offset: 0.42em;
+  }
+}
+
+.bag-remove:active:not(:disabled) {
+  opacity: 0.6;
 }
 
 .bag-total {
