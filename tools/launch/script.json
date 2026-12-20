@@ -1,0 +1,35 @@
+{
+  "voice": "af_heart",
+  "lang": "en-us",
+  "speed": 0.9,
+  "length": 51.8,
+  "opening": {"seconds": 4.0, "drop": 0.52, "lands": 0.8, "lift": 1.7},
+  "studio": {"at": 10.3},
+  "floods": [
+    {"name": "a", "drop": 3.58, "at": 3.9, "field": "navy"},
+    {"name": "b", "drop": 28.73, "at": 29.05, "field": "gold"},
+    {"name": "c", "drop": 44.68, "at": 45.0, "field": "navy"}
+  ],
+  "store": {"pushes": [34.25, 36.35, 38.45], "named": [38.5, 39.7, 41.2, 42.4], "gather": 43.5},
+  "lines": [
+    {"at": 1.55, "say": "Urban Virtue. A house of fragrance.", "with": "opening"},
+    {"at": 4.75, "say": "Now introducing something new."},
+    {"at": 6.95, "say": "Build, and customize, your own perfume."},
+    {"at": 11.6, "say": "Choose your notes."},
+    {"at": 13.6, "say": "Watch them pour, live, in three dimensions."},
+    {"at": 17.6, "say": "Balance every part."},
+    {"at": 22.0, "say": "Name it."},
+    {"at": 24.5, "say": "Seal it."},
+    {"at": 26.7, "say": "It's yours alone."},
+    {"at": 30.1, "say": "And a new home for the whole house."},
+    {"at": 32.9, "say": "A redesigned store."},
+    {"at": 34.5, "say": "The full collection."},
+    {"at": 36.4, "say": "And checkout, in a few taps."},
+    {"at": 38.5, "say": "Our story."},
+    {"at": 39.7, "say": "Our art and culture."},
+    {"at": 41.2, "say": "New drops."},
+    {"at": 42.4, "say": "And events."},
+    {"at": 43.6, "say": "All in one place."},
+    {"at": 46.6, "say": "Urban Virtue. Create your perfect perfume."}
+  ]
+}

@@ -1,0 +1,704 @@
+<!doctype html>
+<!-- Urban Virtue: the launch film. One page, 1920 x 1080, whose whole state is a function of
+     time: film.js sets it for any moment (window.seek), and tools/launch/render.mjs photographs
+     it sixty times for each second. Nothing here plays by itself. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Urban Virtue: the launch film</title>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=Oswald:wght@500;600;700&display=block"
+    />
+    <style>
+      :root {
+        /* The site's own colours (app/globals.css) */
+        --gold-700: #b08a32;
+        --gold-600: #d2a845;
+        --gold-500: #e3bf62;
+        --ivory-50: #fbf7ec;
+        --ivory-100: #f6f0e1;
+        --ivory-200: #ece4d0;
+        --navy-900: #101a31;
+        --navy-800: #14213d;
+        --navy-700: #22345f;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        background: #000;
+        overflow: hidden;
+      }
+
+      #stage {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--navy-900);
+        font-family: Jost, sans-serif;
+        color: var(--ivory-50);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      #stage img {
+        display: block;
+      }
+
+      .fill,
+      .scene,
+      .lead,
+      .grain,
+      .part {
+        position: absolute;
+        inset: 0;
+      }
+
+      .scene.navy {
+        background: var(--navy-900);
+      }
+
+      .scene.gold {
+        background: var(--gold-600);
+      }
+
+      .lead.navy {
+        background: var(--navy-700);
+      }
+
+      .lead.gold {
+        background: var(--gold-500);
+      }
+
+      /* The site's paper grain, over every scene of the film's own (the opening brings its own) */
+      .grain {
+        background: url("/public/art/grain.png");
+        opacity: 0.5;
+        pointer-events: none;
+      }
+
+      .drop {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 46px;
+        height: 64px;
+        margin: 0 0 0 -23px;
+        transform-origin: 50% 8%;
+      }
+
+      .oswald {
+        font-family: Oswald, sans-serif;
+        text-transform: uppercase;
+        font-weight: 700;
+        line-height: 1;
+      }
+
+      /* A line whose letters rise into it, as the name does in the site's opening. The window is
+         a little larger than the line to the right and below, for the letters' depth. */
+      .rise {
+        display: flex;
+        justify-content: center;
+        overflow: hidden;
+        white-space: pre;
+        padding: 0.06em 0.16em 0.16em 0.04em;
+        margin: -0.06em -0.16em -0.16em -0.04em;
+      }
+
+      .rise > span {
+        display: block;
+        flex: none;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        height: 54px;
+        padding: 0 26px;
+        border-radius: 999px;
+        font: 500 25px/1 Jost, sans-serif;
+        white-space: nowrap;
+      }
+
+      .pill i {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        flex: none;
+      }
+
+      .pill.ivory {
+        background: var(--ivory-100);
+        color: var(--navy-900);
+      }
+
+      .pill.gold {
+        background: var(--gold-600);
+        color: var(--navy-900);
+      }
+
+      .pill.navy {
+        background: var(--navy-900);
+        color: var(--ivory-50);
+      }
+
+      /* ---------- The announcement */
+
+      #intro {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 372px;
+        font-size: 300px;
+        letter-spacing: -0.005em;
+        color: var(--gold-600);
+      }
+
+      #s2over {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 250px;
+        display: flex;
+        justify-content: center;
+        gap: 18px;
+        align-items: center;
+        font: 500 30px/1 Jost, sans-serif;
+        letter-spacing: 0.02em;
+        color: var(--ivory-200);
+      }
+
+      #b1 {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 96px;
+        font-size: 150px;
+        color: var(--gold-600);
+        letter-spacing: 0.01em;
+      }
+
+      #b2 {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 322px;
+        font-size: 436px;
+        letter-spacing: -0.008em;
+        color: var(--ivory-50);
+      }
+
+      #flacon {
+        position: absolute;
+        left: 960px;
+        top: 1018px;
+        width: 678px;
+        height: 904px;
+        margin: -904px 0 0 -339px;
+        transform-origin: 50% 100%;
+      }
+
+      .tag {
+        position: absolute;
+      }
+
+      #s2line {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 1000px;
+        text-align: center;
+        font: 400 34px/1.2 Jost, sans-serif;
+        color: var(--ivory-200);
+      }
+
+      /* ---------- The studio */
+
+      #steps {
+        position: absolute;
+        left: 96px;
+        top: 0;
+        width: 440px;
+        height: 1080px;
+      }
+
+      .step {
+        position: absolute;
+        left: 0;
+        top: 300px;
+        width: 440px;
+      }
+
+      .step b {
+        display: block;
+        font: 700 168px/0.9 Oswald, sans-serif;
+        color: var(--gold-600);
+        letter-spacing: -0.01em;
+      }
+
+      .step h2 {
+        margin: 26px 0 0;
+        font: 600 66px/1.02 Oswald, sans-serif;
+        text-transform: uppercase;
+        color: var(--ivory-50);
+      }
+
+      .step p {
+        margin: 22px 0 0;
+        font: 400 29px/1.42 Jost, sans-serif;
+        color: var(--ivory-200);
+        max-width: 400px;
+      }
+
+      #marks {
+        position: absolute;
+        left: 96px;
+        top: 842px;
+        display: flex;
+        gap: 14px;
+      }
+
+      #marks i {
+        width: 54px;
+        height: 8px;
+        border-radius: 4px;
+        background: var(--navy-700);
+      }
+
+      #winwrap {
+        position: absolute;
+        left: 588px;
+        top: 176px;
+        width: 1244px;
+        height: 700px;
+        transform-origin: 50% 50%;
+      }
+
+      #winback,
+      #win {
+        position: absolute;
+        inset: 0;
+        border-radius: 22px;
+      }
+
+      #winback {
+        background: var(--navy-700);
+        transform: translate(20px, 20px);
+      }
+
+      #win {
+        overflow: hidden;
+        background: var(--gold-600);
+      }
+
+      #cam {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1080px;
+        transform-origin: 0 0;
+      }
+
+      #studio {
+        width: 1920px;
+        height: 1080px;
+      }
+
+      #cursor,
+      #pulse {
+        position: absolute;
+        left: 0;
+        top: 0;
+      }
+
+      /* The film's own pointer: its tip is the point */
+      #cursor {
+        width: 44px;
+        height: 60px;
+        transform-origin: 0 0;
+        overflow: visible;
+      }
+
+      #pulse {
+        width: 120px;
+        height: 120px;
+        margin: -60px 0 0 -60px;
+        border-radius: 50%;
+        border: 6px solid var(--navy-900);
+      }
+
+      /* ---------- The store */
+
+      .card {
+        position: absolute;
+        left: 0;
+        top: 0;
+        transform-origin: 50% 50%;
+      }
+
+      .card > b {
+        position: absolute;
+        inset: 0;
+        border-radius: 20px;
+        background: var(--navy-900);
+        transform: translate(16px, 16px);
+      }
+
+      .card > div {
+        position: absolute;
+        inset: 0;
+        border-radius: 20px;
+        overflow: hidden;
+        background: var(--ivory-100);
+      }
+
+      .card img {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+      }
+
+      #wall {
+        position: absolute;
+        left: 880px;
+        top: -260px;
+        width: 1500px;
+        height: 1700px;
+        transform-origin: 50% 50%;
+      }
+
+      .strip {
+        position: absolute;
+        top: 0;
+        width: 468px;
+        border-radius: 16px;
+        overflow: hidden;
+        background: var(--ivory-100);
+      }
+
+      .strip > div {
+        width: 100%;
+      }
+
+      .head {
+        position: absolute;
+        left: 104px;
+        font-size: 214px;
+        letter-spacing: -0.005em;
+        color: var(--ivory-50);
+        justify-content: flex-start;
+      }
+
+      .sub {
+        position: absolute;
+        left: 110px;
+        font: 400 36px/1.35 Jost, sans-serif;
+        color: var(--navy-900);
+      }
+
+      #count {
+        position: absolute;
+        left: 104px;
+        top: 210px;
+        font-size: 500px;
+        letter-spacing: -0.02em;
+        color: var(--ivory-50);
+        justify-content: flex-start;
+      }
+
+      #countword {
+        position: absolute;
+        left: 110px;
+        top: 712px;
+        font-size: 104px;
+        color: var(--navy-900);
+        justify-content: flex-start;
+      }
+
+      #families {
+        position: absolute;
+        left: 108px;
+        top: 852px;
+        width: 720px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+
+      #families .pill {
+        height: 46px;
+        padding: 0 20px;
+        font-size: 22px;
+      }
+
+      #taps {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 86px;
+        font-size: 124px;
+        color: var(--ivory-50);
+      }
+
+      #tapline {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 944px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 22px;
+      }
+
+      #tapline .pill {
+        height: 66px;
+        padding: 0 34px;
+        font-size: 29px;
+      }
+
+      #tapline span.to {
+        width: 70px;
+        height: 6px;
+        border-radius: 3px;
+        background: var(--navy-900);
+      }
+
+      #word {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 782px;
+        height: 210px;
+      }
+
+      #word .rise {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        font-size: 190px;
+        color: var(--ivory-50);
+      }
+
+      #allin {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        height: 190px;
+        padding: 0 78px;
+        border-radius: 999px;
+        background: var(--navy-900);
+        display: flex;
+        align-items: center;
+        font-size: 104px;
+        color: var(--ivory-50);
+        white-space: nowrap;
+        letter-spacing: 0.01em;
+      }
+
+      /* ---------- The end card */
+
+      #seal {
+        position: absolute;
+        left: 960px;
+        top: 150px;
+        width: 236px;
+        height: 236px;
+        margin-left: -118px;
+        border-radius: 50%;
+        overflow: hidden;
+      }
+
+      #seal img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      #name {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 436px;
+        font-size: 232px;
+        color: var(--gold-500);
+        letter-spacing: 0.005em;
+      }
+
+      #houseline {
+        position: absolute;
+        left: 415px;
+        width: 1090px;
+        top: 684px;
+        display: flex;
+        justify-content: space-between;
+        font: 500 30px/1.3 Jost, sans-serif;
+        color: var(--ivory-200);
+      }
+
+      #claim {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 792px;
+        font-size: 62px;
+        font-weight: 500;
+        letter-spacing: 0.14em;
+        color: var(--ivory-50);
+      }
+
+      #address {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 912px;
+        display: flex;
+        justify-content: center;
+      }
+
+      #address .pill {
+        height: 70px;
+        padding: 0 42px;
+        font: 500 33px/1 Jost, sans-serif;
+        letter-spacing: 0.02em;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <!-- The site's own opening, frame for frame -->
+      <img id="opening" class="fill" width="1920" height="1080" alt="" />
+
+      <!-- Navy: the announcement, then the studio -->
+      <div class="lead navy" id="lead-a"></div>
+      <section class="scene navy" id="scene-a">
+        <div class="part" id="s2">
+          <div id="s2over"><span class="pill gold">New</span><span>The custom blend studio</span></div>
+          <div class="oswald rise" id="intro">Introducing</div>
+          <div class="oswald rise" id="b1">Build your own</div>
+          <div class="oswald rise" id="b2">Perfume</div>
+          <img id="flacon" width="1080" height="1440" alt="" />
+          <span class="tag pill gold" id="tag1"><i style="background: #896bc8"></i>Highland Lavender</span>
+          <span class="tag pill gold" id="tag2"><i style="background: #e25c80"></i>Taifi Rose</span>
+          <span class="tag pill gold" id="tag3"><i style="background: #ba7b43"></i>Sudanese Sandalwood</span>
+          <div id="s2line">Two or three notes, in the parts you choose.</div>
+        </div>
+        <div class="part" id="s3">
+          <div id="steps">
+            <div class="step"><b>01</b><h2>Pick your notes</h2><p>Nine notes in the organ. Choose two or three.</p></div>
+            <div class="step"><b>02</b><h2>Balance the parts</h2><p>More of one, less of another. The flacon follows.</p></div>
+            <div class="step"><b>03</b><h2>Choose a size</h2><p>30, 50 or 100 ml.</p></div>
+            <div class="step"><b>04</b><h2>Name it</h2><p>Your words, printed on the label.</p></div>
+            <div class="step"><b>05</b><h2>Seal it</h2><p>Blended, sealed, and into your bag.</p></div>
+          </div>
+          <div id="marks"><i></i><i></i><i></i><i></i><i></i></div>
+          <div id="winwrap">
+            <div id="winback"></div>
+            <div id="win">
+              <div id="cam">
+                <img id="studio" width="1920" height="1080" alt="" />
+                <div id="pulse"></div>
+                <svg id="cursor" viewBox="0 0 22 30">
+                  <path d="M2 2v22l5.6-5 3.7 8.4 3.6-1.6-3.7-8.3H19z" fill="#101a31" stroke="#fbf7ec" stroke-width="2.2" stroke-linejoin="round" />
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="grain"></div>
+      </section>
+
+      <!-- Gold: the store -->
+      <div class="lead gold" id="lead-b"></div>
+      <section class="scene gold" id="scene-b">
+        <div class="part" id="s4a">
+          <div id="wall">
+            <!-- Whole pages, filled in by film.js (which leaves out any stretch with an email form) -->
+            <div class="strip" id="strip1" data-pages="home"></div>
+            <div class="strip" id="strip2" data-pages="shop"></div>
+            <div class="strip" id="strip3" data-pages="about,culture"></div>
+          </div>
+          <div class="oswald rise head" id="h1" style="top: 236px">A new</div>
+          <div class="oswald rise head" id="h2" style="top: 432px">home</div>
+          <div class="oswald rise head" id="h3" style="top: 634px; font-size: 86px; color: var(--navy-900)">for the whole house</div>
+          <div class="sub" id="hsub" style="top: 758px">The store, redesigned<br />from the first drop.</div>
+        </div>
+        <div class="part" id="s4b">
+          <div class="oswald rise" id="count">47</div>
+          <div class="oswald rise" id="countword">Fragrances</div>
+          <div id="families">
+            <span class="pill navy">Floral &amp; Citrus</span><span class="pill navy">Gourmand, Oriental &amp; Amber</span
+            ><span class="pill navy">Body Musk</span><span class="pill navy">The Liquid Grail</span
+            ><span class="pill navy">Earthy &amp; Woody</span><span class="pill navy">Single Notes</span
+            ><span class="pill navy">Aqua</span><span class="pill navy">Bakhoor &amp; Skincare</span>
+          </div>
+          <div class="card" id="shopcard" style="width: 1010px; height: 880px">
+            <b></b>
+            <div><img id="shopstrip" src="/shots/shop/00-full-page.jpg" alt="" /></div>
+          </div>
+        </div>
+        <div class="part" id="s4c">
+          <div class="oswald rise" id="taps">Checkout in a few taps</div>
+          <div class="card" id="fragcard" style="width: 1010px; height: 568px">
+            <b></b>
+            <div><img src="/shots/fragrance/01.jpg" alt="" /></div>
+          </div>
+          <div class="card" id="bagcard" style="width: 1010px; height: 568px">
+            <b></b>
+            <div><img src="/shots/bag/01.jpg" alt="" /></div>
+          </div>
+          <div id="tapline">
+            <span class="pill navy" id="tap1">Add to bag</span><span class="to" id="tapto"></span
+            ><span class="pill ivory" id="tap2">Checkout</span>
+          </div>
+        </div>
+        <div class="part" id="s4d">
+          <div class="card pg" style="width: 860px; height: 484px"><b></b><div><img src="/shots/about/02.jpg" alt="" /></div></div>
+          <div class="card pg" style="width: 860px; height: 484px"><b></b><div><img src="/shots/culture/02.jpg" alt="" /></div></div>
+          <!-- These two show the head of their pages only: nothing below it is in the film -->
+          <div class="card pg" style="width: 860px; height: 484px"><b></b><div><img src="/shots/drops/01.jpg" data-crop="0,0,650" alt="" /></div></div>
+          <div class="card pg" style="width: 860px; height: 484px"><b></b><div><img src="/shots/events/01.jpg" data-crop="0,0,650" alt="" /></div></div>
+          <div class="card pg" style="width: 860px; height: 484px"><b></b><div><img src="/shots/home/01.jpg" alt="" /></div></div>
+          <div class="card pg" style="width: 860px; height: 484px"><b></b><div><img src="/shots/shop/01.jpg" alt="" /></div></div>
+          <div class="card pg" style="width: 860px; height: 484px"><b></b><div><img src="/shots/custom-studio/03.jpg" alt="" /></div></div>
+          <div class="card pg" style="width: 860px; height: 484px"><b></b><div><img src="/shots/bag/01.jpg" alt="" /></div></div>
+          <div id="word">
+            <div class="oswald rise">Our story</div>
+            <div class="oswald rise">Art &amp; culture</div>
+            <div class="oswald rise">Drops</div>
+            <div class="oswald rise">Events</div>
+          </div>
+          <div class="oswald" id="allin">All in one place</div>
+        </div>
+        <div class="grain"></div>
+      </section>
+
+      <!-- Navy again: the house's card, as the site's opening begins on -->
+      <div class="lead navy" id="lead-c"></div>
+      <section class="scene navy" id="scene-c">
+        <div id="seal"><img src="/public/brand/uv-logo.jpg" alt="" /></div>
+        <div class="oswald rise" id="name">Urban Virtue</div>
+        <div id="houseline"><span>A house of fragrance</span><span>Washington, DC</span></div>
+        <div class="oswald rise" id="claim">Create your perfect perfume</div>
+        <div id="address"><span class="pill ivory" id="addresspill">urbanvirtue.co</span></div>
+        <div class="grain"></div>
+      </section>
+
+      <!-- The drop that brings each field in -->
+      <svg class="drop" id="drop-a" viewBox="0 0 100 140"><path d="M50 0C50 0 7 60 7 93a43 43 0 0 0 86 0C93 60 50 0 50 0Z" /></svg>
+      <svg class="drop" id="drop-b" viewBox="0 0 100 140"><path d="M50 0C50 0 7 60 7 93a43 43 0 0 0 86 0C93 60 50 0 50 0Z" /></svg>
+      <svg class="drop" id="drop-c" viewBox="0 0 100 140"><path d="M50 0C50 0 7 60 7 93a43 43 0 0 0 86 0C93 60 50 0 50 0Z" /></svg>
+    </div>
+    <script src="film.js"></script>
+  </body>
+</html>
