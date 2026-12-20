@@ -6,25 +6,31 @@ import PendingBar from "@/components/PendingBar";
 import FlaconAhead from "@/components/hero/FlaconAhead";
 import { OPENING, openingAge, openingIsDown, whenOpeningLifts } from "@/components/site/opening";
 import { site } from "@/content/site";
+import { whenSettled } from "@/lib/afterIntro";
 import { SIZES, findNote, formulaName, labelNotes, mixColor, tierFills } from "@/lib/catalog";
 
 /* The home page opens on a gold field with "Create your perfect perfume" set as large as the
    screen allows, and the studio's own flacon standing in the middle of the words. The letters are
    cut as blocks, with a depth that swings toward the pointer, and they run on behind the flacon:
-   they can be read through its glass and through the perfume itself. As the page arrives the
-   flacon composes one blend (lavender, then Taifi rose, then Sudanese sandalwood), then seals it.
-   It runs once; after that the flacon can be turned by dragging. With reduced motion it simply
-   shows the finished blend, and the letters keep one fixed depth.
+   they can be read through its glass and through the perfume itself. Once the page has arrived
+   the flacon composes one blend (lavender, then Taifi rose, then Sudanese sandalwood), then
+   seals it: one unhurried gesture, a little under five seconds long. It runs once; after that
+   the flacon can be turned by dragging. With reduced motion it simply shows the finished blend,
+   and the letters keep one fixed depth.
 
    On the first page of a visit all of this is made ready under the opening (components/site/
    Intro.tsx): the section asks the drop to hang and the cover to stay down until the flacon is
-   drawn, the flacon is already standing there as the cover goes, and the first pour follows at
-   once. On a page that is ready in time the opening and the pouring together are over in three
-   seconds.
+   drawn, the flacon is already standing there as the cover goes, and the first pour follows.
 
    Under the cover the flacon is held: it draws one frame, cap off and ready to be poured into,
    and then nothing until the cover starts to go. Drawing it sixty times a second where nobody
-   can see it took those frames from the opening, on a phone most of all. */
+   can see it took those frames from the opening, on a phone most of all.
+
+   With no cover over the page (a refresh, a visit's second look at the home page) there is
+   nothing to build the flacon under, and building it is the heaviest thing the page does. So
+   the page arrives first, with a still of the flacon standing in the words; the flacon itself
+   is built once the page has come to rest and the hero is on screen, takes the still's place
+   unseen, lifts its cap and is filled. Built as the page arrived, it made a refresh lag. */
 
 // The house sells all three of these as single-note oils
 const BLEND = [
@@ -37,21 +43,26 @@ const PARTS = BLEND.map((b) => b.parts);
 const NAME = formulaName(NOTES);
 const STUDIO_LINK = `/custom-studio?notes=${NOTES.map((n) => n.id).join(",")}&parts=${PARTS.join(",")}`;
 
-// The flacon composes the blend at five times life's pace, which is what lets the whole arrival
-// fit in three seconds. The times after it are the flacon's own, in seconds, as it would move at
-// life's pace (a pour's stream lasts 1.25 of them): PACE fits them to the clock.
-const PACE = 5;
-const POUR_EVERY = 1.4;
+// The flacon composes the blend a little quicker than life, and no quicker: it once ran at five
+// times life's pace, to fit the whole arrival into three seconds, and at that pace it read as a
+// rattle, not a pour. The times after it are the flacon's own, in seconds, as it would move at
+// life's pace (a pour's stream lasts 1.25 of them): PACE fits them to the clock. Each stream
+// follows the last as it ends, so the three read as one pouring.
+const PACE = 1.3;
+const POUR_EVERY = 1.3;
 // The liquid rises as the stream lands
 const POUR_LANDS = 0.5;
-// The cap goes back on this long after the last pour starts, and the blend is sealed after that
-const CAP_ON = 0.9;
-const SEALED = 0.5;
+// The cap sets off back once the last stream has gone in, and the blend is sealed as it lands
+// (the cap's glide takes 0.9: CAP_TIME in flacon3d.js). Nothing is shaken: the cap settles, the
+// layers turn into one colour, and a light crosses the glass.
+const CAP_ON = 1.3;
+const SEALED = 0.9;
 // The light across the glass; then the flacon is back at life's pace
 const GLINT = 1.4;
-// How long after the page can be seen the first pour starts, in ms. Behind the opening the
-// flacon is standing there as the cover goes; otherwise it has to fade in first.
-const FIRST_POUR = { opened: 200, plain: 500 };
+// How long after the flacon can be seen the first pour starts, in ms. Behind the opening it is
+// standing there, cap off, as the cover goes. Otherwise it has just taken the place of its
+// still, cap on, and the cap lifts first.
+const FIRST_POUR = { opened: 200, plain: 750 };
 
 // On a phone the flacon is not built while the cover's letters are still rising: building it is
 // the graphics chip's heaviest job on the page, and the letters would stutter under it. They are
@@ -158,7 +169,24 @@ export default function HeroStage() {
       wait();
     });
 
-    Promise.all([flaconCode ?? import("@/components/hero/flacon3d"), cardIn])
+    // With no cover to build it under, the flacon waits until the page has come to rest and the
+    // hero is on screen: a page refreshed half way down builds no flacon until it is scrolled
+    // back to. The still stands in the words meanwhile.
+    let stopLooking = () => {};
+    const inView = () =>
+      new Promise<void>((resolve) => {
+        if (!("IntersectionObserver" in window)) return resolve();
+        const seen = new IntersectionObserver((entries) => {
+          if (!entries.some((e) => e.isIntersecting)) return;
+          seen.disconnect();
+          resolve();
+        });
+        seen.observe(stageEl);
+        stopLooking = () => seen.disconnect();
+      });
+    const timeToBuild = underOpening ? cardIn : whenSettled(stageEl).then(inView);
+
+    Promise.all([flaconCode ?? import("@/components/hero/flacon3d"), timeToBuild])
       .then(([{ createFlacon3D }]) => {
         if (cancelled) return;
         const made = createFlacon3D({
@@ -193,8 +221,13 @@ export default function HeroStage() {
           made.settle();
           made.setHeld(true);
         }
-        stopWaiting = whenOpeningLifts(() => {
-          made.setHeld(false);
+        // The pouring starts once the flacon can be seen: drawn, and with no cover over it
+        let uncovered = false;
+        let shown = false;
+        let composing = false;
+        const compose = () => {
+          if (cancelled || composing || !uncovered || !shown) return;
+          composing = true;
           const first = underOpening ? FIRST_POUR.opened : FIRST_POUR.plain;
           // A moment in the flacon's own time, as ms from now on the clock
           const at = (seconds: number) => first + (seconds * 1000) / PACE;
@@ -203,21 +236,26 @@ export default function HeroStage() {
             later(() => flacon?.pour(note.color), at(i * POUR_EVERY));
             later(() => {
               fill(i + 1);
-              flacon?.ping();
               setPoured(i + 1);
             }, at(i * POUR_EVERY + POUR_LANDS));
           });
           const capOn = (NOTES.length - 1) * POUR_EVERY + CAP_ON;
-          later(() => {
-            flacon?.setCapOpen(false);
-            flacon?.shake();
-          }, at(capOn));
+          later(() => flacon?.setCapOpen(false), at(capOn));
           later(() => {
             flacon?.setBlended(true);
             flacon?.shine();
             setSealed(true);
           }, at(capOn + SEALED));
           later(() => flacon?.setPace(1), at(capOn + SEALED + GLINT));
+        };
+        stopWaiting = whenOpeningLifts(() => {
+          made.setHeld(false);
+          uncovered = true;
+          compose();
+        });
+        made.ready.then(() => {
+          shown = true;
+          compose();
         });
       })
       .catch(() => {
@@ -231,6 +269,7 @@ export default function HeroStage() {
     return () => {
       cancelled = true;
       stopWaiting();
+      stopLooking();
       timers.forEach(clearTimeout);
       cancelAnimationFrame(raf);
       stageEl.removeEventListener("pointermove", onMove);

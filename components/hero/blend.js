@@ -6,7 +6,7 @@
    This file owns the contents of #slots, #accordBreakdown, #sizes, #actions, #noteGrid and
    #botanicalStage: React renders those containers empty and never touches what is inside. */
 
-import { afterIntro } from "@/lib/afterIntro";
+import { afterIntro, whenSettled } from "@/lib/afterIntro";
 import {
   ACCORDS,
   MAX,
@@ -92,13 +92,10 @@ export function startCustomBlend() {
   // (the bottle skeleton shows until its first frame). Falls back to a still where WebGL is
   // unavailable. Until it arrives every flacon call is skipped, then it catches up with the state.
   let flacon = null;
-  // Building the scene (reflection map, shader compile) is the heaviest step, so it waits for an
-  // idle moment: clicks on the note organ stay instant while it happens
-  const whenIdle = () =>
-    new Promise((resolve) =>
-      window.requestIdleCallback ? requestIdleCallback(resolve, { timeout: 400 }) : setTimeout(resolve, 1),
-    );
-  Promise.all([afterIntro().then(() => import("./flacon3d")), afterIntro().then(whenIdle)])
+  // Building the scene (its shaders above all) is the heaviest step, so it waits until the page
+  // has arrived and come to rest: the page's own entrances and the first taps on the note organ
+  // are not held up by it. (A browser with no idle callback, Safari, used to build it at once.)
+  Promise.all([afterIntro().then(() => import("./flacon3d")), whenSettled()])
     .then(([{ createFlacon3D }]) => {
       if (!alive) return;
       flacon = createFlacon3D({

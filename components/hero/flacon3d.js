@@ -10,6 +10,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { ROOM_SRC } from "./room";
 
 // Physical proportions in centimetres, modelled on the boutique's flacons
 const FLACONS = {
@@ -20,9 +21,89 @@ const FLACONS = {
 const LARGEST = FLACONS[100];
 
 const SWAP_TIME = 1.15; // seconds for one half-turn of the size carousel
+const CAP_TIME = 0.9; // seconds for the cap to glide off, or back on
 
 const LABEL_W = 800;
 const LABEL_H = 980;
+
+// How many of the screen's own pixels a live flacon may fill. A phone's canvas is small, so
+// within this it is drawn at the screen's full density (it was drawn at half of an iPhone's,
+// and looked it: stepped edges, a soft label). A desktop's is large, and is held to about what
+// it always was (1.5 times the CSS pixel).
+const FINE = 1.3e6;
+
+/* ---------- The room
+
+   The flacon's glass and gold are lit by a small studio room (three.js's RoomEnvironment),
+   filtered into the blurred copies a physically based material reads from. Working that out
+   in the browser was the heaviest part of building a flacon, and on a phone it held the page
+   still. It always comes out the same, so tools/flacon/bake-room.mjs works it out once and
+   the result is loaded as a picture: public/hero/room-env.webp. The picture is read once per
+   page, however many flacons are built.
+
+   The room's lamps are far brighter than white. Each pixel is three mantissas (the picture's
+   top half) and one shared power of two (the bottom half, as a grey), which are put back
+   together here as the half floats the materials sample. */
+let roomLoading = null;
+
+function loadRoom() {
+  roomLoading ??= new Promise((resolve, reject) => {
+    const img = new Image();
+    img.decoding = "async";
+    img.onerror = () => reject(new Error("The room's picture did not arrive"));
+    img.onload = () => {
+      try {
+        const w = img.naturalWidth;
+        const h = img.naturalHeight / 2;
+        // The map is four faces high, and a face is a power of two
+        if (!w || !Number.isInteger(Math.log2(h))) throw new Error("Not the room's picture");
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h * 2;
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0);
+        const px = ctx.getImageData(0, 0, w, h * 2).data;
+        const data = new Uint16Array(w * h * 4);
+        const one = THREE.DataUtils.toHalfFloat(1);
+        // For each power of two in the picture, the half float of every mantissa
+        const tables = {};
+        for (let i = 0; i < w * h; i++) {
+          const at = i * 4;
+          const power = px[(w * h + i) * 4];
+          let table = tables[power];
+          if (!table) {
+            table = tables[power] = new Uint16Array(256);
+            const scale = Math.pow(2, power - 128) / 255;
+            for (let m = 1; m < 256; m++) table[m] = THREE.DataUtils.toHalfFloat(m * scale);
+          }
+          data[at] = table[px[at]];
+          data[at + 1] = table[px[at + 1]];
+          data[at + 2] = table[px[at + 2]];
+          data[at + 3] = one;
+        }
+        resolve({ data, width: w, height: h });
+      } catch (err) {
+        reject(err);
+      }
+    };
+    img.src = ROOM_SRC;
+  });
+  return roomLoading;
+}
+
+// The room as a texture for one renderer, laid out as three.js lays out its filtered maps
+function roomTexture(room) {
+  const texture = new THREE.DataTexture(room.data, room.width, room.height, THREE.RGBAFormat, THREE.HalfFloatType);
+  texture.mapping = THREE.CubeUVReflectionMapping;
+  texture.magFilter = texture.minFilter = THREE.LinearFilter;
+  texture.generateMipmaps = false;
+  texture.colorSpace = THREE.LinearSRGBColorSpace;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+// A turn of the page's own between two pieces of work, so neither holds it still for long
+const nextTask = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 function easeInOutCubic(x) {
   return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
@@ -300,14 +381,24 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
   canvas.className = "flacon-canvas";
   canvas.setAttribute("aria-hidden", "true");
 
-  // Live: MSAA only on low-density screens (on dense ones the pixels already hide the edges)
-  // and at most 1.5x, which keeps the glass sharp at a fraction of the fill cost of 2x.
-  // Stills keep 2x + MSAA since they render once. "default" lets laptops stay on the
-  // integrated GPU instead of waking the discrete one.
+  // How many of the screen's pixels to each CSS pixel. Live: as many as the screen has, up to
+  // three, while the canvas stays within FINE; never fewer than 1.5 on a dense screen. A phone
+  // gets its full density; a desktop's large canvas about what it always had. Stills are drawn
+  // once, so they are drawn finely (and no larger than a phone can snapshot quickly).
   const dpr = window.devicePixelRatio || 1;
+  const ratioFor = (w, h) => {
+    const within = Math.sqrt((still ? FINE * 2 : FINE) / Math.max(1, w * h));
+    if (still) return Math.min(3, Math.max(2, dpr), Math.max(2, within));
+    return Math.max(1, Math.min(dpr, 3, Math.max(1.5, within)));
+  };
+  // Edges are smoothed on screens whose pixels do not hide them, on a phone or tablet (whose
+  // graphics chip smooths at little cost, and where the flacon is small and its edges fine),
+  // and on stills. A dense desktop screen is left as it was: there it costs more than it shows.
+  // "default" lets laptops stay on the integrated GPU instead of waking the discrete one.
+  const touch = !!window.matchMedia && matchMedia("(pointer: coarse)").matches;
   const renderer = new THREE.WebGLRenderer({
     canvas,
-    antialias: still ? true : dpr < 1.5,
+    antialias: still || dpr < 1.5 || touch,
     alpha: true,
     powerPreference: "default",
   });
@@ -315,14 +406,29 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
-  renderer.setPixelRatio(still ? 2 : Math.min(dpr, 1.5));
+  const box = host.getBoundingClientRect();
+  renderer.setPixelRatio(ratioFor(box.width, box.height));
   host.appendChild(canvas);
 
   const scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
-  scene.environment = envRT.texture;
-  pmrem.dispose();
+  // The room it reflects arrives as a picture (see "The room" above); until it has, nothing is
+  // compiled or drawn. Should the picture fail, the room is worked out here, as it used to be.
+  let roomMap = null;
+  let roomTarget = null;
+  const lit = loadRoom().then(
+    (room) => {
+      if (disposed) return;
+      roomMap = roomTexture(room);
+      scene.environment = roomMap;
+    },
+    () => {
+      if (disposed) return;
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      roomTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
+      scene.environment = roomTarget.texture;
+      pmrem.dispose();
+    },
+  );
 
   const camera = new THREE.PerspectiveCamera(24, 3 / 4, 0.5, 300);
 
@@ -408,7 +514,11 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
   let mixedColor = new THREE.Color(0xc88a55);
   let blended = false;
   let capOpen = false;
+  // How far the cap has lifted, 0 to 1, and the glide it is on: from, to, and when it set off
   let capLift = 0;
+  let capFrom = 0;
+  let capTo = 0;
+  let capT0 = 0;
   let pourAt = -1;
   let pourColor = new THREE.Color();
   let shakeAt = -1;
@@ -491,6 +601,8 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
   function resize() {
     const r = host.getBoundingClientRect();
     if (!r.width || !r.height) return;
+    const ratio = ratioFor(r.width, r.height);
+    if (ratio !== renderer.getPixelRatio()) renderer.setPixelRatio(ratio);
     renderer.setSize(r.width, r.height, false);
     camera.aspect = r.width / r.height;
     camera.updateProjectionMatrix();
@@ -569,7 +681,9 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
     const real = Math.min(timer.getDelta(), 1 / 30);
     const dt = real * pace;
     ahead += dt - real;
-    life = timer.getElapsed();
+    // The wall's clock counts only what is drawn: the time a flacon spends being built, held
+    // behind the opening or out of sight is not lived through in one jump when it next draws
+    life += real;
     time = life + ahead;
     if (woke) {
       lastActivity = life;
@@ -652,11 +766,15 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
       stack += tier.h;
     });
 
-    // Cap floats aside while pouring
-    capLift = damp(capLift, capOpen ? 1 : 0, reduceMotion ? 60 : 4.5, dt);
+    // Cap floats aside while pouring. It glides there and back, setting off gently and
+    // settling gently (it used to start at full speed), and bobs only as far as it has lifted.
+    if (capLift !== capTo) {
+      const u = reduceMotion ? 1 : Math.min(1, (time - capT0) / CAP_TIME);
+      capLift = u >= 1 ? capTo : capFrom + (capTo - capFrom) * easeInOutCubic(u);
+    }
     Object.keys(flacons).forEach((id) => {
       const f = flacons[id];
-      const bob = capOpen ? Math.sin(life * 2.1) * 0.06 * motion * sway : 0;
+      const bob = Math.sin(life * 2.1) * 0.06 * motion * sway * capLift;
       f.capPivot.position.set(capLift * (f.spec.capR * 2.4 + 0.3), f.a.capSeat + capLift * f.a.lift + bob, 0);
       f.capPivot.rotation.z = -capLift * 0.32;
     });
@@ -737,14 +855,20 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
   });
 
   // Compile every material up front (hidden meshes included) without blocking on the driver;
-  // nothing is drawn until it's done, so whatever sits behind the canvas shows meanwhile
-  let compiling;
-  try {
-    compiling = renderer.compileAsync(scene, camera);
-  } catch {
-    compiling = Promise.resolve(); // the first render compiles instead
-  }
-  const compiledReady = compiling
+  // nothing is drawn until it's done, so whatever sits behind the canvas shows meanwhile. It
+  // starts once the room is in (a material is compiled for the light it has), and in a turn of
+  // the page's own after the scene was built: building and compiling are the two long pieces
+  // of work here, and apart neither holds the page still for as long as both did together.
+  const compiledReady = lit
+    .then(nextTask)
+    .then(() => {
+      if (disposed) return undefined;
+      try {
+        return renderer.compileAsync(scene, camera);
+      } catch {
+        return undefined; // the first render compiles instead
+      }
+    })
     .catch(() => {})
     .then(() => {
       compiled = true;
@@ -794,11 +918,14 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
     setCapOpen(open) {
       if (capOpen === open) return;
       capOpen = open;
+      capFrom = capLift;
+      capTo = open ? 1 : 0;
+      capT0 = time;
       wake();
     },
     reset() {
       capOpen = false;
-      capLift = 0;
+      capLift = capFrom = capTo = 0;
       blended = false;
       liquidColors = [];
       tiers.forEach((tier) => {
@@ -865,7 +992,7 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
         tier.h = tier.target;
         tier.color.copy(tier.goal);
       });
-      capLift = capOpen ? 1 : 0;
+      capLift = capFrom = capTo = capOpen ? 1 : 0;
       frameH = anatomy(LARGEST).frameH * 0.25 + anatomy(active.spec).frameH * 0.75;
       pourAt = shakeAt = pingAt = shineAt = -1;
       stream.visible = false;
@@ -897,7 +1024,8 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
           m.dispose();
         });
       });
-      envRT.dispose();
+      roomMap?.dispose();
+      roomTarget?.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();

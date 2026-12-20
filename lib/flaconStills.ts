@@ -4,7 +4,7 @@
    sessionStorage, and the studio primes the cache on "Add to Bag" so the bag page opens with its
    bottles already drawn. Client-only. */
 
-import { afterIntro } from "./afterIntro";
+import { whenSettled } from "./afterIntro";
 import { SIZES, cleanParts, labelNotes, mixColor, tierFills } from "./catalog";
 
 export type FlaconLook = {
@@ -15,7 +15,7 @@ export type FlaconLook = {
   width?: number; // CSS px of the 3:4 frame (default 180, the bag card); rendered at 2x
 };
 
-const VERSION = "7"; // bump when the flacon's look changes, to drop stale stills
+const VERSION = "8"; // bump when the flacon's look changes, to drop stale stills
 const STORE_PREFIX = "uv_still:";
 const memory = new Map<string, string>();
 
@@ -68,8 +68,9 @@ export function renderStills(
   looks: FlaconLook[],
   onStill?: (key: string, url: string) => void,
 ): Promise<void> {
-  // Rendering a still builds a WebGL scene: never while the opening is playing
-  const run = queue.then(afterIntro).then(() => renderBatch(looks, onStill));
+  // Rendering a still builds a WebGL scene: never while the opening is playing, nor while the
+  // page is still arriving or being scrolled
+  const run = queue.then(() => whenSettled()).then(() => renderBatch(looks, onStill));
   queue = run.catch(() => {});
   return run;
 }
@@ -86,7 +87,7 @@ async function renderBatch(looks: FlaconLook[], onStill?: (key: string, url: str
 
   const { createFlacon3D } = await import("@/components/hero/flacon3d");
 
-  // Same 3:4 frame as the bag card; rendered at 2x for sharp edges
+  // Same 3:4 frame as the bag card; drawn at the screen's own density, two to three times
   const host = document.createElement("div");
   host.style.cssText =
     "position:fixed;left:-10000px;top:0;width:180px;height:240px;pointer-events:none;";
