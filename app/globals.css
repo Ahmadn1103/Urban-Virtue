@@ -1530,8 +1530,12 @@ body:has(.bag-page) .footer-name {
 }
 
 .event-row {
+  /* The date's column is as wide as the longest thing set in it: "appointment", in the standing
+     row, measures 5.47em of the size it is set in. (A column of a fixed 148px, or 92px on a
+     small screen, was narrower than the word, which ran on into the title beside it.) */
+  --event-date: calc(var(--t-lead) * 5.75);
   display: grid;
-  grid-template-columns: 148px minmax(0, 1.5fr) minmax(0, 1fr) auto;
+  grid-template-columns: var(--event-date) minmax(0, 1.5fr) minmax(0, 1fr) auto;
   align-items: start;
   gap: 12px clamp(20px, 3vw, 48px);
 }
@@ -1584,13 +1588,39 @@ body:has(.bag-page) .footer-name {
 
 @media (max-width: 860px) {
   .event-row {
-    grid-template-columns: 92px minmax(0, 1fr);
+    grid-template-columns: var(--event-date) minmax(0, 1fr);
   }
 
   .event-where,
   .event-action {
     grid-column: 2;
     justify-self: start;
+  }
+}
+
+/* A phone has no room for the date beside the words: it stands over them, on one line */
+@media (max-width: 560px) {
+  .event-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .event-date {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 0 0.4em;
+  }
+
+  .event-where,
+  .event-action {
+    grid-column: 1;
+  }
+
+  /* The standing row's label is the same face and size as the title under it: set smaller
+     here, so the two are not read as one heading */
+  .event-date-open .event-month {
+    font-size: 1rem;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
   }
 }
 
