@@ -1,7 +1,7 @@
 import { memo } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import PendingBar from "@/components/PendingBar";
+import Picture from "@/components/site/Picture";
 import CardPending from "./CardPending";
 import type { CardProduct } from "@/lib/products";
 
@@ -18,7 +18,7 @@ function ProductCard({ product, eager = false, sizes = CARD_IMAGE_SIZES }: Props
   return (
     <Link className="product-card" href={`/shop/${p.slug}`}>
       <span className="product-card-img">
-        <Image src={p.image} alt="" fill sizes={sizes} loading={eager ? "eager" : "lazy"} />
+        <Picture src={p.image} alt="" fill sizes={sizes} loading={eager ? "eager" : "lazy"} />
         {p.soldOut && <span className="tag product-badge">Sold out</span>}
         <CardPending />
         <PendingBar />

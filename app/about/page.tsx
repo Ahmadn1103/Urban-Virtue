@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import PendingBar from "@/components/PendingBar";
 import PageHead from "@/components/site/PageHead";
+import Picture from "@/components/site/Picture";
 import Seal from "@/components/site/Seal";
 import { site } from "@/content/site";
 import { story } from "@/content/story";
@@ -24,8 +24,8 @@ export default function AboutPage() {
       <section className="wrap ab-story" aria-label="Our story">
         <div className="ab-story-pic">
           <div className="plate-img">
-            <Image
-              src="/images/25_petal-mirage-by-urban-virtue.jpeg"
+            <Picture
+              src="/images/25_petal-mirage-by-urban-virtue.webp"
               alt="A figure in white walking toward a low sun across open scrubland"
               fill
               preload
@@ -72,16 +72,16 @@ export default function AboutPage() {
         </div>
         <div className="ab-why-pics" data-reveal>
           <div className="plate-img">
-            <Image
-              src="/images/05_sudanese-sandal-by-urban-virtue.jpeg"
+            <Picture
+              src="/images/05_sudanese-sandal-by-urban-virtue.webp"
               alt="Close portrait of a woman's eye above a gold-beaded veil and bright woven cloth"
               fill
               sizes="(max-width: 900px) 60vw, 28vw"
             />
           </div>
           <div className="plate-img">
-            <Image
-              src="/images/11_araq-al-nabi-by-urban-virtue.jpeg"
+            <Picture
+              src="/images/11_araq-al-nabi-by-urban-virtue.webp"
               alt="A cut-crystal decanter of Araq Al Nabi, close up"
               fill
               sizes="(max-width: 900px) 54vw, 24vw"

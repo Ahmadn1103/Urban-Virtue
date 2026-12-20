@@ -47,7 +47,7 @@ export const EVENTS: HouseEvent[] = [
     venue: "Washington, DC",
     city: "Washington, DC",
     summary: "The eight fragrances of the Fall Collection, shown together for the first time.",
-    image: "/images/04_lavender-leather-by-urban-virtue.jpeg",
+    image: "/images/04_lavender-leather-by-urban-virtue.webp",
     sample: true,
   },
   {
@@ -58,7 +58,7 @@ export const EVENTS: HouseEvent[] = [
     venue: "Washington, DC",
     city: "Washington, DC",
     summary: "A day of perfume oils and conversation at a neighbourhood market.",
-    image: "/images/27_vetiver-tonic-by-urban-virtue.jpeg",
+    image: "/images/27_vetiver-tonic-by-urban-virtue.webp",
     sample: true,
   },
 ];

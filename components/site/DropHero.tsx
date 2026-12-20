@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import PendingBar from "@/components/PendingBar";
+import Picture from "@/components/site/Picture";
 import { dropPhase, type Drop } from "@/lib/drops";
 import { dayParts, formatDay, formatTime } from "@/lib/format";
 import Countdown from "./Countdown";
@@ -93,7 +93,7 @@ export default function DropHero({ drop, social }: Props) {
         {active?.image && (
           <div className="dr-hero-pic">
             <div className="plate-img arch">
-              <Image src={active.image} alt={active.imageAlt ?? ""} fill preload sizes="(max-width: 900px) 80vw, 34vw" />
+              <Picture src={active.image} alt={active.imageAlt ?? ""} fill preload sizes="(max-width: 900px) 80vw, 34vw" />
             </div>
             {date && phase === "upcoming" && (
               <p className="drop-date" aria-hidden="true">

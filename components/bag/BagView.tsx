@@ -1,11 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import PendingBar from "@/components/PendingBar";
 import ProductCard from "@/components/shop/ProductCard";
 import PageHead from "@/components/site/PageHead";
+import Picture from "@/components/site/Picture";
 import BagFlacon from "./BagFlacon";
 import type { Bag, BagLine, BlendLine } from "@/lib/bag";
 import { MAX_QTY, partsLabel } from "@/lib/catalog";
@@ -198,7 +198,7 @@ export default function BagView({ initialBag, mode, picks }: Props) {
                     <BagFlacon line={line} src={stills[lookKey(lookOfLine(line))]} failed={stillsFailed} />
                   ) : (
                     <Link href={`/shop/${line.slug}`} aria-label={line.name}>
-                      <Image src={line.image} alt="" fill sizes="120px" />
+                      <Picture src={line.image} alt="" fill sizes="120px" />
                     </Link>
                   )}
                 </div>

@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import PendingBar from "@/components/PendingBar";
+import Picture from "@/components/site/Picture";
 import { dropPhase, type Drop } from "@/lib/drops";
 import { dayParts, formatDay, formatTime } from "@/lib/format";
 import Countdown from "./Countdown";
@@ -65,7 +65,7 @@ export default function DropBand({ drop, photo }: Props) {
 
       <div className="drop-pic" data-reveal>
         <div className="plate-img arch">
-          <Image src={picture.src} alt={picture.alt} fill sizes="(max-width: 900px) 80vw, 36vw" />
+          <Picture src={picture.src} alt={picture.alt} fill sizes="(max-width: 900px) 80vw, 36vw" />
         </div>
         {/* The date again, as a mark on the picture; the sentence beside it already says it */}
         {date && phase === "upcoming" && (

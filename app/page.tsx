@@ -1,10 +1,10 @@
-import Image from "next/image";
 import Link from "next/link";
 import PendingBar from "@/components/PendingBar";
 import HeroStage from "@/components/home/HeroStage";
 import StudioFlacon from "@/components/shop/StudioFlacon";
 import DropBand from "@/components/site/DropBand";
 import EventRow, { StandingRow } from "@/components/site/EventRow";
+import Picture from "@/components/site/Picture";
 import Seal from "@/components/site/Seal";
 import { WORKS } from "@/content/culture";
 import { DROPS } from "@/content/drops";
@@ -27,7 +27,7 @@ const WALL = ["sudanese-sandal", "prophetic-musk", "lavender-leather"];
 
 // Shown in the drop section when no drop is on the calendar, or a drop has no picture of its own
 const DROP_PHOTO = {
-  src: "/images/16_oud-for-greatness-by-initio.jpeg",
+  src: "/images/16_oud-for-greatness-by-initio.webp",
   alt: "A cut-crystal decanter of golden perfume oil beside a small roll-on bottle",
 };
 
@@ -82,7 +82,7 @@ export default async function Home() {
                 <Link className="hm-arch" href={`/shop/${p.slug}`}>
                   <PendingBar />
                   <span className="hm-arch-img">
-                    <Image src={p.image} alt="" fill sizes="(max-width: 760px) 44vw, 20vw" />
+                    <Picture src={p.image} alt="" fill sizes="(max-width: 760px) 44vw, 20vw" />
                   </span>
                   <span className="hm-arch-name">{p.name}</span>
                   <span className="num">{p.priceLabel}</span>
@@ -99,8 +99,8 @@ export default async function Home() {
       {/* ---------- The house: photographs and words in a chequerboard, the name set across them */}
       <section className="wrap hm-house" aria-labelledby="house-title">
         <div className="plate-img hm-house-a">
-          <Image
-            src="/images/12_jummah-musk-by-urban-virtue.jpeg"
+          <Picture
+            src="/images/12_jummah-musk-by-urban-virtue.webp"
             alt="A man in a white thobe and cap walking past a pale stone arcade"
             fill
             sizes="(max-width: 900px) 50vw, 30vw"
@@ -111,8 +111,8 @@ export default async function Home() {
           <span>Virtue</span>
         </p>
         <div className="plate-img hm-house-b">
-          <Image
-            src="/images/10_black-oud-by-urban-virtue.jpeg"
+          <Picture
+            src="/images/10_black-oud-by-urban-virtue.webp"
             alt="A cut-crystal decanter of dark perfume beside a pair of crystal-studded glasses"
             fill
             sizes="(max-width: 900px) 50vw, 30vw"
@@ -130,8 +130,8 @@ export default async function Home() {
           </Link>
         </div>
         <div className="plate-img hm-house-c">
-          <Image
-            src="/images/02_egyptian-vanilla-imported.jpeg"
+          <Picture
+            src="/images/02_egyptian-vanilla-imported.webp"
             alt="A gold-capped bottle of perfume among white flowers and green leaves, with a crystal decanter behind it"
             fill
             sizes="(max-width: 900px) 100vw, 34vw"
@@ -144,7 +144,7 @@ export default async function Home() {
                 <Link href={`/shop/${p.slug}`}>
                   <PendingBar />
                   <span className="hm-capsule">
-                    <Image src={p.image} alt="" fill sizes="(max-width: 900px) 40vw, 12vw" />
+                    <Picture src={p.image} alt="" fill sizes="(max-width: 900px) 40vw, 12vw" />
                   </span>
                   <span className="hm-capsule-name">{p.name}</span>
                 </Link>
@@ -172,7 +172,7 @@ export default async function Home() {
               <Link href={`/shop?category=${c.id}`}>
                 <PendingBar />
                 <span className="hm-fam-img">
-                  <Image src={c.image} alt="" fill sizes="(max-width: 760px) 40vw, 180px" />
+                  <Picture src={c.image} alt="" fill sizes="(max-width: 760px) 40vw, 180px" />
                 </span>
                 <span className="hm-fam-name">{c.label}</span>
                 <span className="meta num">
@@ -230,7 +230,7 @@ export default async function Home() {
         <div className="hm-wall-pics" data-reveal>
           {wall.map((w) => (
             <div key={w.slug} className="plate-img">
-              <Image src={w.image} alt={w.alt} fill sizes="(max-width: 900px) 46vw, 24vw" />
+              <Picture src={w.image} alt={w.alt} fill sizes="(max-width: 900px) 46vw, 24vw" />
             </div>
           ))}
         </div>
