@@ -726,6 +726,19 @@ html[data-hush] {
   scrollbar-color: transparent transparent;
 }
 
+/* That colour is painted on the same sheet as the whole page, so each change of it (to gold as
+   the oil fills the screen, back to the page's own as the cover goes) had the browser paint
+   the page under the cover all over again, in the middle of the opening's two big moves. While
+   the opening lasts the page is lifted onto a sheet of its own, and the colour behind it can
+   change for nothing. It is put back once every entrance has finished. (Not on iOS, which
+   paints a page differently and has no need of it.) */
+@supports not (-webkit-touch-callout: none) {
+  html[data-intro~="play"] body,
+  html[data-intro~="after"] body {
+    will-change: opacity;
+  }
+}
+
 @keyframes intro-canvas {
   to {
     background-color: var(--gold-600);
