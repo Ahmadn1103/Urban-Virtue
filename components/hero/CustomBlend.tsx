@@ -2,14 +2,18 @@
 
 /* eslint-disable @next/next/no-img-element -- the still shown where WebGL is unavailable */
 import { useEffect, type MouseEvent } from "react";
+import { preload } from "react-dom";
 import { useRouter } from "next/navigation";
 import { ACCORDS } from "@/lib/catalog";
+import { ROOM_SRC } from "./room";
 
 // The custom blend studio, on gold: the formula on an ivory sheet to the left, the 3D flacon in
 // the middle, the note organ on a second sheet to the right. This renders the frame and its
 // loading skeletons; blend.js fills and drives it.
 export default function CustomBlend() {
   const router = useRouter();
+  // The picture of the room the flacon reflects, fetched with the page
+  preload(ROOM_SRC, { as: "image" });
 
   // The studio engine (and, after it, three.js) loads in its own chunk, so the page and its
   // skeletons paint first. It stops on unmount, so navigating away and back restarts it cleanly.

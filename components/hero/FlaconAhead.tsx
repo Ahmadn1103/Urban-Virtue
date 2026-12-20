@@ -3,10 +3,11 @@
 import { Component, Suspense, type ReactNode } from "react";
 import { preload } from "react-dom";
 import dynamic from "next/dynamic";
+import { ROOM_SRC } from "./room";
 
 /* Has the browser fetch what the flacon needs at the same time as the page, not after the page
-   has come to life and asked for it: its code (Three.js, the largest file on the site) and the
-   emblem printed on its label.
+   has come to life and asked for it: its code (Three.js, the largest file on the site), the
+   emblem printed on its label, and the picture of the room it reflects.
 
    A page cannot name the file itself: its address is only settled when the site is built. But
    when a component loaded through next/dynamic is part of a page, Next lists that component's
@@ -33,6 +34,7 @@ class Quiet extends Component<{ children: ReactNode }, { failed: boolean }> {
 
 export default function FlaconAhead({ logo }: { logo: string }) {
   preload(logo, { as: "image" });
+  preload(ROOM_SRC, { as: "image" });
   return (
     <Quiet>
       {/* Its own boundary, so the rest of the page comes to life without waiting for it */}
