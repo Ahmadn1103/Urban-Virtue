@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import PendingBar from "@/components/PendingBar";
 import FlaconAhead from "@/components/hero/FlaconAhead";
-import { OPENING, whenOpeningLifts } from "@/components/site/opening";
+import { OPENING, openingAge, openingIsDown, whenOpeningLifts } from "@/components/site/opening";
 import { site } from "@/content/site";
 import { SIZES, findNote, formulaName, labelNotes, mixColor, tierFills } from "@/lib/catalog";
 
@@ -17,9 +17,14 @@ import { SIZES, findNote, formulaName, labelNotes, mixColor, tierFills } from "@
    shows the finished blend, and the letters keep one fixed depth.
 
    On the first page of a visit all of this is made ready under the opening (components/site/
-   Intro.tsx): the section asks the cover to stay down until the flacon is drawn, the flacon is
-   already standing there as the cover goes, and the first pour follows at once. The opening and
-   the pouring together are over in three seconds. */
+   Intro.tsx): the section asks the drop to hang and the cover to stay down until the flacon is
+   drawn, the flacon is already standing there as the cover goes, and the first pour follows at
+   once. On a page that is ready in time the opening and the pouring together are over in three
+   seconds.
+
+   Under the cover the flacon is held: it draws one frame, cap off and ready to be poured into,
+   and then nothing until the cover starts to go. Drawing it sixty times a second where nobody
+   can see it took those frames from the opening, on a phone most of all. */
 
 // The house sells all three of these as single-note oils
 const BLEND = [
@@ -47,6 +52,11 @@ const GLINT = 1.4;
 // How long after the page can be seen the first pour starts, in ms. Behind the opening the
 // flacon is standing there as the cover goes; otherwise it has to fade in first.
 const FIRST_POUR = { opened: 200, plain: 500 };
+
+// On a phone the flacon is not built while the cover's letters are still rising: building it is
+// the graphics chip's heaviest job on the page, and the letters would stutter under it. They are
+// in by this long after the cover's first frame (ms); the drop is hanging by then, and waits.
+const CARD_IN = 450;
 
 // The emblem printed on the flacon's label
 const LOGO = "/brand/uv-logo-512.jpg";
@@ -88,7 +98,7 @@ export default function HeroStage() {
     const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms));
     const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const colors = NOTES.map((n) => n.color);
-    const underOpening = document.documentElement.dataset.intro === "play";
+    const underOpening = openingIsDown();
     if (underOpening) setOpened(true);
 
     // Pour the first `count` notes, sharing the volume poured so far by their parts
@@ -136,8 +146,20 @@ export default function HeroStage() {
       stageEl.addEventListener("pointerleave", onLeave);
     }
 
-    (flaconCode ?? import("@/components/hero/flacon3d"))
-      .then(({ createFlacon3D }) => {
+    // Resolves once the cover's card is in (see CARD_IN): at once anywhere but on a phone under
+    // the opening. Counted in frames as well as time, so it ends even where the clock stands still.
+    const cardIn = new Promise<void>((resolve) => {
+      if (!underOpening || !matchMedia("(pointer: coarse)").matches) return resolve();
+      let frames = 0;
+      const wait = () => {
+        if (cancelled || !openingIsDown() || openingAge() >= CARD_IN || ++frames >= 60) resolve();
+        else requestAnimationFrame(wait);
+      };
+      wait();
+    });
+
+    Promise.all([flaconCode ?? import("@/components/hero/flacon3d"), cardIn])
+      .then(([{ createFlacon3D }]) => {
         if (cancelled) return;
         const made = createFlacon3D({
           host,
@@ -166,7 +188,13 @@ export default function HeroStage() {
 
         // The cap is already off when the page is first seen; the pouring starts then
         made.setCapOpen(true);
+        if (underOpening) {
+          // Behind the cover: the one frame it draws has the cap already up, and it waits there
+          made.settle();
+          made.setHeld(true);
+        }
         stopWaiting = whenOpeningLifts(() => {
+          made.setHeld(false);
           const first = underOpening ? FIRST_POUR.opened : FIRST_POUR.plain;
           // A moment in the flacon's own time, as ms from now on the clock
           const at = (seconds: number) => first + (seconds * 1000) / PACE;

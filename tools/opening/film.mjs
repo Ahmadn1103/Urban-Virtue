@@ -42,6 +42,7 @@ function virtualClock() {
     frame: window.requestAnimationFrame.bind(window),
     timeout: window.setTimeout.bind(window),
     date: Date.now.bind(Date),
+    now: performance.now.bind(performance),
     pause: Animation.prototype.pause,
     finish: Animation.prototype.finish,
   };
@@ -50,16 +51,22 @@ function virtualClock() {
   let next = 1;
   const timers = new Map();
   let frames = new Map();
+  // A wait this short is somebody asking again in a moment whether a thing is done (the flacon
+  // asks every 10 ms whether its shaders have compiled, where the browser cannot tell it). Before
+  // the film starts these are let through on the real clock: the film's stands still then, and
+  // the page would never finish arriving.
+  const SHORT = 60;
 
   performance.now = () => clock;
   Date.now = () => epoch + clock;
   window.setTimeout = (fn, ms, ...args) => {
-    timers.set(next, { at: clock + Math.max(0, +ms || 0), fn, args });
+    const wait = Math.max(0, +ms || 0);
+    timers.set(next, { at: clock + wait, fn, args, wait, set: real.now() });
     return next++;
   };
   window.setInterval = (fn, ms, ...args) => {
     const every = Math.max(1, +ms || 0);
-    timers.set(next, { at: clock + every, fn, args, every });
+    timers.set(next, { at: clock + every, fn, args, every, wait: every, set: real.now() });
     return next++;
   };
   window.clearTimeout = window.clearInterval = (id) => void timers.delete(id);
@@ -121,6 +128,17 @@ function virtualClock() {
     }
   }
 
+  // Before the film starts: the short waits whose time has passed on the real clock
+  function runShortWaits() {
+    const at = real.now();
+    for (const [id, t] of Array.from(timers)) {
+      if (t.wait === 0 || t.wait > SHORT || at - t.set < t.wait || !timers.has(id)) continue;
+      if (t.every) t.set = at;
+      else timers.delete(id);
+      if (typeof t.fn === "function") safely(() => t.fn(...t.args));
+    }
+  }
+
   function runFrame() {
     const batch = frames;
     frames = new Map();
@@ -136,12 +154,14 @@ function virtualClock() {
     }
   }
 
-  // Before the film starts the clock stands at zero, but zero-delay timers and animation
-  // frames still run, so the page can arrive and come to life under a frozen first frame
+  // Before the film starts the clock stands at zero, but zero-delay timers, short waits and
+  // animation frames still run, so the page can arrive and come to life under a frozen first
+  // frame
   let filming = false;
   (function idle() {
     if (!filming) {
       runTimers();
+      runShortWaits();
       runFrame();
     }
     setAnimations();

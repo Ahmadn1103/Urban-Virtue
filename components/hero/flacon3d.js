@@ -446,6 +446,13 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
   let disposed = false;
   let frameWaiters = [];
 
+  // Held: the flacon is behind something that hides it (the opening's cover), and whatever it
+  // drew there would be taken from the frames of what is in front. It draws the frames it owes
+  // (the first, which says it is ready, and one after a change of size) and no others, until
+  // setHeld(false).
+  let held = false;
+  let owed = false;
+
   // ---------- Label printing
   const fonts = {
     display: cssFont("--font-oswald", "Oswald, 'Arial Narrow', sans-serif"),
@@ -487,6 +494,8 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
     renderer.setSize(r.width, r.height, false);
     camera.aspect = r.width / r.height;
     camera.updateProjectionMatrix();
+    // A change of size empties the canvas: it is owed a frame even while held
+    owed = true;
     wake();
   }
   const ro = new ResizeObserver(resize);
@@ -529,7 +538,7 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
 
   // ---------- Render loop
   function kick() {
-    if (!still && compiled && !disposed && !raf) raf = requestAnimationFrame(tick);
+    if (!still && compiled && !disposed && !raf && (!held || owed)) raf = requestAnimationFrame(tick);
   }
 
   // Something changed: draw again, and count the quiet from now
@@ -548,6 +557,7 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
   function nextDrawnFrame() {
     return new Promise((resolve) => {
       frameWaiters.push(resolve);
+      owed = true;
       kick();
     });
   }
@@ -571,6 +581,7 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
     }
     step(dt);
     renderer.render(scene, camera);
+    owed = false;
     if (!drawn) {
       // First real frame is up: lets the page fade out its loading skeleton
       drawn = true;
@@ -582,8 +593,9 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
       frameWaiters = [];
       waiting.forEach((resolve) => resolve());
     }
-    // At rest nothing is moving, so there is nothing to draw until wake()
-    if (dragging || life - lastActivity < REST_AFTER + 1.5 || life - pointerAt < POINTER_TAIL) {
+    // At rest nothing is moving, so there is nothing to draw until wake(). Held, nothing is
+    // drawn that is not owed.
+    if (!held && (dragging || life - lastActivity < REST_AFTER + 1.5 || life - pointerAt < POINTER_TAIL)) {
       raf = requestAnimationFrame(tick);
     }
   }
@@ -826,6 +838,11 @@ export function createFlacon3D({ host, sizes, sizeId, logoSrc, reduceMotion, sti
     setPace(times) {
       pace = times;
       wake();
+    },
+    // Held, the flacon draws its first frame and then stands as drawn; let go, it comes to life
+    setHeld(on) {
+      held = on;
+      if (!on) wake();
     },
     pointer(px, py) {
       pointerOn = true;

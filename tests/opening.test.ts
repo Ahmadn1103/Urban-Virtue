@@ -55,25 +55,56 @@ test("the stylesheet sizes the name from the widths of its letters and the emble
 });
 
 test("the cover lifts once the oil has filled the screen, and not long after", () => {
+  // From the moment the drop lets go
   const filled = time("rise-at") + time("rise");
-  assert.ok(OPENING.least >= filled, `least (${OPENING.least}) is before the oil is in (${filled})`);
-  assert.ok(OPENING.least - filled <= 300, `least (${OPENING.least}) leaves the full screen waiting`);
+  assert.ok(OPENING.filled >= filled, `filled (${OPENING.filled}) is before the oil is in (${filled})`);
+  assert.ok(OPENING.filled - filled <= 300, `filled (${OPENING.filled}) leaves the full screen waiting`);
 });
 
 test("the oil starts to rise as the drop lands", () => {
-  const lands = time("drop-at") + time("drop");
-  assert.ok(Math.abs(time("rise-at") - lands) <= 150, `rise at ${time("rise-at")}, drop down at ${lands}`);
+  assert.ok(Math.abs(time("rise-at") - time("drop")) <= 150, `rise at ${time("rise-at")}, drop down at ${time("drop")}`);
+});
+
+test("the drop has formed before it can let go", () => {
+  const form = css.match(/animation: intro-drop-form ([0-9.]+)s [^;]*? ([0-9.]+)s both;/);
+  assert.ok(form, "the drop's forming has no time");
+  const formed = (Number(form[1]) + Number(form[2])) * 1000;
+  assert.ok(formed <= OPENING.drop, `formed at ${formed}, let go at ${OPENING.drop}`);
+  // It only swells, as a sign of waiting, when it is kept hanging
+  const hang = css.match(/animation: intro-drop-hang [0-9.]+s [a-z-]+ ([0-9.]+)s infinite alternate;/);
+  assert.ok(hang, "the hanging drop has no time");
+  assert.ok(Number(hang[1]) * 1000 > OPENING.drop, "the drop swells before it could have let go");
 });
 
 test("the timetable runs in order", () => {
-  assert.ok(time("rise-at") < OPENING.flood && OPENING.flood < OPENING.least);
-  assert.ok(OPENING.least < OPENING.most);
+  assert.ok(time("rise-at") < OPENING.flood && OPENING.flood < OPENING.filled);
+  // The phone's bars turn with the strip beside a desktop's scrollbar
+  const turn = css.match(/--intro-turn:\s*([0-9.]+)s;/);
+  assert.ok(turn, "--intro-turn is not in app/intro.css");
+  assert.equal(Number(turn[1]) * 1000, OPENING.flood);
+  assert.ok(OPENING.drop < OPENING.wait);
+  // Kept hanging as long as it may be, the drop still falls and the gold still fills the
+  // screen before the cover has to go
+  assert.ok(OPENING.wait + OPENING.filled <= OPENING.most);
   // The longest move as the cover goes is the name's way up to the header
   const glide = css.match(/animation: intro-move ([0-9.]+)s var\(--intro-glide\)/);
   assert.ok(glide, "the name's move to the header has no time");
   assert.ok(OPENING.out >= Number(glide[1]) * 1000, "the cover is taken away before the name has arrived");
 });
 
-test("the cover is up within two seconds of its first frame", () => {
-  assert.ok(OPENING.least <= 2000, `least is ${OPENING.least}`);
+test("on a page that is ready in time, the cover is up within two seconds of its first frame", () => {
+  assert.ok(OPENING.drop + OPENING.filled <= 2000, `the cover lifts at ${OPENING.drop + OPENING.filled}`);
+});
+
+test("every move names both its ends", () => {
+  // A move with one end left out may be run by the page's own thread on a phone
+  for (const [, name, body] of css.matchAll(/@keyframes ([a-z-]+) \{([\s\S]*?)\n\}/g)) {
+    if (name === "intro-clock" || name === "intro-canvas") continue; // not moves: a signal and a colour
+    assert.ok(/\bfrom \{/.test(body) && /\bto \{/.test(body), `@keyframes ${name}`);
+  }
+});
+
+test("the name in the oil is cut by the same wave as the oil", () => {
+  const rule = css.match(/\.intro-rise-front \.intro-fill,\n\.intro-crest \{\n\s*\/\* waves:front \*\//);
+  assert.ok(rule, "the front sheet's gold and its crest no longer share one outline");
 });

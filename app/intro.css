@@ -6,23 +6,33 @@
    surface passes it. Then the name draws up into its place in the header and the page is
    there, on the same gold.
 
-   The cover is two copies of the same card. The gold one lies on the navy. The ivory one lies
-   inside the oil: the oil is a sheet with a wavy top edge that slides up the screen, and the
-   ivory card inside it slides the other way by exactly as much, so it stands still while the
-   sheet's edge uncovers it. Everything that moves is a transform or an opacity, which the
-   browser animates off the main thread: the opening stays smooth while the page behind it is
-   downloading and starting up.
+   The cover is the same card drawn in two colours. The gold one lies on the navy. The ivory one
+   lies inside the oil: the oil is a sheet with a wavy top edge that slides up the screen, and
+   the ivory card inside it slides the other way by exactly as much, so it stands still while
+   the sheet's edge uncovers it. Everything that moves is a transform or an opacity, which the
+   browser animates off the main thread.
 
-   The times here are the opening's timetable: the cover is up by 1.7 seconds, and with the
-   home page's pouring after it (components/home/HeroStage) the whole arrival takes three. If
-   they change, change `least` in components/site/opening.ts to the moment the oil has filled
-   the screen.
+   That keeps the opening clear of the page's scripts, but not of its drawing: on a phone the
+   graphics chip is shared, and whatever the page behind draws is taken from the opening's
+   frames. So the opening keeps the two apart. The card comes in and the drop hangs while the
+   page gets ready behind it; the gold floods the screen only once that is done (the script
+   sets data-intro~="drop"), and nothing the page depends on is redrawn while it floods. And
+   the flood itself is cheap to draw: see "The oil".
+
+   The times here are the opening's timetable from the moment the drop lets go. On a page that
+   is ready in time that is 0.52 seconds in, the cover is up by 1.7 seconds, and with the home
+   page's pouring after it (components/home/HeroStage) the whole arrival takes three. If they
+   change, change `filled` in components/site/opening.ts to the moment the oil has filled the
+   screen.
    ========================================================================== */
 
 :root {
   /* The card the opening starts on. `card` in components/site/opening.ts is the same colour,
      for a phone's own bars. */
   --intro-card: var(--navy-900);
+  /* How long after the drop lets go the screen has turned from mostly navy to mostly gold:
+     `flood` in components/site/opening.ts is the same moment */
+  --intro-turn: 0.73s;
 }
 
 .intro {
@@ -32,11 +42,10 @@
   --intro-name: min(100vw - 2 * var(--gutter), 1180px);
   /* The depth of the band the oil's surface moves in: its slope and its swell */
   --intro-surf: clamp(56px, 16vw, 148px);
-  /* When the drop lets go and how long it falls, and when the oil it lands in starts to rise
+  /* Once the drop has let go: how long it falls, and when the oil it lands in starts to rise
      and how long that takes */
-  --intro-drop-at: 0.52s;
   --intro-drop: 0.3s;
-  --intro-rise-at: 0.78s;
+  --intro-rise-at: 0.26s;
   --intro-rise: 0.84s;
   /* How far ahead of the gold its paler far edge runs */
   --intro-lead: 0.008s;
@@ -44,13 +53,27 @@
   --intro-surge: cubic-bezier(0.2, 0.55, 0.7, 0.45);
   /* The name's way up to the header: a slow start, then a long settle */
   --intro-glide: cubic-bezier(0.62, 0, 0.12, 1);
+  /* How far the cover reaches below the foot of the screen: see the iPhone's rule below */
+  --intro-apron: 0px;
+}
+
+/* An iPhone's browser floats its bar over the foot of the page, and what the page calls the
+   screen stops above it: the page went on showing under the bar, below a cover that reached
+   only as far as the screen (the home page's button stood there, under the navy card). There
+   the cover reaches on down behind the bar, and the gold rises through that strip as through
+   the rest. The card keeps to the screen, so the name stands where it did. (Only iOS knows
+   -webkit-touch-callout.) */
+@supports (-webkit-touch-callout: none) {
+  .intro {
+    --intro-apron: 220px;
+  }
 }
 
 /* Shown only once the script has said so: with no script there is no cover */
 html[data-intro~="play"] .intro {
   display: block;
   position: fixed;
-  inset: 0;
+  inset: 0 0 calc(-1 * var(--intro-apron)) 0;
   /* Over everything on the page, and under the paper grain, which lies over the opening too */
   z-index: 85;
   overflow: hidden;
@@ -68,11 +91,17 @@ html[data-intro~="play"] .intro {
   }
 }
 
+/* Every move below names both its ends, even where one is only where the thing already
+   stands: a browser can hand such a move to the graphics chip whole, where one with an end
+   left to be worked out may be run by the page's own thread, and stutter with it. For the
+   same reason nothing here is given two moves of the same kind at once. */
+
 /* ---------- The card: the name, the drop, a line under them */
 
 .intro-card {
   position: absolute;
-  inset: 0;
+  /* The screen's own box, whatever the cover reaches beyond it */
+  inset: 0 0 var(--intro-apron) 0;
   display: grid;
   place-items: center;
   /* A little above the middle, where a title sits best */
@@ -213,8 +242,8 @@ html[data-intro~="play"] .intro {
   color: var(--navy-900);
 }
 
-/* ---------- On the navy: the emblem turns in and the letters rise in one after another, then the
-   drop forms and falls */
+/* ---------- On the navy: the emblem turns in and the letters rise in one after another, then
+   the drop forms and hangs */
 
 .intro-card-foil .intro-seal img {
   animation: intro-seal 0.6s var(--ease) 0.02s both;
@@ -225,6 +254,11 @@ html[data-intro~="play"] .intro {
     opacity: 0;
     transform: scale(0.7) rotate(-18deg);
   }
+
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
 }
 
 .intro-card-foil .intro-letter {
@@ -234,6 +268,10 @@ html[data-intro~="play"] .intro {
 @keyframes intro-letter {
   from {
     transform: translateY(104%);
+  }
+
+  to {
+    transform: translateY(0);
   }
 }
 
@@ -246,40 +284,79 @@ html[data-intro~="play"] .intro {
     opacity: 0;
     transform: translateY(10px);
   }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-/* It swells from its point, hangs a moment, then lets go and stretches as it falls */
+/* It swells from its point, and has formed by half a second in (`drop` in opening.ts, the
+   earliest it lets go, is just after) */
 .intro-card-foil .intro-drop {
-  animation:
-    intro-drop-form 0.26s cubic-bezier(0.3, 1.5, 0.5, 1) 0.24s both,
-    intro-drop-stretch var(--intro-drop) cubic-bezier(0.5, 0, 1, 0.6) var(--intro-drop-at) forwards;
+  animation: intro-drop-form 0.26s cubic-bezier(0.3, 1.5, 0.5, 1) 0.24s both;
 }
 
 @keyframes intro-drop-form {
   from {
     transform: scale(0);
   }
-}
 
-@keyframes intro-drop-stretch {
   to {
-    transform: scale(0.8, 1.45);
+    transform: scale(1);
   }
 }
 
+/* While the page behind is still getting ready the drop hangs there, and after a moment
+   swells and eases as if about to go. Its place between the words carries this move and the
+   fall, about the same point of the drop as the drop's own swelling (8% down it). */
 .intro-card-foil .intro-fall {
-  animation: intro-drop-fall var(--intro-drop) cubic-bezier(0.5, 0, 1, 0.6) var(--intro-drop-at) forwards;
+  transform-origin: 50% calc((0.832em - 0.325em) / 2 + 0.325em * 0.08);
+  animation: intro-drop-hang 0.7s ease-in-out 0.8s infinite alternate;
 }
 
-@keyframes intro-drop-fall {
+@media (max-width: 760px) and (orientation: portrait) {
+  .intro-card-foil .intro-fall {
+    transform-origin: 50% calc((0.34em - 0.24em) / 2 + 0.24em * 0.08);
+  }
+}
+
+@keyframes intro-drop-hang {
+  from {
+    transform: scale(1);
+  }
+
   to {
-    transform: translateY(64vh);
+    transform: scale(1.14);
+  }
+}
+
+/* The page is ready (the script says so): the drop lets go, and stretches as it falls */
+html[data-intro~="drop"] .intro-card-foil .intro-fall {
+  animation: intro-drop-let-go var(--intro-drop) cubic-bezier(0.5, 0, 1, 0.6) forwards;
+}
+
+@keyframes intro-drop-let-go {
+  from {
+    transform: translateY(0) scale(1, 1);
+  }
+
+  to {
+    transform: translateY(64vh) scale(0.8, 1.45);
   }
 }
 
 /* ---------- The oil. Two sheets, each a fifth wider than the screen with the surface as its
    top edge: a paler one behind, a moment ahead, and the gold of the page in front. Each rises
-   from under the screen until its surface has left the top, drifting sideways as it goes. */
+   from under the screen until its surface has left the top, drifting sideways as it goes.
+
+   A sheet's gold is one flat picture, its wavy edge cut once when it is painted. Only the
+   name has to be cut by the edge as it passes, frame by frame, and so the ivory card is drawn
+   twice: in the crest, a band as deep as the surface, which is cut to the wave; and in
+   everything below the band, which is a plain rectangle and costs nothing to cut. The one
+   piece the browser has to cut afresh for each frame is that band, a fraction of the screen.
+   (Cutting the whole sheet to the wave, name and all, was a screen-sized cut on every frame,
+   and too much for a phone.) */
 
 .intro-rise {
   position: absolute;
@@ -289,14 +366,21 @@ html[data-intro~="play"] .intro {
   height: calc(100% + var(--intro-surf));
   transform: translateY(100%);
   will-change: transform;
+}
+
+html[data-intro~="drop"] .intro-rise {
   animation: intro-rise var(--intro-rise) var(--intro-surge) var(--intro-rise-at) forwards;
 }
 
-.intro-rise-back {
+html[data-intro~="drop"] .intro-rise-back {
   animation-delay: calc(var(--intro-rise-at) - var(--intro-lead));
 }
 
 @keyframes intro-rise {
+  from {
+    transform: translateY(100%);
+  }
+
   to {
     transform: translateY(calc(-1 * var(--intro-surf)));
   }
@@ -309,42 +393,78 @@ html[data-intro~="play"] .intro {
   left: -10%;
   width: 120%;
   will-change: transform;
+}
+
+html[data-intro~="drop"] .intro-sheet {
   animation: intro-drift var(--intro-rise) linear var(--intro-rise-at) forwards;
 }
 
+html[data-intro~="drop"] .intro-rise-back .intro-sheet {
+  animation-name: intro-drift-back;
+  animation-delay: calc(var(--intro-rise-at) - var(--intro-lead));
+}
+
 @keyframes intro-drift {
+  from {
+    transform: translateX(0);
+  }
+
   to {
     transform: translateX(-7%);
   }
-}
-
-/* The front sheet's gold is a layer of its own, so it can fade while the name stays */
-.intro-fill {
-  position: absolute;
-  inset: 0;
-  background: var(--gold-600);
-}
-
-/* The outlines are written by tools/opening/waves.mjs */
-.intro-rise-front .intro-sheet {
-  /* waves:front */
-  clip-path: polygon(0% calc(var(--intro-surf) * 0.428), 3.13% calc(var(--intro-surf) * 0.445), 6.25% calc(var(--intro-surf) * 0.447), 9.38% calc(var(--intro-surf) * 0.441), 12.5% calc(var(--intro-surf) * 0.437), 15.63% calc(var(--intro-surf) * 0.439), 18.75% calc(var(--intro-surf) * 0.448), 21.88% calc(var(--intro-surf) * 0.456), 25% calc(var(--intro-surf) * 0.457), 28.13% calc(var(--intro-surf) * 0.443), 31.25% calc(var(--intro-surf) * 0.41), 34.38% calc(var(--intro-surf) * 0.363), 37.5% calc(var(--intro-surf) * 0.311), 40.63% calc(var(--intro-surf) * 0.265), 43.75% calc(var(--intro-surf) * 0.24), 46.88% calc(var(--intro-surf) * 0.242), 50% calc(var(--intro-surf) * 0.273), 53.13% calc(var(--intro-surf) * 0.326), 56.25% calc(var(--intro-surf) * 0.392), 59.38% calc(var(--intro-surf) * 0.456), 62.5% calc(var(--intro-surf) * 0.509), 65.63% calc(var(--intro-surf) * 0.547), 68.75% calc(var(--intro-surf) * 0.57), 71.88% calc(var(--intro-surf) * 0.586), 75% calc(var(--intro-surf) * 0.602), 78.13% calc(var(--intro-surf) * 0.624), 81.25% calc(var(--intro-surf) * 0.653), 84.38% calc(var(--intro-surf) * 0.686), 87.5% calc(var(--intro-surf) * 0.712), 90.63% calc(var(--intro-surf) * 0.724), 93.75% calc(var(--intro-surf) * 0.713), 96.88% calc(var(--intro-surf) * 0.678), 100% calc(var(--intro-surf) * 0.624), 100% 100%, 0 100%);
-  /* waves:end */
-}
-
-.intro-rise-back .intro-sheet {
-  background: var(--gold-500);
-  animation-name: intro-drift-back;
-  animation-delay: calc(var(--intro-rise-at) - var(--intro-lead));
-  /* waves:back */
-  clip-path: polygon(0% calc(var(--intro-surf) * 0.117), 3.13% calc(var(--intro-surf) * 0.127), 6.25% calc(var(--intro-surf) * 0.121), 9.38% calc(var(--intro-surf) * 0.099), 12.5% calc(var(--intro-surf) * 0.067), 15.63% calc(var(--intro-surf) * 0.039), 18.75% calc(var(--intro-surf) * 0.03), 21.88% calc(var(--intro-surf) * 0.047), 25% calc(var(--intro-surf) * 0.09), 28.13% calc(var(--intro-surf) * 0.149), 31.25% calc(var(--intro-surf) * 0.209), 34.38% calc(var(--intro-surf) * 0.257), 37.5% calc(var(--intro-surf) * 0.286), 40.63% calc(var(--intro-surf) * 0.297), 43.75% calc(var(--intro-surf) * 0.3), 46.88% calc(var(--intro-surf) * 0.307), 50% calc(var(--intro-surf) * 0.329), 53.13% calc(var(--intro-surf) * 0.367), 56.25% calc(var(--intro-surf) * 0.416), 59.38% calc(var(--intro-surf) * 0.463), 62.5% calc(var(--intro-surf) * 0.492), 65.63% calc(var(--intro-surf) * 0.496), 68.75% calc(var(--intro-surf) * 0.473), 71.88% calc(var(--intro-surf) * 0.433), 75% calc(var(--intro-surf) * 0.39), 78.13% calc(var(--intro-surf) * 0.358), 81.25% calc(var(--intro-surf) * 0.346), 84.38% calc(var(--intro-surf) * 0.352), 87.5% calc(var(--intro-surf) * 0.368), 90.63% calc(var(--intro-surf) * 0.381), 93.75% calc(var(--intro-surf) * 0.381), 96.88% calc(var(--intro-surf) * 0.364), 100% calc(var(--intro-surf) * 0.336), 100% 100%, 0 100%);
-  /* waves:end */
 }
 
 @keyframes intro-drift-back {
   from {
     transform: translateX(-6%);
   }
+
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* A sheet's gold. The front one is a layer of its own as the cover goes, so it can fade
+   while the name stays. */
+.intro-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--gold-600);
+}
+
+.intro-rise-back .intro-fill {
+  background: var(--gold-500);
+}
+
+/* The crest: the top of the front sheet, as deep as the surface. It is not positioned, so
+   what is in it is placed by the sheet, as what is below the band is. */
+.intro-crest {
+  height: var(--intro-surf);
+}
+
+/* The outlines are written by tools/opening/waves.mjs. Their last two corners are the bottom
+   of the box they cut: the foot of the sheet for its gold, the foot of the band for the crest. */
+.intro-rise-front .intro-fill,
+.intro-crest {
+  /* waves:front */
+  clip-path: polygon(0% calc(var(--intro-surf) * 0.428), 3.13% calc(var(--intro-surf) * 0.445), 6.25% calc(var(--intro-surf) * 0.447), 9.38% calc(var(--intro-surf) * 0.441), 12.5% calc(var(--intro-surf) * 0.437), 15.63% calc(var(--intro-surf) * 0.439), 18.75% calc(var(--intro-surf) * 0.448), 21.88% calc(var(--intro-surf) * 0.456), 25% calc(var(--intro-surf) * 0.457), 28.13% calc(var(--intro-surf) * 0.443), 31.25% calc(var(--intro-surf) * 0.41), 34.38% calc(var(--intro-surf) * 0.363), 37.5% calc(var(--intro-surf) * 0.311), 40.63% calc(var(--intro-surf) * 0.265), 43.75% calc(var(--intro-surf) * 0.24), 46.88% calc(var(--intro-surf) * 0.242), 50% calc(var(--intro-surf) * 0.273), 53.13% calc(var(--intro-surf) * 0.326), 56.25% calc(var(--intro-surf) * 0.392), 59.38% calc(var(--intro-surf) * 0.456), 62.5% calc(var(--intro-surf) * 0.509), 65.63% calc(var(--intro-surf) * 0.547), 68.75% calc(var(--intro-surf) * 0.57), 71.88% calc(var(--intro-surf) * 0.586), 75% calc(var(--intro-surf) * 0.602), 78.13% calc(var(--intro-surf) * 0.624), 81.25% calc(var(--intro-surf) * 0.653), 84.38% calc(var(--intro-surf) * 0.686), 87.5% calc(var(--intro-surf) * 0.712), 90.63% calc(var(--intro-surf) * 0.724), 93.75% calc(var(--intro-surf) * 0.713), 96.88% calc(var(--intro-surf) * 0.678), 100% calc(var(--intro-surf) * 0.624), 100% 100%, 0 100%);
+  /* waves:end */
+}
+
+.intro-rise-back .intro-fill {
+  /* waves:back */
+  clip-path: polygon(0% calc(var(--intro-surf) * 0.117), 3.13% calc(var(--intro-surf) * 0.127), 6.25% calc(var(--intro-surf) * 0.121), 9.38% calc(var(--intro-surf) * 0.099), 12.5% calc(var(--intro-surf) * 0.067), 15.63% calc(var(--intro-surf) * 0.039), 18.75% calc(var(--intro-surf) * 0.03), 21.88% calc(var(--intro-surf) * 0.047), 25% calc(var(--intro-surf) * 0.09), 28.13% calc(var(--intro-surf) * 0.149), 31.25% calc(var(--intro-surf) * 0.209), 34.38% calc(var(--intro-surf) * 0.257), 37.5% calc(var(--intro-surf) * 0.286), 40.63% calc(var(--intro-surf) * 0.297), 43.75% calc(var(--intro-surf) * 0.3), 46.88% calc(var(--intro-surf) * 0.307), 50% calc(var(--intro-surf) * 0.329), 53.13% calc(var(--intro-surf) * 0.367), 56.25% calc(var(--intro-surf) * 0.416), 59.38% calc(var(--intro-surf) * 0.463), 62.5% calc(var(--intro-surf) * 0.492), 65.63% calc(var(--intro-surf) * 0.496), 68.75% calc(var(--intro-surf) * 0.473), 71.88% calc(var(--intro-surf) * 0.433), 75% calc(var(--intro-surf) * 0.39), 78.13% calc(var(--intro-surf) * 0.358), 81.25% calc(var(--intro-surf) * 0.346), 84.38% calc(var(--intro-surf) * 0.352), 87.5% calc(var(--intro-surf) * 0.368), 90.63% calc(var(--intro-surf) * 0.381), 93.75% calc(var(--intro-surf) * 0.381), 96.88% calc(var(--intro-surf) * 0.364), 100% calc(var(--intro-surf) * 0.336), 100% 100%, 0 100%);
+  /* waves:end */
+}
+
+/* Everything below the band, lapping it by a pixel so that no seam shows between the two */
+.intro-deep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--intro-surf) - 1px);
+  bottom: 0;
+  overflow: hidden;
 }
 
 /* The ivory card inside the front sheet: it undoes the sheet's drift and its rise, move for
@@ -356,11 +476,20 @@ html[data-intro~="play"] .intro {
   will-change: transform;
 }
 
-.intro-still-x {
+/* Below the band, the same box as the sheet's again */
+.intro-deep > .intro-still-x {
+  top: calc(1px - var(--intro-surf));
+}
+
+html[data-intro~="drop"] .intro-still-x {
   animation: intro-still-x var(--intro-rise) linear var(--intro-rise-at) forwards;
 }
 
 @keyframes intro-still-x {
+  from {
+    transform: translateX(0);
+  }
+
   to {
     transform: translateX(7%);
   }
@@ -368,29 +497,42 @@ html[data-intro~="play"] .intro {
 
 .intro-still-y {
   transform: translateY(-100%);
+}
+
+html[data-intro~="drop"] .intro-still-y {
   animation: intro-still-y var(--intro-rise) var(--intro-surge) var(--intro-rise-at) forwards;
 }
 
 @keyframes intro-still-y {
+  from {
+    transform: translateY(-100%);
+  }
+
   to {
     transform: translateY(var(--intro-surf));
   }
 }
 
 /* The sheet is wider than the screen by a tenth of the screen each side, and taller than it
-   by the band: this is the screen's own box again */
+   by the band (and by whatever the cover reaches below the screen): this is the screen's own
+   box again */
 .intro-card-oil {
   inset: 0 auto auto calc(100% / 12);
   width: calc(100% / 1.2);
-  height: calc(100% - var(--intro-surf));
+  height: calc(100% - var(--intro-surf) - var(--intro-apron));
 }
 
 /* Still waiting for the page once the screen is gold: the drop breathes */
-.intro-card-oil .intro-drop {
-  animation: intro-wait 0.9s ease-in-out 2s infinite alternate;
+html[data-intro~="drop"] .intro-deep .intro-drop {
+  animation: intro-wait 0.9s ease-in-out 1.5s infinite alternate;
 }
 
 @keyframes intro-wait {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+
   to {
     opacity: 0.35;
     transform: scale(0.86);
@@ -402,7 +544,8 @@ html[data-intro~="play"] .intro {
    on the emblem and the name in the header (the script measures where and sets it on .intro:
    --intro-s, -ax, -ay, -bx, -by, and --intro-cs, -cx, -cy for the emblem), and the header's own take over as the cover is
    taken away. The drop falls once more, and the
-   page's own entrance starts under it all. */
+   page's own entrance starts under it all. The band has left the top of the screen by now:
+   the name that flies is the one below it. */
 
 html[data-intro~="lift"] .intro,
 html[data-intro~="skip"] .intro {
@@ -414,15 +557,20 @@ html[data-intro~="lift"] .intro {
 }
 
 html[data-intro~="lift"] .intro-card-foil,
-html[data-intro~="lift"] .intro-rise-back {
+html[data-intro~="lift"] .intro-rise-back,
+html[data-intro~="lift"] .intro-crest {
   visibility: hidden;
 }
 
-html[data-intro~="lift"] .intro-fill {
+html[data-intro~="lift"] .intro-rise-front .intro-fill {
   animation: intro-out 0.32s linear 0.04s forwards;
 }
 
 @keyframes intro-out {
+  from {
+    opacity: 1;
+  }
+
   to {
     opacity: 0;
   }
@@ -437,42 +585,50 @@ html[data-intro~="lift"] .intro-fill {
   transform-origin: 100% 0;
 }
 
-html[data-intro~="land"] .intro-card-oil .intro-move {
+html[data-intro~="land"] .intro-deep .intro-move {
   animation: intro-move 0.55s var(--intro-glide) forwards;
 }
 
-html[data-intro~="land"] .intro-card-oil .intro-word,
-html[data-intro~="land"] .intro-card-oil .intro-seal {
+html[data-intro~="land"] .intro-deep .intro-word,
+html[data-intro~="land"] .intro-deep .intro-seal {
   animation: intro-shrink 0.55s var(--intro-glide) forwards;
 }
 
 /* The emblem has its own measure and path, onto the header's emblem */
-html[data-intro~="land"] .intro-card-oil .intro-seal {
+html[data-intro~="land"] .intro-deep .intro-seal {
   --intro-s: var(--intro-cs);
 }
 
-html[data-intro~="land"] .intro-card-oil .intro-move-c {
+html[data-intro~="land"] .intro-deep .intro-move-c {
   --intro-x: var(--intro-cx);
   --intro-y: var(--intro-cy);
 }
 
-html[data-intro~="land"] .intro-card-oil .intro-move-a {
+html[data-intro~="land"] .intro-deep .intro-move-a {
   --intro-x: var(--intro-ax);
   --intro-y: var(--intro-ay);
 }
 
-html[data-intro~="land"] .intro-card-oil .intro-move-b {
+html[data-intro~="land"] .intro-deep .intro-move-b {
   --intro-x: var(--intro-bx);
   --intro-y: var(--intro-by);
 }
 
 @keyframes intro-move {
+  from {
+    transform: translate(0, 0);
+  }
+
   to {
     transform: translate(var(--intro-x), var(--intro-y));
   }
 }
 
 @keyframes intro-shrink {
+  from {
+    transform: scale(1);
+  }
+
   to {
     transform: scale(var(--intro-s));
   }
@@ -481,7 +637,7 @@ html[data-intro~="land"] .intro-card-oil .intro-move-b {
 /* Stood one on the other, the words would cross on their way to one line: there they shrink
    ahead of their travel, so the lower one has room to come alongside */
 @media (max-width: 760px) and (orientation: portrait) {
-  html[data-intro~="land"] .intro-card-oil .intro-word {
+  html[data-intro~="land"] .intro-deep .intro-word {
     animation-timing-function: cubic-bezier(0.15, 0.5, 0.1, 1);
   }
 }
@@ -493,33 +649,43 @@ html[data-intro~="land"] .home-link .lockup-seal {
 }
 
 /* Where the header's name could not be found, the two words part and fade */
-html[data-intro~="lift"]:not([data-intro~="land"]) .intro-card-oil .intro-move {
+html[data-intro~="lift"]:not([data-intro~="land"]) .intro-deep .intro-move {
   animation:
     intro-move 0.55s cubic-bezier(0.5, 0, 0.2, 1) forwards,
     intro-out 0.28s linear 0.06s forwards;
   --intro-y: 0px;
 }
 
-html[data-intro~="lift"]:not([data-intro~="land"]) .intro-card-oil .intro-move-a,
-html[data-intro~="lift"]:not([data-intro~="land"]) .intro-card-oil .intro-move-c {
+html[data-intro~="lift"]:not([data-intro~="land"]) .intro-deep .intro-move-a,
+html[data-intro~="lift"]:not([data-intro~="land"]) .intro-deep .intro-move-c {
   --intro-x: -18vw;
 }
 
-html[data-intro~="lift"]:not([data-intro~="land"]) .intro-card-oil .intro-move-b {
+html[data-intro~="lift"]:not([data-intro~="land"]) .intro-deep .intro-move-b {
   --intro-x: 18vw;
 }
 
-html[data-intro~="lift"] .intro-card-oil .intro-fall {
+html[data-intro~="lift"] .intro-deep .intro-fall {
   animation:
     intro-drop-fall 0.36s cubic-bezier(0.5, 0, 1, 0.6) forwards,
     intro-out 0.14s linear 0.14s forwards;
 }
 
-html[data-intro~="lift"] .intro-card-oil .intro-drop {
+@keyframes intro-drop-fall {
+  from {
+    transform: translateY(0);
+  }
+
+  to {
+    transform: translateY(64vh);
+  }
+}
+
+html[data-intro~="lift"] .intro-deep .intro-drop {
   animation: none;
 }
 
-html[data-intro~="lift"] .intro-card-oil .intro-line {
+html[data-intro~="lift"] .intro-deep .intro-line {
   animation: intro-out 0.14s linear forwards;
 }
 
@@ -547,9 +713,13 @@ html[data-hush] body > :not(.intro) *::after {
 /* The strip a desktop browser keeps for its scrollbar is not part of the page, so the cover
    cannot reach it: it takes the card's colour, then the gold's, from here. A phone tints its
    own bars from the same colour. */
-html[data-intro="play"] {
+html[data-intro="play"],
+html[data-intro="play drop"] {
   background: var(--intro-card);
-  animation: intro-canvas 0.01s linear 1.25s forwards;
+}
+
+html[data-intro="play drop"] {
+  animation: intro-canvas 0.01s linear var(--intro-turn) forwards;
 }
 
 html[data-hush] {
