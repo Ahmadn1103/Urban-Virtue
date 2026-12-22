@@ -467,16 +467,24 @@ vec4 shade(vec3 p, vec3 n) {
       float filled = clamp(1.0 - behind.a, 0.0, 1.0);
       vec3 tint = behind.rgb / max(filled, 1e-3);
       float wet = ((uLevels.w - uLevels.x) > 0.0 ? 1.0 : 0.0) * sstep(0.25, 0.75, filled);
+      // How much dark print is near: the print's own picture, blurred (a coarse mip). The film
+      // is kept pale there, so the emblem and the lettering always stand clear of the perfume.
+      vec2 luv = (p.xy - uLabel.xy) / (uLabel.zw - uLabel.xy);
+      vec3 near = texture2D(uArt, luv, 4.5).rgb;
+      float printNear = clamp((1.0 - min(min(near.r, near.g), near.b)) * 2.2, 0.0, 1.0);
+      // A frosted film over perfume stays mostly white, the perfume only tinting it: the fuller
+      // the flacon, the more the film scatters and the less it lets the colour through as it is
+      float veil = wet * (0.55 + 0.35 * printNear);
       // light the film scatters toward the eye: a little of the room, and the perfume's glow
-      vec3 haze = vec3(0.27, 0.275, 0.285) * mix(vec3(1.0), tint * 2.2, 0.75 * wet);
-      float through_ = 0.62;
+      vec3 haze = mix(vec3(0.27, 0.275, 0.285), vec3(0.62, 0.62, 0.63), veil) * mix(vec3(1.0), tint * 1.6, 0.5 * wet);
+      float through_ = mix(0.62, 0.2, veil);
       vec3 sheen = (0.035 + F) * tent(toWorld(reflect(v, n)), 0.22);
       // The print is opaque ink at its own colour: how much ink there is, from how far the
       // picture falls from white, and the ink's colour with the white taken out
       float cover = clamp((1.0 - min(min(ink.r, ink.g), ink.b)) / 0.76, 0.0, 1.0);
       vec3 pure = clamp(1.0 - (1.0 - ink) / max(cover, 1e-3), 0.0, 1.0);
       vec3 printed = pure * vec3(0.92, 0.91, 0.9) * (0.9 + 0.1 * v0.y);
-      vec3 filmC = mix(behind.rgb * through_ + haze, printed, cover) + sheen;
+      vec3 filmC = mix(behind.rgb * through_ + haze, printed, cover) + sheen * (1.0 - 0.6 * cover);
       float filmT = behind.a * through_ * (1.0 - cover);
       outC = mix(outC, filmC, lab.a);
       outT = mix(outT, filmT, lab.a);
@@ -826,8 +834,8 @@ export function createFlacon3D({ host, sizes, sizeId, reduceMotion, still = fals
       labelCtx.fillText(name.toUpperCase(), cx, 1205);
       const notes = (labelText.notes || "").trim();
       if (notes) {
-        fit(notes, 30, 18, 540, 400, 1);
-        labelCtx.fillStyle = "#3a3a3d";
+        fit(notes, 34, 20, 540, 500, 1);
+        labelCtx.fillStyle = "#26262a";
         labelCtx.fillText(notes, cx, 1262);
       }
     }

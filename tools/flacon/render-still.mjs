@@ -20,12 +20,25 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 const sharp = require("sharp");
 // Node strips the TypeScript itself
-const { SIZES } = await import("../../lib/catalog.ts");
+const { SIZES, SAMPLE_BLEND, cleanParts, formulaName, labelNotes, mixColor, tierFills } = await import("../../lib/catalog.ts");
 
 // The pictures' name. Browsers keep what is in /hero for a week (vercel.json), so a new flacon's
 // still needs a new name, or visitors go on seeing the old one: change it here, in
 // app/globals.css, components/home/HeroStage.tsx and components/hero/CustomBlend.tsx together.
 const NAME = "flacon-still-2026-v2";
+// The studio's flacon as the shop's "Your own blend" card and the home page's "Only yours" show
+// it: the sample blend, sealed and named, in a 3:4 frame (components/shop/StudioFlacon.tsx).
+// It is a picture, drawn here once, so those pages build no 3D at all. A new look needs a new
+// name, as above.
+const SAMPLE_NAME = "studio-flacon-2026-v1";
+const SAMPLE_FRAME = { width: 480, height: 640 };
+const parts = cleanParts(undefined, SAMPLE_BLEND.length);
+const SAMPLE = {
+  label: { name: formulaName(SAMPLE_BLEND), notes: labelNotes(SAMPLE_BLEND) },
+  colors: SAMPLE_BLEND.map((n) => n.color),
+  fills: tierFills(parts),
+  mixed: mixColor(SAMPLE_BLEND, parts),
+};
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const OUT = path.resolve(process.argv[2] ?? path.join(ROOT, "public", "hero"));
 // The frame the still is drawn in, in CSS pixels; the picture is twice that each way
@@ -59,6 +72,7 @@ body { margin: 0; }
 </style>
 <script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
 <div id="host"></div>
+<div id="sample" style="position:absolute;left:0;top:0;width:${SAMPLE_FRAME.width}px;height:${SAMPLE_FRAME.height}px;visibility:hidden"></div>
 <script type="module">
 import { createFlacon3D } from "/c/flacon.js";
 window.draw = async ({ sizes }) => {
@@ -73,6 +87,18 @@ window.draw = async ({ sizes }) => {
     liquidOpacity: 0.66,
   });
   await flacon.ready;
+  flacon.settle();
+  const url = flacon.snapshot("image/png");
+  flacon.dispose();
+  return url;
+};
+// As lib/flaconStills.ts poses a blend: its size, label and perfume, blended and sealed
+window.drawSample = async ({ sizes, sample }) => {
+  const flacon = createFlacon3D({ host: document.getElementById("sample"), sizes, sizeId: "50", reduceMotion: true, still: true });
+  await flacon.ready;
+  flacon.setLabel(sample.label);
+  flacon.setLiquid(sample.colors, sample.fills, sample.mixed);
+  flacon.setBlended(true);
   flacon.settle();
   const url = flacon.snapshot("image/png");
   flacon.dispose();
@@ -119,6 +145,7 @@ await page.route("http://still.local/**", (route) => {
 await page.goto("http://still.local/");
 await page.waitForFunction(() => window.ready === true);
 const url = await page.evaluate((o) => window.draw(o), { sizes: SIZE });
+const sampleUrl = await page.evaluate((o) => window.drawSample(o), { sizes: SIZE, sample: SAMPLE });
 await browser.close();
 
 const png = Buffer.from(url.split(",")[1], "base64");
@@ -126,3 +153,8 @@ const png = Buffer.from(url.split(",")[1], "base64");
 await sharp(png).webp({ quality: 88, effort: 6 }).toFile(path.join(OUT, NAME + ".webp"));
 await sharp(png).avif({ quality: 62, effort: 6 }).toFile(path.join(OUT, NAME + ".avif"));
 console.log(`wrote ${NAME}.avif and ${NAME}.webp to ${path.relative(ROOT, OUT) || "."}`);
+
+const samplePng = Buffer.from(sampleUrl.split(",")[1], "base64");
+await sharp(samplePng).webp({ quality: 86, effort: 6 }).toFile(path.join(OUT, SAMPLE_NAME + ".webp"));
+await sharp(samplePng).avif({ quality: 60, effort: 6 }).toFile(path.join(OUT, SAMPLE_NAME + ".avif"));
+console.log(`wrote ${SAMPLE_NAME}.avif and ${SAMPLE_NAME}.webp to ${path.relative(ROOT, OUT) || "."}`);

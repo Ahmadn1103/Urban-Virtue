@@ -1491,6 +1491,12 @@ body:has(.bag-page) .footer-name {
    SHARED PIECES
    ========================================================================== */
 
+/* The studio's flacon as a picture (components/shop/StudioFlacon): the <picture> around it
+   takes no box of its own, so the image is sized by .studio-flacon as before */
+.studio-flacon picture {
+  display: contents;
+}
+
 /* ---------- The 3D flacon's canvas (home and studio; see components/hero/flacon3d.js) */
 .flacon-canvas {
   position: absolute;
