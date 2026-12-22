@@ -44,11 +44,11 @@ const FINE = 1.3e6;
    The room's lamps are far brighter than white. Each pixel is three mantissas (the picture's
    top half) and one shared power of two (the bottom half, as a grey), which are put back
    together here as the half floats the materials sample. */
-let roomLoading = null;
+const roomLoading = {};
 
-// Shared with flacon2026.js, whose gold is lit by the same room
-export function loadRoom() {
-  roomLoading ??= new Promise((resolve, reject) => {
+// Shared with flacon2026.js, which loads its light tent (baked the same way) through it
+export function loadRoom(src = ROOM_SRC) {
+  roomLoading[src] ??= new Promise((resolve, reject) => {
     const img = new Image();
     img.decoding = "async";
     img.onerror = () => reject(new Error("The room's picture did not arrive"));
@@ -87,9 +87,9 @@ export function loadRoom() {
         reject(err);
       }
     };
-    img.src = ROOM_SRC;
+    img.src = src;
   });
-  return roomLoading;
+  return roomLoading[src];
 }
 
 // The room as a texture for one renderer, laid out as three.js lays out its filtered maps

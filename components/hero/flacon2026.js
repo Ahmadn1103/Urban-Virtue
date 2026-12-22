@@ -112,7 +112,7 @@ function damp(a, b, lambda, dt) {
    down the middle of the gold cap in every photograph, and the dark lines in the glass's edges.
    The same tent is written here as a function of direction (in the world, +z toward the
    viewer), so it costs no download and is as sharp as the cap's polish asks. */
-const ENV = /* glsl */ `
+export const ENV = /* glsl */ `
 // smoothstep that may run either way (GLSL leaves a reversed smoothstep undefined)
 float sstep(float a, float b, float x) {
   float t = clamp((x - a) / (b - a), 0.0, 1.0);
@@ -192,6 +192,7 @@ uniform float uTubeR;
 uniform vec3 uPumpA;
 uniform vec3 uPumpB;
 uniform float uShine;
+uniform int uSamples;
 
 varying vec3 vPos;
 varying vec3 vNor;
@@ -285,6 +286,10 @@ vec3 capsuleNormal(vec3 p, vec3 a, vec3 b, float r) {
   return (p - a - h * ba) / r;
 }
 
+// How wide a pixel is on the flacon, for the label's soft edge (set in main, where it is the
+// same for every ray of a pixel)
+float gAA = 0.001;
+
 // The label's print where the point p lies on the front face (white where there is no ink),
 // and how much of it is film: 0 outside the label
 vec4 labelAt(vec2 p) {
@@ -293,7 +298,7 @@ vec4 labelAt(vec2 p) {
   vec2 c = (lo + hi) * 0.5;
   vec2 q = abs(p - c) - (hi - lo) * 0.5 + uLabelR;
   float sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uLabelR;
-  float w = fwidth(sd) + 1e-5;
+  float w = gAA + 1e-5;
   float on = 1.0 - smoothstep(-w, w, sd);
   if (on <= 0.0) return vec4(1.0, 1.0, 1.0, 0.0);
   vec2 uv = (p - lo) / (hi - lo);
@@ -323,6 +328,12 @@ vec4 perfume(vec3 p, vec3 d, float len) {
   float L = (l0 + l1 + l2) * slope;
   if (L <= 0.0) return vec4(0.0, 0.0, 0.0, 1.0);
   vec3 col = (uTier0 * l0 + uTier1 * l1 + uTier2 * l2) / (l0 + l1 + l2);
+  // A long path through the oil deepens its colour, as a thick glass of tea is darker than a
+  // thin one; the light comes from above, so the oil is brighter near its surface
+  float depth = clamp(L / 0.45, 0.0, 1.0);
+  col = pow(max(col, vec3(1e-4)), vec3(1.0 + 0.9 * depth)) * (1.0 + 0.35 * (1.0 - depth));
+  float mid = 0.5 * (y0 + y1);
+  col *= 0.78 + 0.34 * sstep(uLevels.x, uLevels.w, mid);
   float a = uLiquid * (1.0 - exp(-L / 0.07));
   return vec4(col * a, 1.0 - a);
 }
@@ -335,6 +346,8 @@ vec4 through(vec3 p, vec3 d, vec3 v0, float thr) {
   vec3 col = vec3(0.0);
   float tc = roundBox(p - uCavC, d, uCavS, uCavR);
   float to = roundBoxExit(p - uOutC, d, uOutS, uOutR);
+  // Glass is a little dense: light loses some of itself on a long way through it
+  thr *= exp(-1.1 * ((tc > 1e-4 && tc < to) ? tc : to));
   if (tc > 1e-4 && tc < to) {
     // Into the hollow: perfume below its level, air above
     p += d * tc;
@@ -363,6 +376,12 @@ vec4 through(vec3 p, vec3 d, vec3 v0, float thr) {
       h = capsule(p, d, uTube[3], uTube[4], uTubeR); if (h > 0.0 && h < tt) { tt = h; ta = uTube[3]; tb = uTube[4]; tr = uTubeR; }
       h = capsule(p, d, uTube[4], uTube[5], uTubeR); if (h > 0.0 && h < tt) { tt = h; ta = uTube[4]; tb = uTube[5]; tr = uTubeR; }
       float seg = min(te, tt);
+      // The oil's surface: a ray crossing it catches the tent overhead, brightest at a glance
+      float tl = abs(d.y) > 1e-4 ? (uLevels.w - p.y) / d.y : -1.0;
+      if (uLevels.w > uLevels.x + 0.01 && tl > 0.0 && tl < seg) {
+        float glance = pow(1.0 - abs(d.y), 3.0);
+        col += thr * (0.06 + 0.5 * glance) * tent(toWorld(reflect(d, vec3(0.0, sign(-d.y), 0.0))), 0.15) * 0.7;
+      }
       vec4 liq = perfume(p, d, seg);
       col += thr * liq.rgb;
       thr *= liq.a;
@@ -386,6 +405,7 @@ vec4 through(vec3 p, vec3 d, vec3 v0, float thr) {
   // Out through the outside surface; a ray turned back inside gets two more tries
   for (int i = 0; i < 3; i++) {
     to = roundBoxExit(p - uOutC, d, uOutS, uOutR);
+    if (i > 0 || tc > 1e-4) thr *= exp(-1.1 * to);
     p += d * to;
     vec3 n = roundBoxNormal(p - uOutC, uOutS);
     // The label from behind, seen through the glass
@@ -417,11 +437,11 @@ vec4 through(vec3 p, vec3 d, vec3 v0, float thr) {
   return vec4(col + thr * vec3(0.3), 0.0);
 }
 
-void main() {
-  vec3 p = vPos;
-  vec3 v = normalize(vPos - vEye);
-  vec3 n = normalize(vNor);
-  if (dot(n, v) > 0.0) discard;
+// Everything one ray from the eye through the point p of the outside meets: the light it
+// brings back (premultiplied) and how much of the page behind still shows
+vec4 shade(vec3 p, vec3 n) {
+  vec3 v = normalize(p - vEye);
+  if (dot(n, v) > 0.0) n = normalize(n - 2.0 * dot(n, v) * v);
   vec3 v0 = toWorld(v);
   float c = -dot(v, n);
   // Glass is nearly clear: a little green in its thickness, as flint is
@@ -435,7 +455,7 @@ void main() {
   // The film on the front is a thin, lightly frosted sheet: most of what is behind it (the
   // walls, the hollow, the perfume, the page) still shows through, a little dimmed and
   // whitened; it has a satin sheen of its own, and it carries the print, which is opaque
-  if (vPos.z > uFront - 0.004 && n.z > 0.97) {
+  if (p.z > uFront - 0.004 && n.z > 0.97) {
     vec4 lab = labelAt(p.xy);
     if (lab.a > 0.0) {
       vec3 ink = lab.rgb;
@@ -457,6 +477,27 @@ void main() {
       outT = mix(outT, filmT, lab.a);
     }
   }
+  return vec4(outC, outT);
+}
+
+void main() {
+  vec3 n = normalize(vNor);
+  if (dot(n, normalize(vPos - vEye)) > 0.0) discard;
+  gAA = length(fwidth(vPos.xy));
+  // Several rays a pixel where the screen's own pixels are coarse: the glass bends what is
+  // behind it into fine lines, which one ray a pixel draws with stepped edges
+  vec3 dx = dFdx(vPos);
+  vec3 dy = dFdy(vPos);
+  // (A loop whose count is only known when it runs: unrolled, four copies of the tracer took
+  // a graphics driver twenty seconds to compile)
+  vec4 sum = vec4(0.0);
+  for (int i = 0; i < uSamples; i++) {
+    vec2 o = uSamples > 1 ? vec2(float((i * 3) % 4) - 1.5, float(i) - 1.5) * 0.25 : vec2(0.0);
+    sum += shade(vPos + dx * o.x + dy * o.y, n);
+  }
+  sum /= float(uSamples);
+  vec3 outC = sum.rgb;
+  float outT = sum.a;
   if (uShine > 0.0) {
     float band = exp(-pow((vPos.x + vPos.y * 0.35) - (uShine - 0.5) * 3.0, 2.0) * 30.0);
     outC += vec3(1.6) * band * uShine * (1.0 - uShine) * 4.0 * 0.35;
@@ -478,6 +519,38 @@ function tubePoints(sh) {
   const p3 = new THREE.Vector3(0.3, base, 0.06);
   const curve = new THREE.CubicBezierCurve3(p0, p1, p2, p3);
   return Array.from({ length: 6 }, (_, i) => curve.getPoint(i / 5));
+}
+
+// The cap's gold: polished, under a clear lacquer, with the faint ripple of drawn metal running
+// round it (as in the photographs, where the reflections waver a little down its length)
+function polishedGold() {
+  const m = new THREE.MeshPhysicalMaterial({
+    color: 0xdcae4c,
+    metalness: 1,
+    roughness: 0.11,
+    clearcoat: 1,
+    clearcoatRoughness: 0.04,
+    envMapIntensity: 1.15,
+  });
+  m.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vObj;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvObj = position;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vObj;")
+      .replace(
+        "#include <normal_fragment_maps>",
+        `#include <normal_fragment_maps>
+        {
+          float ang = atan(vObj.z, vObj.x);
+          float rip = sin(ang * 96.0 + sin(vObj.y * 9.0) * 1.4) * 0.6 + sin(ang * 251.0 + vObj.y * 3.0) * 0.4;
+          vec3 upV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+          vec3 side = normalize(cross(upV, normal) + 1e-5);
+          normal = normalize(normal + side * rip * 0.022 * (1.0 - abs(dot(normal, upV))));
+        }`,
+      );
+  };
+  return m;
 }
 
 function buildFlacon(id, model, shared) {
@@ -562,11 +635,12 @@ export function createFlacon3D({ host, sizes, sizeId, reduceMotion, still = fals
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(24, 3 / 4, 0.5, 300);
 
-  // The cap, collar and actuator are the first flacon's gold, in the first flacon's light: the
-  // same studio room (see "The room" in flacon3d.js) and the same three lamps
+  // The cap, collar and actuator are polished gold in the light tent they were photographed in
+  // (baked by tools/bottle-2026/bake-tent.mjs, read as flacon3d.js reads its room), with the
+  // first flacon's three lamps. Should the tent not arrive, the first flacon's room stands in.
   let roomMap = null;
   let roomTarget = null;
-  const lit = loadRoom().then(
+  const lit = loadRoom(BOTTLE_2026.env).catch(() => loadRoom()).then(
     (room) => {
       if (disposed) return;
       roomMap = roomTexture(room);
@@ -603,14 +677,7 @@ export function createFlacon3D({ host, sizes, sizeId, reduceMotion, still = fals
   art.minFilter = THREE.LinearMipmapLinearFilter;
 
   const shared = {
-    gold: new THREE.MeshPhysicalMaterial({
-      color: 0xd2a347,
-      metalness: 1,
-      roughness: 0.24,
-      clearcoat: 0.5,
-      clearcoatRoughness: 0.12,
-      envMapIntensity: 1.3,
-    }),
+    gold: polishedGold(),
     glass: new THREE.ShaderMaterial({
       vertexShader: COMMON_VERT,
       fragmentShader: GLASS_FRAG,
@@ -621,7 +688,7 @@ export function createFlacon3D({ host, sizes, sizeId, reduceMotion, still = fals
       blendDst: THREE.OneMinusSrcAlphaFactor,
       blendSrcAlpha: THREE.OneFactor,
       blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
-      extensions: { derivatives: true },
+
       uniforms: {
         uCavC: { value: new THREE.Vector3() },
         uCavS: { value: new THREE.Vector3() },
@@ -643,6 +710,8 @@ export function createFlacon3D({ host, sizes, sizeId, reduceMotion, still = fals
         uPumpA: { value: new THREE.Vector3() },
         uPumpB: { value: new THREE.Vector3() },
         uShine: { value: 0 },
+        // Rays a pixel: four where the screen's pixels are coarse, one on a dense phone screen
+        uSamples: { value: still || (!touch && dpr < 2.5) ? 4 : 1 },
       },
     }),
   };
