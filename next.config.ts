@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 import { SQUARE_IMAGE_HOSTS } from "./lib/square-images";
 
 const nextConfig: NextConfig = {
+  // The Events page was folded into the portfolio (22 Dec 2026)
+  redirects: async () => [{ source: "/events", destination: "/culture", permanent: false }],
   images: {
     // AVIF first (smallest), WebP fallback; chosen per request via Accept header.
     formats: ["image/avif", "image/webp"],

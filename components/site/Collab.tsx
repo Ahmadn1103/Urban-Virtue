@@ -3,22 +3,24 @@ import type { Happening } from "@/lib/happenings";
 
 // "Spring 2027, with Yvette Crocker"
 export function collabMeta(c: Happening): string {
-  return [c.dateLabel, c.partner && `with ${c.partner}`, c.place, c.city]
+  return [c.dateLabel, c.time, c.partner && `with ${c.partner}`, c.place, c.city]
     .filter((x, i, all) => x && all.indexOf(x) === i)
     .join(", ");
 }
 
-// One collaboration, as the house wrote it in Square: its picture, then who, when and what.
-// `feature` sets one that is still to come across the page, picture beside words.
+// One collaboration or event: its picture, then who, when and what. `feature` sets it across the
+// page, picture beside words, with up to two more of its pictures beneath.
 export default function Collab({ collab, feature = false }: { collab: Happening; feature?: boolean }) {
   const meta = collabMeta(collab);
+  const [first, ...rest] = collab.images;
+  const more = feature ? rest.slice(0, 2) : [];
   return (
-    <li className={feature ? "co-feature" + (collab.image ? "" : " is-plain") : undefined}>
-      {collab.image && (
+    <li className={feature ? "co-feature" + (first ? "" : " is-plain") : undefined}>
+      {first && (
         <div className="plate-img">
           <Picture
-            src={collab.image}
-            alt={collab.imageAlt}
+            src={first.src}
+            alt={first.alt}
             fill
             sizes={feature ? "(max-width: 900px) 100vw, 50vw" : "(max-width: 520px) 100vw, (max-width: 900px) 50vw, 32vw"}
           />
@@ -26,14 +28,23 @@ export default function Collab({ collab, feature = false }: { collab: Happening;
       )}
       <div className="co-words">
         <h3 className={feature ? "display-m" : undefined}>{collab.title}</h3>
-        {meta && <p className="meta">{meta}</p>}
+        {meta && <p className="meta">{meta[0].toUpperCase() + meta.slice(1)}</p>}
         {collab.summary && <p>{collab.summary}</p>}
         {collab.href && (
           <a className="text-link" href={collab.href} target="_blank" rel="noreferrer">
-            See more<span className="sr-only"> about {collab.title}</span>
+            Visit {new URL(collab.href).hostname.replace(/^www\./, "")}
           </a>
         )}
       </div>
+      {more.length > 0 && (
+        <div className={"co-more" + (more.length > 1 ? " is-pair" : "")}>
+          {more.map((p) => (
+            <div key={p.src} className="plate-img">
+              <Picture src={p.src} alt={p.alt} fill sizes="(max-width: 900px) 100vw, 66vw" />
+            </div>
+          ))}
+        </div>
+      )}
     </li>
   );
 }

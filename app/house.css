@@ -1,5 +1,5 @@
 /* ==========================================================================
-   THE HOUSE: About, Portfolio & Collaborations, Events and Drops
+   THE HOUSE: About, Portfolio & Collaborations, and Drops
    ========================================================================== */
 
 /* ---------- About: the story beside its picture, the emblem set on the picture's corner */
@@ -200,6 +200,33 @@
   aspect-ratio: 4 / 3;
 }
 
+.co-next + .ev-past {
+  margin-top: clamp(36px, 4.4vw, 60px);
+}
+
+/* Its other pictures, beneath: a wide one and a tall one come out the same height */
+.co-more {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: clamp(12px, 1.6vw, 24px);
+}
+
+.co-more .plate-img {
+  aspect-ratio: 3 / 2;
+}
+
+.co-more.is-pair {
+  grid-template-columns: 2fr 1fr;
+}
+
+.co-more.is-pair .plate-img {
+  aspect-ratio: auto;
+}
+
+.co-more.is-pair .plate-img:first-child {
+  aspect-ratio: 3 / 2;
+}
+
 .co-words {
   display: grid;
   justify-items: start;
@@ -219,6 +246,14 @@
 @media (max-width: 900px) {
   .co-feature {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .co-more.is-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .co-more.is-pair .plate-img:last-child {
+    aspect-ratio: 4 / 5;
   }
 }
 
@@ -311,11 +346,7 @@
   }
 }
 
-/* ---------- Events */
-
-.ev-none {
-  margin-bottom: clamp(32px, 4vw, 48px);
-}
+/* ---------- What has been, three to a row */
 
 .ev-past {
   list-style: none;

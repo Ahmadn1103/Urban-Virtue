@@ -1,6 +1,6 @@
 /* Urban Virtue: events and collaborations, which the house adds in Square.
    Each is an item in Square's item library whose category is "Events" or "Collaborations". The
-   item's name is the title and its first photograph the picture. Its description is a sentence or
+   item's name is the title and its photographs the pictures, the first shown large. Its description is a sentence or
    two, then any of these, each on its own line and all optional:
 
      Date: March 14, 2027        (or "March 14-16, 2027", "March 2027", "Spring 2027", "2027")
@@ -17,9 +17,10 @@
 
    fromItems is pure: tests/happenings.test.ts covers it. */
 
+import { COLLABS as HOUSE_COLLABS } from "@/content/culture";
 import { listCatalog, type CatalogObject } from "./square";
 import { isSquareImage } from "./square-images";
-import { isShouting, stripHtml, titleCase } from "./text";
+import { isShouting, slugify, stripHtml, titleCase } from "./text";
 
 export type Happening = {
   id: string;
@@ -36,8 +37,7 @@ export type Happening = {
   city: string;
   partner: string;
   href: string | null;
-  image: string | null;
-  imageAlt: string;
+  images: { src: string; alt: string }[]; // the first is the one shown large
 };
 
 // ---------- Which items these are
@@ -211,7 +211,10 @@ export function fromItems(objects: CatalogObject[]): Happening[] {
     const d = parseDetails(html ? stripHtml(html, "\n") : (data.description_plaintext ?? ""));
     const name = data.name.trim();
     const title = isShouting(name) ? titleCase(name) : name;
-    const photo = (data.image_ids ?? []).map((id) => byId.get(id)?.image_data).find((i) => i?.url && isSquareImage(i.url));
+    const images = (data.image_ids ?? []).flatMap((id) => {
+      const photo = byId.get(id)?.image_data;
+      return photo?.url && isSquareImage(photo.url) ? [{ src: photo.url, alt: photo.caption ?? "" }] : [];
+    });
 
     return [
       {
@@ -224,8 +227,7 @@ export function fromItems(objects: CatalogObject[]): Happening[] {
         city: d.city,
         partner: d.partner,
         href: toHref(d.link),
-        image: photo?.url ?? null,
-        imageAlt: photo?.caption ?? "",
+        images,
       },
     ];
   });
@@ -243,8 +245,15 @@ export function byTime(all: Happening[], now: number): { upcoming: Happening[]; 
   };
 }
 
-// The house's events and collaborations, from Square (cached for five minutes). None in test mode.
+// Those written into the site (content/culture.ts) join those from Square. One the house has since
+// added in Square under the same name is shown once, as Square has it.
+export function withHouse(square: Happening[], house: Happening[]): Happening[] {
+  const names = new Set(square.map((h) => slugify(h.title)));
+  return [...square, ...house.filter((h) => !names.has(slugify(h.title)))];
+}
+
+// The house's events and collaborations. Square's are cached for five minutes; none in test mode.
 export async function getHappenings(): Promise<Happening[]> {
   const catalog = await listCatalog();
-  return catalog ? fromItems(catalog.objects) : [];
+  return withHouse(catalog ? fromItems(catalog.objects) : [], HOUSE_COLLABS);
 }

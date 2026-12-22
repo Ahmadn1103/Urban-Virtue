@@ -17,7 +17,7 @@ Stack: Next.js 16 (App Router, Turbopack), React 19, Three.js for the flacon, pl
 | 7. About | `/about`, with the house's own words in `content/story.ts` |
 | 8. Art, culture, portfolio | `/culture`, titled "Portfolio & Collaborations": collaborations from Square (`lib/happenings.ts`), then the photographs (`content/culture.ts`), three of which are on the home page |
 | 9. Newsletters and drops | `/drops` (`content/drops.ts`), the drop band and notice, and the email sign-up, saved to the house's Square customers |
-| 10. Events | `/events`, from Square (`lib/happenings.ts`) |
+| 10. Events | Dated events come from Square (`lib/happenings.ts`) and show on `/culture` and the home page. The client said the Events page was not needed (22 Dec 2026), so it was taken down and `/events` leads to `/culture` |
 | 11. Video walkthrough | Not started: it follows the final photographs |
 
 ## Pages
@@ -29,7 +29,7 @@ Stack: Next.js 16 (App Router, Turbopack), React 19, Three.js for the flacon, pl
 | `/shop/[slug]` | One fragrance: sizes, quantity, add to bag, notes | Static, one per Square item, rebuilt every 5 minutes |
 | `/custom-studio` | The blend studio | Static |
 | `/about` | The story | Static |
-| `/culture`, `/events` | Collaborations and photographs; dates | Static, rebuilt every 5 minutes |
+| `/culture` | Collaborations, events and photographs | Static, rebuilt every 5 minutes |
 | `/drops` | Countdown, letters archive | Static, rebuilt hourly |
 | `/bag` | The bag and the Checkout button | Per request (reads the cookie) |
 | `/checkout/confirmation` | Where Square sends the shopper back | Per request |
@@ -45,7 +45,7 @@ Everything a non-developer would want changed is in `content/`, and the collecti
 - `content/story.ts`: the About copy, word for word from the house's current About page.
 - `content/drops.ts`: drops (name, release date and time, summary) and the letters archive.
 - `content/events.ts`: the bookable session, always on offer. Dated events are added in Square.
-- `content/culture.ts`: the photographs in the portfolio.
+- `content/culture.ts`: collaborations sent to us directly (Lasso by 7Spurs), and the photographs in the portfolio.
 - **Events and collaborations are items in Square** (`lib/happenings.ts`). The house makes an item, puts it in a category named "Events" or "Collaborations" and in no other, and gives it a name, a photograph and a description. In the description, `Date:`, `Time:`, `Place:`, `City:`, `With:` and `Link:` may each stand on a line of their own; the rest is the text shown. It appears within five minutes, never in the shop or the studio, moves to the past the day after its date, and goes when the item is archived.
 - **The collection is the house's Square catalogue** (`lib/products.ts`). Each item that sells online at the shop's location is a fragrance: its variations are its sizes and prices, its categories are the families, its first photograph is its picture, its description gives the intro and the notes ("Top Notes: … Middle Notes: … Base Notes: …", or "Scent Profile: a • b Mood: …" for single notes). A size marked sold out at the location is not offered; when all are, the fragrance shows "Sold out". Items set to "not available" online in Square, archived items and variable-priced items are left out. The address `/shop/<slug>` is made from the name ("Top Shotta By Urban Virtue" is `top-shotta-by-urban-virtue`), so renaming an item in Square changes its address. Changes show within five minutes. A fragrance with no photograph in Square shows the emblem.
 - `content/site.ts`: `PERFUMERS_CHOICE` names the four featured fragrances by their address; any not in Square are filled from the rest of the collection. `SIGNATURES` in `app/page.tsx` works the same way.
@@ -163,7 +163,7 @@ Motion:
 ```bash
 npm install --legacy-peer-deps   # eslint-config-next is pinned to 14.x; see below
 npm run dev                      # http://localhost:3000
-npm test                         # 111 tests, Node's own test runner, no extra dependencies
+npm test                         # 112 tests, Node's own test runner, no extra dependencies
 npx tsc --noEmit                 # type check
 npm run build                    # production build
 ```

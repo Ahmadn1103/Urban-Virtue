@@ -5,6 +5,42 @@
    fragrances, and the one collaboration credit comes from that fragrance's own description.
    Captions say only what the picture shows. */
 
+import type { Happening } from "@/lib/happenings";
+
+// Collaborations sent to us directly, in the house's own words. New ones can go in Square instead.
+export const COLLABS: Happening[] = [
+  {
+    id: "lasso-by-7spurs",
+    kind: "Collaboration",
+    title: "Lasso by 7Spurs",
+    summary:
+      "Urban Virtue partnered with Romóne Penny to create a distinct Wild West fragrance for the independent film 7Spurs. This collaboration highlighted the ingenuity and creativity of the entire team, tying in Art x Culture x Film x Music and Sports. With an honorable mention from NBA Legend Andre Ingram.",
+    startsAt: null,
+    endsAt: null,
+    precision: "none",
+    dateLabel: "",
+    time: "",
+    place: "",
+    city: "",
+    partner: "Romóne Penny",
+    href: "https://www.7spursfilm.com/",
+    images: [
+      {
+        src: "/images/lasso-7spurs-bottles.webp",
+        alt: "Two bottles of Lasso, their gold caps wrapped in braided leather, with two riders at sunset on the 7Spurs label",
+      },
+      {
+        src: "/images/lasso-7spurs-team.webp",
+        alt: "Four people smiling behind the 7Spurs film poster, one of them holding up a bottle of Lasso",
+      },
+      {
+        src: "/images/lasso-7spurs-first-bottle.webp",
+        alt: "A bottle of Lasso beside an Urban Virtue card and a tag marked 1 of 7",
+      },
+    ],
+  },
+];
+
 export type Work = {
   slug: string;
   title: string;

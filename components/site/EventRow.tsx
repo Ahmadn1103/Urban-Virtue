@@ -35,9 +35,9 @@ export default function EventRow({ event }: { event: Happening }) {
       <div className="event-what">
         <h3>{event.title}</h3>
         {event.summary && <p>{event.summary}</p>}
-        {event.image && (
+        {event.images[0] && (
           <div className="plate-img event-pic">
-            <Picture src={event.image} alt={event.imageAlt} fill sizes="(max-width: 520px) 100vw, 360px" />
+            <Picture src={event.images[0].src} alt={event.images[0].alt} fill sizes="(max-width: 520px) 100vw, 360px" />
           </div>
         )}
       </div>

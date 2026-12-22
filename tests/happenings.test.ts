@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { byTime, fromItems, parseDetails, parseWhen } from "@/lib/happenings";
+import { byTime, fromItems, parseDetails, parseWhen, withHouse } from "@/lib/happenings";
+import { COLLABS } from "@/content/culture";
 import { fromCatalog } from "@/lib/products";
 import type { CatalogObject } from "@/lib/square";
 
@@ -49,7 +50,7 @@ test("an item in Events or Collaborations becomes one, and never reaches the sho
   assert.equal(event.place, "The Line Hotel");
   assert.equal(event.city, "Washington, DC");
   assert.equal(event.href, "https://example.com/rsvp");
-  assert.equal(event.image, PHOTO);
+  assert.deepEqual(event.images, [{ src: PHOTO, alt: "" }]);
   assert.equal(collab.kind, "Collaboration");
   assert.equal(collab.title, "Glass and Oud");
   assert.equal(collab.partner, "Yvette Crocker");
@@ -70,7 +71,7 @@ test("an archived item is not shown, one hidden from Square's own store is", () 
 
 test("an item with only a name and no price still shows", () => {
   const [e] = fromItems([...base, item("E1", "Market day", ["EV"], { variations: undefined })]);
-  assert.deepEqual([e.title, e.summary, e.dateLabel, e.image, e.href], ["Market day", "", "", null, null]);
+  assert.deepEqual([e.title, e.summary, e.dateLabel, e.images.length, e.href], ["Market day", "", "", 0, null]);
 });
 
 test("details are read even when Square runs the lines together", () => {
@@ -111,4 +112,10 @@ test("what is over moves to the past the day after, soonest first ahead and late
   const { upcoming, past } = byTime(all, Date.parse("2027-03-14T21:00:00-04:00"));
   assert.deepEqual(upcoming.map((h) => h.title), ["Today", "Sooner", "Later", "No date event"]);
   assert.deepEqual(past.map((h) => h.title), ["Yesterday", "Old", "No date collab"]);
+});
+
+test("a collaboration written into the site gives way to the same one in Square", () => {
+  const square = fromItems([...base, item("C1", "LASSO BY 7SPURS", ["CO"])]);
+  assert.deepEqual(withHouse(square, COLLABS).map((h) => h.id), ["C1"]);
+  assert.deepEqual(withHouse([], COLLABS).map((h) => h.title), COLLABS.map((h) => h.title));
 });

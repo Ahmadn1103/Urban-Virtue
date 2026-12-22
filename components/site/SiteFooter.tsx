@@ -14,7 +14,6 @@ const SHOP = [
 const HOUSE = [
   { href: "/about", label: "About" },
   { href: "/culture", label: "Portfolio & Collaborations" },
-  { href: "/events", label: "Events" },
   { href: "/drops", label: "Drops and letters" },
 ];
 

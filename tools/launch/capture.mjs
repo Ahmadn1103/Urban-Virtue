@@ -67,7 +67,6 @@ const PAGES = [
   { name: "bag", path: "/bag" },
   { name: "about", path: "/about", names: { "ab-story": "the-story" } },
   { name: "culture", path: "/culture", names: { "cu-wall": "portfolio" } },
-  { name: "events", path: "/events" },
   { name: "drops", path: "/drops" },
 ].filter((each) => wanted(each.name));
 

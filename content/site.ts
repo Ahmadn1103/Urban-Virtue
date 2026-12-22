@@ -53,7 +53,6 @@ export const NAV: NavItem[] = [
   { href: "/drops", label: "Drops" },
   { href: "/about", label: "About" },
   { href: "/culture", label: "Portfolio" },
-  { href: "/events", label: "Events" },
 ];
 
 // Drops entries flagged as samples unless the switch above is off

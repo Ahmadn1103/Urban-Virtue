@@ -16,14 +16,18 @@ export const metadata: Metadata = {
     "The collaborations, photographs and activations of Urban Virtue, past and upcoming: a house of art and expression as much as a perfumery.",
 };
 
-// The collaborations first, those still to come ahead of those that have been: the house adds them
+// The collaborations and events first, those still to come ahead of those that have been: the house adds them
 // in Square (lib/happenings.ts), read at most every five minutes. Then its own pictures, hung like a
 // wall (content/culture.ts).
 export const revalidate = 300;
 
 export default async function CulturePage() {
   const all = await getHappenings();
-  const { upcoming, past } = byTime(all.filter((h) => h.kind === "Collaboration"), Date.now());
+  const { upcoming, past } = byTime(all, Date.now());
+  // One with several pictures is told in full; the rest stand in a grid
+  const told = past.filter((h) => h.images.length > 1);
+  const brief = past.filter((h) => h.images.length <= 1);
+
 
   return (
     <main id="main">
@@ -47,13 +51,22 @@ export default async function CulturePage() {
       {past.length > 0 && (
         <section className="wrap co-section" aria-labelledby="collab-title">
           <h2 id="collab-title" className="display-l">
-            Collaborations
+            {past.some((h) => h.kind === "Event") ? "Collaborations & events" : "Collaborations"}
           </h2>
-          <ul className="ev-past">
-            {past.map((c) => (
-              <Collab key={c.id} collab={c} />
-            ))}
-          </ul>
+          {told.length > 0 && (
+            <ul className="co-next">
+              {told.map((c) => (
+                <Collab key={c.id} collab={c} feature />
+              ))}
+            </ul>
+          )}
+          {brief.length > 0 && (
+            <ul className="ev-past">
+              {brief.map((c) => (
+                <Collab key={c.id} collab={c} />
+              ))}
+            </ul>
+          )}
         </section>
       )}
 

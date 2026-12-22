@@ -2,7 +2,7 @@
 
 The website for Urban Virtue, a perfume house in Washington, DC. Next.js 16 (App Router), React 19 and Three.js.
 
-It has a shop of 41 fragrances with a bag and Square checkout, a 3D studio for composing a custom blend, and pages for the house's story, its portfolio and collaborations, its events and its fragrance drops.
+It has a shop of 41 fragrances with a bag and Square checkout, a 3D studio for composing a custom blend, and pages for the house's story, its portfolio and collaborations, and its fragrance drops.
 
 ## Run
 

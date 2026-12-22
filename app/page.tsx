@@ -56,6 +56,7 @@ export default async function Home() {
   const happenings = await getHappenings();
   const upcoming = byTime(happenings.filter((h) => h.kind === "Event"), now).upcoming.slice(0, 2);
   const collabs = byTime(happenings.filter((h) => h.kind === "Collaboration"), now);
+  const collab = collabs.upcoming[0] ?? collabs.past[0];
   const wall = WALL.map((slug) => WORKS.find((w) => w.slug === slug)).filter((w) => w !== undefined);
 
   return (
@@ -220,10 +221,10 @@ export default async function Home() {
             Portfolio
           </h2>
           <p className="lede">{story.craft}</p>
-          {collabs.upcoming[0] && (
+          {collab && (
             <p>
-              Coming up: <strong>{collabs.upcoming[0].title}</strong>
-              {collabMeta(collabs.upcoming[0]) && `. ${collabMeta(collabs.upcoming[0])}`}
+              {collabs.upcoming.length ? "Coming up" : "Latest collaboration"}: <strong>{collab.title}</strong>
+              {collabMeta(collab) && `, ${collabMeta(collab)}`}
             </p>
           )}
           <Link className="go" href="/culture">
@@ -232,7 +233,12 @@ export default async function Home() {
           </Link>
         </div>
         <div className="hm-wall-pics" data-reveal>
-          {wall.map((w) => (
+          {collab?.images[0] && (
+            <div className="plate-img">
+              <Picture src={collab.images[0].src} alt={collab.images[0].alt} fill sizes="(max-width: 900px) 56vw, 30vw" />
+            </div>
+          )}
+          {wall.slice(0, collab?.images[0] ? 2 : 3).map((w) => (
             <div key={w.slug} className="plate-img">
               <Picture src={w.image} alt={w.alt} fill sizes="(max-width: 900px) 46vw, 24vw" />
             </div>
@@ -246,10 +252,6 @@ export default async function Home() {
           <h2 id="events-title" className="display-l">
             Meet us in person
           </h2>
-          <Link className="go" href="/events">
-            <PendingBar />
-            All events
-          </Link>
         </div>
         <ul className="event-list" data-reveal>
           {upcoming.map((e) => (
