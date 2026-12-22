@@ -57,6 +57,8 @@ export default async function Home() {
   const upcoming = byTime(happenings.filter((h) => h.kind === "Event"), now).upcoming.slice(0, 2);
   const collabs = byTime(happenings.filter((h) => h.kind === "Collaboration"), now);
   const collab = collabs.upcoming[0] ?? collabs.past[0];
+  // The next one may have no photograph yet: then the latest that has
+  const shown = [...collabs.upcoming, ...collabs.past].find((c) => c.images[0])?.images[0];
   const wall = WALL.map((slug) => WORKS.find((w) => w.slug === slug)).filter((w) => w !== undefined);
 
   return (
@@ -233,12 +235,12 @@ export default async function Home() {
           </Link>
         </div>
         <div className="hm-wall-pics" data-reveal>
-          {collab?.images[0] && (
+          {shown && (
             <div className="plate-img">
-              <Picture src={collab.images[0].src} alt={collab.images[0].alt} fill sizes="(max-width: 900px) 56vw, 30vw" />
+              <Picture src={shown.src} alt={shown.alt} fill sizes="(max-width: 900px) 56vw, 30vw" />
             </div>
           )}
-          {wall.slice(0, collab?.images[0] ? 2 : 3).map((w) => (
+          {wall.slice(0, shown ? 2 : 3).map((w) => (
             <div key={w.slug} className="plate-img">
               <Picture src={w.image} alt={w.alt} fill sizes="(max-width: 900px) 46vw, 24vw" />
             </div>

@@ -1,7 +1,7 @@
 /* Urban Virtue: events and collaborations, which the house adds in Square.
    Each is an item in Square's item library whose category is "Events" or "Collaborations". The
-   item's name is the title and its photographs the pictures, the first shown large. Its description is a sentence or
-   two, then any of these, each on its own line and all optional:
+   item's name is the title and its photographs the pictures, the first shown large. Its description
+   is a sentence or two, then any of these, each on its own line and all optional:
 
      Date: March 14, 2027        (or "March 14-16, 2027", "March 2027", "Spring 2027", "2027")
      Time: 6:00 PM

@@ -10,8 +10,9 @@ export function collabMeta(c: Happening): string {
 
 // One collaboration or event: its picture, then who, when and what. `feature` sets it across the
 // page, picture beside words, with up to two more of its pictures beneath.
-export default function Collab({ collab, feature = false }: { collab: Happening; feature?: boolean }) {
-  const meta = collabMeta(collab);
+export default function Collab({ collab, feature = false, coming = false }: { collab: Happening; feature?: boolean; coming?: boolean }) {
+  // "Coming 2027": a month, a season or a year alone does not say it is still to come
+  const meta = (coming && collab.precision === "period" ? "Coming " : "") + collabMeta(collab);
   const [first, ...rest] = collab.images;
   const more = feature ? rest.slice(0, 2) : [];
   return (

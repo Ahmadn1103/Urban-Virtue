@@ -10,6 +10,24 @@ import type { Happening } from "@/lib/happenings";
 // Collaborations sent to us directly, in the house's own words. New ones can go in Square instead.
 export const COLLABS: Happening[] = [
   {
+    id: "al-faris",
+    kind: "Collaboration",
+    title: "Al Faris by Urban Virtue & SAFY Riding Company",
+    summary:
+      "A collaboration between Urban Virtue’s Hisham Elhag and SAFY Riding Company’s Mohamed El Mahdi, uniting the art of fragrance with the tradition of Sudanese horsemanship, culture, and manhood. Together, we aim to create a limited-edition fragrance, visual story, and experience that celebrates our lineage and inspires brotherhood.",
+    // Some time in 2027: it moves to the past when that year ends
+    startsAt: "2027-01-01T00:00:00-05:00",
+    endsAt: "2027-12-31T23:59:59-05:00",
+    precision: "period",
+    dateLabel: "2027",
+    time: "",
+    place: "",
+    city: "",
+    partner: "",
+    href: null,
+    images: [],
+  },
+  {
     id: "lasso-by-7spurs",
     kind: "Collaboration",
     title: "Lasso by 7Spurs",

@@ -116,6 +116,8 @@ test("what is over moves to the past the day after, soonest first ahead and late
 
 test("a collaboration written into the site gives way to the same one in Square", () => {
   const square = fromItems([...base, item("C1", "LASSO BY 7SPURS", ["CO"])]);
-  assert.deepEqual(withHouse(square, COLLABS).map((h) => h.id), ["C1"]);
+  const lasso = withHouse(square, COLLABS).filter((h) => /lasso/i.test(h.title));
+  assert.deepEqual(lasso.map((h) => h.id), ["C1"]);
+  assert.equal(withHouse(square, COLLABS).length, COLLABS.length);
   assert.deepEqual(withHouse([], COLLABS).map((h) => h.title), COLLABS.map((h) => h.title));
 });

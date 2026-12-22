@@ -28,7 +28,6 @@ export default async function CulturePage() {
   const told = past.filter((h) => h.images.length > 1);
   const brief = past.filter((h) => h.images.length <= 1);
 
-
   return (
     <main id="main">
       <PageHead title="Portfolio & Collaborations">
@@ -42,7 +41,7 @@ export default async function CulturePage() {
           </h2>
           <ul className="co-next">
             {upcoming.map((c) => (
-              <Collab key={c.id} collab={c} feature />
+              <Collab key={c.id} collab={c} feature coming />
             ))}
           </ul>
         </section>
