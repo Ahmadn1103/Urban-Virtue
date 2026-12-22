@@ -53,7 +53,7 @@ const POUR_EVERY = 1.3;
 // The liquid rises as the stream lands
 const POUR_LANDS = 0.5;
 // The cap sets off back once the last stream has gone in, and the blend is sealed as it lands
-// (the cap's glide takes 0.9: CAP_TIME in flacon3d.js). Nothing is shaken: the cap settles, the
+// (the cap's glide takes 0.9: CAP_TIME in flacon2026.js). Nothing is shaken: the cap settles, the
 // layers turn into one colour, and a light crosses the glass.
 const CAP_ON = 1.3;
 const SEALED = 0.9;
@@ -69,13 +69,10 @@ const FIRST_POUR = { opened: 200, plain: 750 };
 // in by this long after the cover's first frame (ms); the drop is hanging by then, and waits.
 const CARD_IN = 450;
 
-// The emblem printed on the flacon's label
-const LOGO = "/brand/uv-logo-512.jpg";
-
 // The flacon's code (Three.js) is the largest thing this page loads. It is asked for as soon as
 // this file runs, so it downloads alongside the rest of the page and not after the page has come
 // to life. A failed download is dealt with where the flacon is made.
-const flaconCode = typeof window === "undefined" ? null : import("@/components/hero/flacon3d");
+const flaconCode = typeof window === "undefined" ? null : import("@/components/hero/flacon");
 flaconCode?.catch(() => {});
 
 // Which way the letters' depth runs when nothing is steering it (see --ex and --ey in home.css)
@@ -103,7 +100,7 @@ export default function HeroStage() {
     if (!host || !stageEl || !titleEl) return;
 
     let cancelled = false;
-    let flacon: ReturnType<typeof import("@/components/hero/flacon3d").createFlacon3D> | null = null;
+    let flacon: ReturnType<typeof import("@/components/hero/flacon").createFlacon3D> | null = null;
     let stopWaiting = () => {};
     const timers: ReturnType<typeof setTimeout>[] = [];
     const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms));
@@ -186,7 +183,7 @@ export default function HeroStage() {
       });
     const timeToBuild = underOpening ? cardIn : whenSettled(stageEl).then(inView);
 
-    Promise.all([flaconCode ?? import("@/components/hero/flacon3d"), timeToBuild])
+    Promise.all([flaconCode ?? import("@/components/hero/flacon"), timeToBuild])
       .then(([{ createFlacon3D }]) => {
         if (cancelled) return;
         const made = createFlacon3D({
@@ -194,13 +191,12 @@ export default function HeroStage() {
           // The hero only ever shows the 50 ml flacon: build just that one
           sizes: SIZES.filter((z) => z.id === "50"),
           sizeId: "50",
-          logoSrc: LOGO,
           reduceMotion,
           // Thin enough to read the headline through
           liquidOpacity: 0.66,
         });
         flacon = made;
-        made.setLabel({ name: NAME, notes: labelNotes(NOTES) });
+        // The house's own flacon, its label as printed: the blend is named in the words beside it
         setDrawn(true);
         Promise.all([made.firstFrame, made.labelsReady]).then(() => {
           if (!cancelled) setReady(true);
@@ -286,7 +282,7 @@ export default function HeroStage() {
       // Keeps the opening's cover down until the flacon can be seen (or cannot be drawn at all)
       {...(ready || failed ? null : { [OPENING.hold]: "" })}
     >
-      <FlaconAhead logo={LOGO} />
+      <FlaconAhead />
       {/* The flacon's still, fetched with the page so it is there the moment the page is seen */}
       <link rel="preload" as="image" href="/hero/flacon-still.avif" type="image/avif" fetchPriority="high" />
       <div className="wrap hm-hero-in">

@@ -46,7 +46,8 @@ const FINE = 1.3e6;
    together here as the half floats the materials sample. */
 let roomLoading = null;
 
-function loadRoom() {
+// Shared with flacon2026.js, whose gold is lit by the same room
+export function loadRoom() {
   roomLoading ??= new Promise((resolve, reject) => {
     const img = new Image();
     img.decoding = "async";
@@ -92,7 +93,7 @@ function loadRoom() {
 }
 
 // The room as a texture for one renderer, laid out as three.js lays out its filtered maps
-function roomTexture(room) {
+export function roomTexture(room) {
   const texture = new THREE.DataTexture(room.data, room.width, room.height, THREE.RGBAFormat, THREE.HalfFloatType);
   texture.mapping = THREE.CubeUVReflectionMapping;
   texture.magFilter = texture.minFilter = THREE.LinearFilter;

@@ -1,7 +1,7 @@
 /* Urban Virtue: the custom blend studio.
    Drives the studio markup in CustomBlend.tsx: the note organ, the formula (which notes, and how
    many parts of each), the flacon size and name, sealing the blend and adding it to the bag.
-   The 3D flacon is in flacon3d.js; the arithmetic (parts, accords, colours) is in lib/catalog.
+   The 3D flacon is in flacon.js; the arithmetic (parts, accords, colours) is in lib/catalog.
 
    This file owns the contents of #slots, #accordBreakdown, #sizes, #actions, #noteGrid and
    #botanicalStage: React renders those containers empty and never touches what is inside. */
@@ -95,14 +95,13 @@ export function startCustomBlend() {
   // Building the scene (its shaders above all) is the heaviest step, so it waits until the page
   // has arrived and come to rest: the page's own entrances and the first taps on the note organ
   // are not held up by it. (A browser with no idle callback, Safari, used to build it at once.)
-  Promise.all([afterIntro().then(() => import("./flacon3d")), whenSettled()])
+  Promise.all([afterIntro().then(() => import("./flacon")), whenSettled()])
     .then(([{ createFlacon3D }]) => {
       if (!alive) return;
       flacon = createFlacon3D({
         host: el.frame,
         sizes: SIZES,
         sizeId: state.size,
-        logoSrc: "/brand/uv-logo-512.jpg",
         reduceMotion,
       });
       if (state.phase !== "build") flacon.setBlended(true);
@@ -174,10 +173,9 @@ export function startCustomBlend() {
   // The label printed on the glass
   function paintLabel(list) {
     if (!flacon) return;
-    flacon.setLabel({
-      name: blendName(list),
-      notes: list.length ? labelNotes(list) : "Pick 2 to 3 notes",
-    });
+    // An empty flacon carries the house's label as it is; the blend's name is printed on it
+    // once there is a blend to name
+    flacon.setLabel(list.length ? { name: blendName(list), notes: labelNotes(list) } : { name: "", notes: "" });
   }
 
   function pour(color) {

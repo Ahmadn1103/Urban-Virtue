@@ -1,0 +1,40 @@
+{
+  "_": "Measured from the eight photographs in assests/bottle 2026 (tools/bottle-2026/measure). Lengths are in widths of the bottle: 1 = 4.15 cm, the outside width of the 30 ml flacon.",
+  "width_cm": 4.15,
+  "depth": 0.5434,
+  "edgeRadius": 0.0626,
+  "shoulder": {
+    "height": 1.2637,
+    "arch": 0.0362,
+    "archPower": 2.485,
+    "dome": 0.0308,
+    "radius": 0.0659
+  },
+  "baseRadius": 0.03,
+  "cap": {
+    "radius": 0.2222,
+    "bottom": 1.3272,
+    "top": 2.1881
+  },
+  "label": {
+    "width": 0.8397,
+    "bottom": 0.0287,
+    "top": 1.2213,
+    "cornerRadius": 0.03,
+    "tiltOnSample_deg": 1.35
+  },
+  "glass": {
+    "wall": 0.075,
+    "wallDepth": 0.07,
+    "base": 0.165,
+    "cavityRadius": 0.07,
+    "cavityTop": 1.2
+  },
+  "neck": {
+    "radius": 0.165,
+    "bore": 0.085
+  },
+  "tube": {
+    "radius": 0.019
+  }
+}

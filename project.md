@@ -75,7 +75,7 @@ The client saw the demo and asked for three things, all done:
 
 He also asked that the home page's two buttons be seen without scrolling: on screens wider than 760 px the headline is now sized by the screen's height as well as its width (`--hm-fit` in `app/home.css`).
 
-The 3D render of the real bottle waits for the new bottles, which are delayed. The site launches on 1 January either way.
+The 3D render of the real bottle waited for the new bottles; it arrived in December (see "The 2026 flacon").
 
 ## Photographs
 
@@ -87,7 +87,7 @@ On the home page each family's round picture is the photograph of one of its fra
 
 ## The custom blend studio
 
-- `components/hero/CustomBlend.tsx` renders the frame and its loading skeletons. `blend.js` fills and drives it. `flacon3d.js` is the Three.js flacon (30, 50 and 100 ml, with the printed label). Both scripts load after the page, so the controls are usable before the 3D arrives.
+- `components/hero/CustomBlend.tsx` renders the frame and its loading skeletons. `blend.js` fills and drives it. The flacon itself comes from `flacon.js`, which picks the design the site shows (see "The 2026 flacon" below). Both scripts load after the page, so the controls are usable before the 3D arrives.
 - A blend is two or three notes, each in 1 to 4 **parts**. The flacon's layers and the accord balance follow the parts as they change. The arithmetic is in `lib/catalog.ts` (`tierFills`, `mixColor`, `accordsOf`).
 - A blend can be written into the address, so it can be shared or linked to: `/custom-studio?notes=lavender,rose,sandalwood&parts=1,2,2&size=50&name=Night+Garden` (`lib/blend-link.ts`). "Copy link" in the studio produces it, and the home page uses one to open the studio on the blend it shows.
 - `lib/flaconStills.ts` renders still pictures of sealed flacons for the bag, the shop card and the home page. Bump `VERSION` there whenever the flacon's look changes, so cached pictures are redrawn.
@@ -96,6 +96,17 @@ On the home page each family's round picture is the photograph of one of its fra
 - `tools/bottle-render/` holds the Blender scripts from the first demo. The only thing still used from them is `public/hero/bottle-empty.webp`, the studio's picture where WebGL is unavailable; the note thumbnails beside it are no longer referenced.
 - **The home page's still** (`public/hero/flacon-still.avif`, 21 KB, and `.webp`) is the hero flacon in its opening pose (empty, cap on, label printed), rendered by `flacon3d.js` itself at 720 x 900 and twice the pixel density. It shows until the live flacon is drawn (`is-ready`), and wherever WebGL is missing. The camera frames the flacon by the frame's height, so the still is sized by height and lines up exactly. If the flacon or its label changes, render it again: create the flacon as `HeroStage` does, with `reduceMotion: true`, await `labelsReady`, then `settle()` and `snapshot("image/png")`, and convert the picture.
 - **Kept light for slow machines** (`flacon3d.js`): shaders compile off the main thread (`compileAsync`) and nothing is drawn until they are done; `ready` resolves once the flacon is on screen with its label. Live flacons draw at most 1.5x the pixel density, with antialiasing only on low-density screens, and on the default GPU. A pointer move keeps the flacon drawing for 1.5 seconds, not the full twelve. Callers build only the sizes they show (the hero builds the 50 ml alone).
+
+## The 2026 flacon
+
+Since 22 December 2026 the site shows the house's real bottle: the 30 ml square flint flacon with the polished gold cap and the carnation label, as photographed in `assests/bottle 2026/` (eight photographs, 30 MB, not committed yet). `components/hero/flacon.js` chooses the design; the first flacon, `flacon3d.js`, is kept unchanged and comes back by exporting it there (the comments in `flacon.js` and `flaconAssets.js` say how).
+
+- **Measured, not drawn by eye.** `tools/bottle-2026/measure/` solves the camera of each photograph and one bottle that fits them all (`joint.py`; within a few pixels in a thousand). In widths of the bottle (1 = 4.15 cm): depth 0.543, shoulder 1.264 with an arch and a dome, cap 0.444 across and 0.861 tall. The numbers are in `tools/bottle-2026/shape.json`. The label on the photographed sample was stuck on 1.35° askew; the 3D label is straight.
+- **The label's print** (`public/hero/bottle-2026-label.webp`; full size in `tools/bottle-2026/label-art.png`) was lifted from four of the photographs: flattened, registered to each other, freed of the lighting, and separated into its purple, green and black inks (`rectify.py`, `inks.py`, `art.py`). It is the print over white; the shader lays the ink over the film.
+- **Built in Blender.** `blender -b -P tools/bottle-2026/model.py` builds the glass, cap, collar and actuator from `shape.json`, saves `tools/bottle-2026/bottle-2026.blend` (with Cycles materials, the cavity, dip tube and label) and exports `public/hero/bottle-2026.glb`; `node tools/bottle-2026/pack.mjs` then packs it (16-bit positions, 8-bit normals, 147 KB) and puts the measurements in it. `-- --render 0401 0328` renders Cycles pictures from the photographs' own cameras, to lay over them. Blender 5.2 was used; it is not a dependency of the site.
+- **In the browser** (`flacon2026.js`) only the outside of the glass and the gold are meshes. The glass's shader traces each ray through the thick walls and base, the hollow, the perfume's layers, the dip tube and the label from behind, so the walls bend what is behind them. The film on the front is translucent and carries opaque ink; the cap, collar and actuator are the first flacon's gold in the first flacon's room. The three sizes are the photographed flacon scaled by volume (only the 30 ml was photographed).
+- A blend of one's own is named on the label in the clear space between "Perfumery" and "Extrait de Parfum"; the house's flacon in the hero is left exactly as printed. The cap lifts higher and steps less far aside than the first flacon's, so the larger real cap stays inside the studio's frame.
+- `tools/flacon/render-still.mjs` renders the hero's still from whichever flacon `flacon.js` names; it now encodes with sharp (no ffmpeg). Where a Chromium's software GL cannot draw (some builds lose the context at once), `STILL_GPU=1` draws on the machine's graphics chip. The still also stands in for the studio's flacon without WebGL.
 
 ## The bag and checkout
 

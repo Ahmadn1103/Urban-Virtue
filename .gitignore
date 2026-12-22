@@ -54,3 +54,7 @@ tools/bottle-render/final_*.json
 /assests/images/
 /assests/images.zip
 /assests/images-originals/
+
+# the 2026 flacon: Blender's backup and the check renders against the photographs
+*.blend1
+/tools/bottle-2026/renders/

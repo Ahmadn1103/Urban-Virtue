@@ -5,15 +5,15 @@ import { useEffect, type MouseEvent } from "react";
 import { preload } from "react-dom";
 import { useRouter } from "next/navigation";
 import { ACCORDS } from "@/lib/catalog";
-import { ROOM_SRC } from "./room";
+import { FLACON_PRELOAD } from "./flaconAssets";
 
 // The custom blend studio, on gold: the formula on an ivory sheet to the left, the 3D flacon in
 // the middle, the note organ on a second sheet to the right. This renders the frame and its
 // loading skeletons; blend.js fills and drives it.
 export default function CustomBlend() {
   const router = useRouter();
-  // The picture of the room the flacon reflects, fetched with the page
-  preload(ROOM_SRC, { as: "image" });
+  // What the flacon is drawn from, fetched with the page
+  FLACON_PRELOAD.forEach(({ href, as }) => preload(href, as === "fetch" ? { as: "fetch", crossOrigin: "anonymous" } : { as: "image" }));
 
   // The studio engine (and, after it, three.js) loads in its own chunk, so the page and its
   // skeletons paint first. It stops on unmount, so navigating away and back restarts it cleanly.
@@ -24,7 +24,7 @@ export default function CustomBlend() {
       if (!cancelled) stop = startCustomBlend();
     });
     // Start fetching three.js alongside, rather than after blend.js asks for it
-    import("./flacon3d");
+    import("./flacon");
     return () => {
       cancelled = true;
       stop?.();
@@ -139,10 +139,10 @@ export default function CustomBlend() {
             {/* The chosen notes, named beside the flacon (filled by blend.js) */}
             <div className="botanical-stage" id="botanicalStage" aria-hidden="true" />
 
-            {/* Real-time 3D render (30 / 50 / 100 ml), mounted by flacon3d.js */}
+            {/* Real-time 3D render (30 / 50 / 100 ml), mounted by flacon.js */}
             <div className="bottle" id="bottle" role="img" aria-label="Your flacon, in 3D. Drag to turn it.">
               <div className="bottle-frame" id="frame">
-                <img className="flacon-fallback" src="/hero/bottle-empty.webp" alt="" width={720} height={960} />
+                <img className="flacon-fallback" src="/hero/flacon-still.webp" alt="" width={720} height={900} />
               </div>
               {/* Shown until the 3D flacon draws its first frame */}
               <div className="flacon-skeleton bottle-skeleton" aria-hidden="true">

@@ -15,7 +15,7 @@ export type FlaconLook = {
   width?: number; // CSS px of the 3:4 frame (default 180, the bag card); rendered at 2x
 };
 
-const VERSION = "8"; // bump when the flacon's look changes, to drop stale stills
+const VERSION = "9"; // bump when the flacon's look changes, to drop stale stills
 const STORE_PREFIX = "uv_still:";
 const memory = new Map<string, string>();
 
@@ -85,7 +85,7 @@ async function renderBatch(looks: FlaconLook[], onStill?: (key: string, url: str
   }
   if (!todo.size) return;
 
-  const { createFlacon3D } = await import("@/components/hero/flacon3d");
+  const { createFlacon3D } = await import("@/components/hero/flacon");
 
   // Same 3:4 frame as the bag card; drawn at the screen's own density, two to three times
   const host = document.createElement("div");
@@ -102,7 +102,6 @@ async function renderBatch(looks: FlaconLook[], onStill?: (key: string, url: str
       host,
       sizes: sizes.length ? sizes : SIZES,
       sizeId: looks[0].size,
-      logoSrc: "/brand/uv-logo-512.jpg",
       reduceMotion: true,
       still: true,
     });
