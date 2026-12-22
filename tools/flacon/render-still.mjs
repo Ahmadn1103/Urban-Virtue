@@ -25,12 +25,12 @@ const { SIZES, SAMPLE_BLEND, cleanParts, formulaName, labelNotes, mixColor, tier
 // The pictures' name. Browsers keep what is in /hero for a week (vercel.json), so a new flacon's
 // still needs a new name, or visitors go on seeing the old one: change it here, in
 // app/globals.css, components/home/HeroStage.tsx and components/hero/CustomBlend.tsx together.
-const NAME = "flacon-still-2026-v2";
+const NAME = "flacon-still-2026-v3";
 // The studio's flacon as the shop's "Your own blend" card and the home page's "Only yours" show
 // it: the sample blend, sealed and named, in a 3:4 frame (components/shop/StudioFlacon.tsx).
 // It is a picture, drawn here once, so those pages build no 3D at all. A new look needs a new
 // name, as above.
-const SAMPLE_NAME = "studio-flacon-2026-v1";
+const SAMPLE_NAME = "studio-flacon-2026-v2";
 const SAMPLE_FRAME = { width: 480, height: 640 };
 const parts = cleanParts(undefined, SAMPLE_BLEND.length);
 const SAMPLE = {

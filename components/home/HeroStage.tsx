@@ -284,7 +284,7 @@ export default function HeroStage() {
     >
       <FlaconAhead />
       {/* The flacon's still, fetched with the page so it is there the moment the page is seen */}
-      <link rel="preload" as="image" href="/hero/flacon-still-2026-v2.avif" type="image/avif" fetchPriority="high" />
+      <link rel="preload" as="image" href="/hero/flacon-still-2026-v3.avif" type="image/avif" fetchPriority="high" />
       <div className="wrap hm-hero-in">
         <h1 ref={title} id="hm-title" className="hm-title">
           <span className="hm-line-1">

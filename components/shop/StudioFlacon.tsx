@@ -4,7 +4,7 @@
 // tools/flacon/render-still.mjs (it is the same flacon the studio draws live). A plain image,
 // so the shop and the home page build no 3D for it, and the browser keeps it like any other.
 // A new look gets a new file name: /hero is kept by browsers for a week (vercel.json).
-const SRC = "/hero/studio-flacon-2026-v1";
+const SRC = "/hero/studio-flacon-2026-v2";
 
 export default function StudioFlacon({ width, className = "" }: { width: number; className?: string }) {
   return (

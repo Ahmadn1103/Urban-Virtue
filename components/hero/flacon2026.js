@@ -675,11 +675,14 @@ export function createFlacon3D({ host, sizes, sizeId, reduceMotion, still = fals
   scene.add(key, rim, sweep, new THREE.AmbientLight(0xffffff, 0.25));
 
   // ---------- The label: the photographed print, and the blend's name where the house would write it
+  // The label is laid out in the print's own pixels (1024 wide) and drawn half as large again,
+  // so type set on it stays sharp when the flacon is seen up close
   const LABEL_W = 1024;
   const LABEL_H = 1447;
+  const LABEL_SCALE = 1.5;
   const labelCanvas = document.createElement("canvas");
-  labelCanvas.width = LABEL_W;
-  labelCanvas.height = LABEL_H;
+  labelCanvas.width = Math.round(LABEL_W * LABEL_SCALE);
+  labelCanvas.height = Math.round(LABEL_H * LABEL_SCALE);
   const labelCtx = labelCanvas.getContext("2d");
   labelCtx.fillStyle = "#fff";
   labelCtx.fillRect(0, 0, LABEL_W, LABEL_H);
@@ -819,26 +822,61 @@ export function createFlacon3D({ host, sizes, sizeId, reduceMotion, still = fals
   }
 
   function printLabel() {
+    labelCtx.setTransform(LABEL_SCALE, 0, 0, LABEL_SCALE, 0, 0);
     labelCtx.fillStyle = "#fff";
     labelCtx.fillRect(0, 0, LABEL_W, LABEL_H);
     if (artImg) labelCtx.drawImage(artImg, 0, 0, LABEL_W, LABEL_H);
-    // A blend of one's own is named in the clear space between "Perfumery" and "Extrait de
-    // Parfum", in the print's own near-black. The house's flacon, unnamed, is left as it is.
-    const name = (labelText.name || "").trim();
+    labelCtx.textAlign = "center";
+    labelCtx.textBaseline = "alphabetic";
+    // "Extrait de Parfum" is set again in type where the photographs had it, so it is as sharp
+    // as the rest of the lettering however close the flacon is seen
+    labelCtx.fillStyle = "#fff";
+    labelCtx.fillRect(272, 1322, 454, 66);
+    labelCtx.fillStyle = "#1c1c1e";
+    fit("Extrait de Parfum", 62, 30, 431, 500, 0);
+    labelCtx.fillText("Extrait de Parfum", 498, 1374);
+
+    // A blend of one's own carries its name on a navy tag in the clear space between
+    // "Perfumery" and "Extrait de Parfum", in gold, as large as the space allows. The house's
+    // own flacon, unnamed, is left as it is printed.
+    const name = (labelText.name || "").trim().toUpperCase();
     if (name) {
-      labelCtx.textAlign = "center";
-      labelCtx.textBaseline = "alphabetic";
-      labelCtx.fillStyle = "#1c1c1e";
-      const cx = 505;
-      fit(name.toUpperCase(), 54, 26, 520, 500, 4);
-      labelCtx.fillText(name.toUpperCase(), cx, 1205);
       const notes = (labelText.notes || "").trim();
-      if (notes) {
-        fit(notes, 34, 20, 540, 500, 1);
-        labelCtx.fillStyle = "#26262a";
-        labelCtx.fillText(notes, cx, 1262);
+      const cx = 505;
+      const w = 556;
+      // One line if it can be set large; otherwise two, broken at the space nearest the middle
+      let lines = [name];
+      if (fit(name, 64, 20, w - 56, 600, 3) < 46 && name.includes(" ")) {
+        const spaces = [...name.matchAll(/ /g)].map((m) => m.index);
+        const at = spaces.reduce((best, i) => (Math.abs(i - name.length / 2) < Math.abs(best - name.length / 2) ? i : best));
+        lines = [name.slice(0, at), name.slice(at + 1)];
       }
+      let size = Math.min(...lines.map((l) => fit(l, lines.length > 1 ? 52 : 64, 20, w - 56, 600, 3)));
+      const lead = size * 1.05;
+      // The notes, kept readable: on two lines (broken between notes) rather than set tiny
+      let noteLines = notes ? [notes] : [];
+      if (notes && fit(notes, 30, 16, w - 48, 500, 1) < 27 && notes.includes(" · ")) {
+        const parts = notes.split(" · ");
+        const cut = Math.ceil(parts.length / 2);
+        noteLines = [parts.slice(0, cut).join(" · "), parts.slice(cut).join(" · ")];
+      }
+      const noteSize = noteLines.length ? Math.min(...noteLines.map((l) => fit(l, 30, 16, w - 48, 500, 1))) : 0;
+      const top = noteLines.length > 1 || lines.length > 1 ? 1118 : 1134;
+      const h = 36 + lead * lines.length + noteLines.length * (noteSize + 8) + (noteLines.length ? 14 : 0) + 14;
+      labelCtx.beginPath();
+      labelCtx.roundRect(cx - w / 2, top, w, h, 18);
+      labelCtx.fillStyle = "#14213d";
+      labelCtx.fill();
+      labelCtx.fillStyle = "#e4bf5f";
+      labelCtx.letterSpacing = "3px";
+      labelCtx.font = `600 ${size}px ${fontBody}`;
+      lines.forEach((l, i) => labelCtx.fillText(l, cx, top + 26 + lead * (i + 0.82)));
+      labelCtx.fillStyle = "#d9b45a";
+      labelCtx.letterSpacing = "1px";
+      labelCtx.font = `500 ${noteSize}px ${fontBody}`;
+      noteLines.forEach((l, i) => labelCtx.fillText(l, cx, top + 26 + lead * lines.length + 14 + (noteSize + 8) * (i + 0.85)));
     }
+    labelCtx.setTransform(1, 0, 0, 1, 0, 0);
     art.needsUpdate = true;
     wake();
   }
@@ -849,7 +887,7 @@ export function createFlacon3D({ host, sizes, sizeId, reduceMotion, still = fals
     .catch(() => {});
   const fontsReady =
     document.fonts && document.fonts.load
-      ? Promise.all([document.fonts.load("500 54px " + fontBody), document.fonts.load("400 30px " + fontBody)]).catch(() => {})
+      ? Promise.all([document.fonts.load("600 64px " + fontBody), document.fonts.load("500 30px " + fontBody)]).catch(() => {})
       : Promise.resolve();
   const labelsReady = Promise.all([artReady, fontsReady]).then(printLabel);
 
