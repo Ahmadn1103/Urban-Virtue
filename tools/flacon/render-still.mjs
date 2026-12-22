@@ -1,4 +1,4 @@
-// Urban Virtue: renders the home page's still of the flacon, public/hero/flacon-still.avif
+// Urban Virtue: renders the home page's still of the flacon, public/hero/<NAME>.avif
 // and .webp: the hero's flacon in its opening pose (empty, cap on, label printed), which stands
 // in the hero until the live flacon has drawn, and wherever WebGL is missing (the studio shows
 // it then too). It is drawn by the flacon the site shows (components/hero/flacon.js) itself, so
@@ -22,6 +22,10 @@ const sharp = require("sharp");
 // Node strips the TypeScript itself
 const { SIZES } = await import("../../lib/catalog.ts");
 
+// The pictures' name. Browsers keep what is in /hero for a week (vercel.json), so a new flacon's
+// still needs a new name, or visitors go on seeing the old one: change it here, in
+// app/globals.css, components/home/HeroStage.tsx and components/hero/CustomBlend.tsx together.
+const NAME = "flacon-still-2026";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const OUT = path.resolve(process.argv[2] ?? path.join(ROOT, "public", "hero"));
 // The frame the still is drawn in, in CSS pixels; the picture is twice that each way
@@ -119,6 +123,6 @@ await browser.close();
 
 const png = Buffer.from(url.split(",")[1], "base64");
 // WebP for the browsers without AVIF; AVIF, the smallest, keeps the transparency too
-await sharp(png).webp({ quality: 88, effort: 6 }).toFile(path.join(OUT, "flacon-still.webp"));
-await sharp(png).avif({ quality: 62, effort: 6 }).toFile(path.join(OUT, "flacon-still.avif"));
-console.log(`wrote flacon-still.avif and flacon-still.webp to ${path.relative(ROOT, OUT) || "."}`);
+await sharp(png).webp({ quality: 88, effort: 6 }).toFile(path.join(OUT, NAME + ".webp"));
+await sharp(png).avif({ quality: 62, effort: 6 }).toFile(path.join(OUT, NAME + ".avif"));
+console.log(`wrote ${NAME}.avif and ${NAME}.webp to ${path.relative(ROOT, OUT) || "."}`);

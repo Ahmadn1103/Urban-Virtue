@@ -142,7 +142,7 @@ export default function CustomBlend() {
             {/* Real-time 3D render (30 / 50 / 100 ml), mounted by flacon.js */}
             <div className="bottle" id="bottle" role="img" aria-label="Your flacon, in 3D. Drag to turn it.">
               <div className="bottle-frame" id="frame">
-                <img className="flacon-fallback" src="/hero/flacon-still.webp" alt="" width={720} height={900} />
+                <img className="flacon-fallback" src="/hero/flacon-still-2026.webp" alt="" width={720} height={900} />
               </div>
               {/* Shown until the 3D flacon draws its first frame */}
               <div className="flacon-skeleton bottle-skeleton" aria-hidden="true">
