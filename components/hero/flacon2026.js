@@ -121,16 +121,21 @@ float sstep(float a, float b, float x) {
 vec3 tent(vec3 d, float k) {
   float az = abs(atan(d.x, d.z));      // 0 toward the viewer, PI behind
   float up = d.y;
-  vec3 c = vec3(0.78, 0.78, 0.77);     // the tent's silver walls
+  vec3 c = vec3(0.5, 0.5, 0.49);       // the tent's silver walls, in its shade
   // strip lights down either side, a little behind
   c += vec3(1.5) * sstep(0.30 + k, 0.0, abs(az - 1.9)) * sstep(-0.5, -0.1, up);
   // the softbox overhead
   c = mix(c, vec3(2.2, 2.18, 2.14), sstep(0.6 - k, 0.85 + k * 0.5, up));
   // the floor, lit and a little warmer
   c = mix(c, vec3(0.5, 0.48, 0.45), sstep(-0.22 + k, -0.48 - k, up));
-  // the opening in front, where the camera stood
-  float hole = sstep(1.0 + k, 0.8 - k * 0.5, az) * sstep(-0.45 - k, -0.28, up) * sstep(0.95 + k, 0.8, up);
-  c *= 1.0 - 0.975 * hole;
+  // the opening in front, where the camera stood: a soft, warm shadow (darkest low down), not
+  // a black hole, so the cap's middle reads as deep gold rather than a black stripe
+  float hole = sstep(0.95 + k, 0.4 - k * 0.5, az) * sstep(-0.5 - k, -0.25, up) * sstep(0.95 + k, 0.75, up);
+  c = mix(c, vec3(0.2, 0.17, 0.13) * (0.75 + 0.5 * sstep(-0.3, 0.8, up)), hole);
+  // two tall strip lights either side of the opening, as in a product shoot: they draw the
+  // bright lines that run down a polished cap either side of its darker middle
+  float strip = sstep(0.11 + k, 0.03, abs(az - 0.82)) * sstep(-0.4, -0.15, up) * sstep(0.85, 0.6, up);
+  c = mix(c, vec3(2.6, 2.55, 2.45), strip);
   return c;
 }
 `;

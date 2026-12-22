@@ -25,7 +25,7 @@ const { SIZES } = await import("../../lib/catalog.ts");
 // The pictures' name. Browsers keep what is in /hero for a week (vercel.json), so a new flacon's
 // still needs a new name, or visitors go on seeing the old one: change it here, in
 // app/globals.css, components/home/HeroStage.tsx and components/hero/CustomBlend.tsx together.
-const NAME = "flacon-still-2026";
+const NAME = "flacon-still-2026-v2";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const OUT = path.resolve(process.argv[2] ?? path.join(ROOT, "public", "hero"));
 // The frame the still is drawn in, in CSS pixels; the picture is twice that each way

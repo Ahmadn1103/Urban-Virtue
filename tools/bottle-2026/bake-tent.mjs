@@ -1,4 +1,4 @@
-// Urban Virtue: bakes the light tent the 2026 flacon's gold reflects, public/hero/tent-env.webp.
+// Urban Virtue: bakes the light tent the 2026 flacon's gold reflects, public/hero/tent-env-v2.webp.
 //
 // The flacon was photographed in a silver light tent: bright walls, strip lights down either
 // side, a softbox overhead, and the dark opening the camera looked through. That opening is the
@@ -26,7 +26,7 @@ const THREE_DIR = path.join(ROOT, "node_modules", "three");
 // The tent is drawn as it is: the cap's polish blurs it, not this
 const SIGMA = 0;
 const SIZE = Number(process.argv[2] ?? 256);
-const OUT = process.argv[3] ? path.resolve(process.argv[3]) : path.join(ROOT, "public", "hero", "tent-env.webp");
+const OUT = process.argv[3] ? path.resolve(process.argv[3]) : path.join(ROOT, "public", "hero", "tent-env-v2.webp");
 const PAGE = `<!doctype html><meta charset="utf-8">
 <script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
 <script type="module">

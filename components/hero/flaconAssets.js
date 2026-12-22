@@ -7,7 +7,7 @@ export const BOTTLE_2026 = {
   model: "/hero/bottle-2026.glb",
   label: "/hero/bottle-2026-label.webp",
   // the light tent its gold reflects (tools/bottle-2026/bake-tent.mjs)
-  env: "/hero/tent-env.webp",
+  env: "/hero/tent-env-v2.webp",
 };
 
 // What the flacon the site shows (flacon.js) needs, fetched alongside the page that draws it.
