@@ -314,7 +314,8 @@ vec4 labelAt(vec2 p) {
   float on = 1.0 - smoothstep(-w, w, sd);
   if (on <= 0.0) return vec4(1.0, 1.0, 1.0, 0.0);
   vec2 uv = (p - lo) / (hi - lo);
-  return vec4(texture2D(uArt, uv).rgb, on);
+  // a little sharper than the GPU would choose: the print is small, and its type should stay crisp
+  return vec4(texture2D(uArt, uv, -0.6).rgb, on);
 }
 
 // The perfume met on a ray from p along d over a length len: its colour (premultiplied) and
@@ -632,7 +633,9 @@ export function createFlacon3D({ host, sizes, sizeId, reduceMotion, still = fals
   // Read again on every resize: browser zoom changes the density, a pinch the viewport's scale
   const ratioFor = (w, h) => {
     const zoom = window.visualViewport ? Math.max(1, window.visualViewport.scale) : 1;
-    const wanted = still ? Math.max(2, window.devicePixelRatio || 1) : Math.min(4, (window.devicePixelRatio || 1) * zoom);
+    // Never under twice the CSS pixel, as the stills are drawn: the label's small black type
+    // stays as crisp live as in the still that stands in before it
+    const wanted = Math.min(4, Math.max(2, (window.devicePixelRatio || 1) * (still ? 1 : zoom)));
     const within = Math.sqrt(FINE / Math.max(1, w * h));
     return Math.max(1, Math.min(wanted, within));
   };
