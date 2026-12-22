@@ -5,8 +5,6 @@ import { money } from "@/lib/variants";
 import CardPending from "./CardPending";
 import StudioFlacon from "./StudioFlacon";
 
-const from = Math.min(...SIZES.map((z) => z.rawPrice));
-
 // First tile of the collection: the studio, shown as one of its own flacons
 export default function CustomBlendCard() {
   return (
@@ -20,8 +18,8 @@ export default function CustomBlendCard() {
       <span className="product-card-body">
         <span className="product-name">Your own blend</span>
         <span className="product-house">Custom blend studio</span>
-        <span className="product-preview">Two or three notes, in the parts you choose</span>
-        <span className="product-price num">From {money(from)}</span>
+        <span className="product-preview">Two or three of our fragrances, in the parts you choose</span>
+        <span className="product-price num">{money(SIZES[0].rawPrice)}</span>
       </span>
     </Link>
   );

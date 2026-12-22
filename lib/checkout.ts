@@ -45,7 +45,7 @@ export function orderLines(bag: Bag): OrderLine[] {
       base_price_money: { amount: toCents(line.unitPrice), currency: "USD" },
       // Everything the perfumer needs to make it
       note:
-        `Formula No. ${line.formulaNo}. ${partsLabel(line.notes, line.parts)}.` +
+        `Formula No. ${line.formulaNo}. ${partsLabel(line.notes, line.parts).replace(/\.$/, "")}.` +
         (line.inscription ? ` Inscription: ${line.inscription}` : ""),
     };
   });

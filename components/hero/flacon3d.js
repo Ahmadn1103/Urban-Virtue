@@ -16,6 +16,7 @@ import { ROOM_SRC } from "./room";
 const FLACONS = {
   30: { w: 3.5, h: 5.8, d: 2.2, capR: 0.62, capH: 3.0 },
   50: { w: 4.2, h: 6.9, d: 2.6, capR: 0.72, capH: 3.6 },
+  60: { w: 4.2, h: 6.9, d: 2.6, capR: 0.72, capH: 3.6 },
   100: { w: 5.2, h: 8.8, d: 3.3, capR: 0.88, capH: 4.4 },
 };
 const LARGEST = FLACONS[100];

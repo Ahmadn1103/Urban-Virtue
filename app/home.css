@@ -696,6 +696,13 @@
   gap: 22px;
 }
 
+/* One long word: kept inside its own column, clear of the first picture */
+@media (min-width: 901px) {
+  .hm-wall-words .display-xl {
+    font-size: clamp(4.5rem, 10vw, 9rem);
+  }
+}
+
 .hm-wall-pics {
   position: relative;
   aspect-ratio: 1 / 0.98;

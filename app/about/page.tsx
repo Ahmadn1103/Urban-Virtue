@@ -66,7 +66,7 @@ export default function AboutPage() {
             </Link>
             <Link className="btn" href="/culture">
               <PendingBar />
-              Art &amp; culture
+              Portfolio
             </Link>
           </div>
         </div>

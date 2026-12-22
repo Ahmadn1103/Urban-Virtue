@@ -1,10 +1,11 @@
 /* Urban Virtue: the custom blend studio.
-   Drives the studio markup in CustomBlend.tsx: the note organ, the formula (which notes, and how
-   many parts of each), the flacon size and name, sealing the blend and adding it to the bag.
+   Drives the studio markup in CustomBlend.tsx: the organ (every fragrance the house will blend,
+   from Square by way of lib/organ.ts), the formula (which of them, and how many parts of each), the
+   name on the label, sealing the blend and adding it to the bag.
    The 3D flacon is in flacon.js; the arithmetic (parts, accords, colours) is in lib/catalog.
 
-   This file owns the contents of #slots, #accordBreakdown, #sizes, #actions, #noteGrid and
-   #botanicalStage: React renders those containers empty and never touches what is inside. */
+   This file owns the contents of #slots, #accordBreakdown, #actions, #organGroup, #noteGrid
+   and #botanicalStage: React renders those containers empty and never touches what is inside. */
 
 import { afterIntro, whenSettled } from "@/lib/afterIntro";
 import {
@@ -12,7 +13,6 @@ import {
   MAX,
   MAX_PARTS,
   MIN,
-  NOTES,
   SIZES,
   accordsOf,
   formulaName,
@@ -25,16 +25,15 @@ import {
 import { blendQuery, parseBlendQuery } from "@/lib/blend-link";
 import { lookOfLine, renderStills } from "@/lib/flaconStills";
 
-const TIER_ORDER = ["top", "heart", "base"];
-const TIER_LABEL = { top: "Top", heart: "Heart", base: "Base" };
-const TIER_HINT = { top: "First impression", heart: "The character", base: "What lingers" };
+const ALL = "all";
 
 let stopActive = null;
 
 // Boots the studio on the current DOM and returns stop(), which removes every global listener,
 // animation loop, timer and the WebGL flacon. Starting again (React remount, StrictMode,
 // client-side navigation back to the studio) first stops the previous run.
-export function startCustomBlend() {
+// `notes`: the fragrances on the organ, in order (lib/organ.ts)
+export function startCustomBlend({ notes }) {
   if (stopActive) stopActive();
 
   let alive = true;
@@ -50,9 +49,12 @@ export function startCustomBlend() {
 
   const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  const byId = new Map(notes.map((n) => [n.id, n]));
+  const groups = [...new Set(notes.map((n) => n.group))];
+
   // ---------- State
   // A blend can arrive in the address (?notes=…&parts=…&size=…&name=…): see lib/blend-link
-  const preset = parseBlendQuery(window.location.search);
+  const preset = parseBlendQuery(window.location.search, (id) => byId.has(id));
   const state = {
     picks: preset.notes, // note ids, in the order poured
     parts: Object.fromEntries(preset.notes.map((id, i) => [id, preset.parts[i]])), // id -> 1..MAX_PARTS
@@ -65,6 +67,8 @@ export function startCustomBlend() {
     cartError: "",
     customName: preset.name,
     copied: false,
+    group: groups[0] || ALL, // the family open on the organ
+    search: "",
   };
 
   let timers = [];
@@ -74,10 +78,11 @@ export function startCustomBlend() {
     count: $("count"),
     resetBtn: $("resetBtn"),
     status: $("status"),
-    sizes: $("sizes"),
-    price: $("price"),
     actions: $("actions"),
     grid: $("noteGrid"),
+    group: $("organGroup"),
+    search: $("organSearch"),
+    none: $("organNone"),
     surprise: $("surprise"),
     blendBox: $("blendBox"),
     bottle: $("bottle"),
@@ -126,7 +131,7 @@ export function startCustomBlend() {
   cleanups.push(() => chromeWatch.disconnect());
 
   function find(id) {
-    return NOTES.filter((n) => n.id === id)[0];
+    return byId.get(id);
   }
   function chosen() {
     return state.picks.map(find);
@@ -145,7 +150,7 @@ export function startCustomBlend() {
     return formulaName(list, state.customName);
   }
   function currentSize() {
-    return SIZES.filter((z) => z.id === state.size)[0] || SIZES[1];
+    return SIZES.filter((z) => z.id === state.size)[0] || SIZES[0];
   }
   function escapeHtml(str) {
     return String(str).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
@@ -225,7 +230,7 @@ export function startCustomBlend() {
           ";animation-delay:" +
           i * 0.12 +
           's"><span class="botanical-badge"><i class="bead"></i><span class="botanical-tag">' +
-          note.name +
+          escapeHtml(note.name) +
           "</span></span></div>",
       )
       .join("");
@@ -241,30 +246,31 @@ export function startCustomBlend() {
       const c = list[k];
       if (c) {
         const parts = state.parts[c.id] || 1;
+        const name = escapeHtml(c.name);
         html +=
           '<li><div class="slot is-full" style="--c:' +
           c.color +
           '">' +
           '<span class="slot-num">' +
-          TIER_LABEL[c.tier] +
+          c.family +
           (locked
             ? ""
             : '<button class="slot-x" type="button" data-remove="' +
               c.id +
               '" aria-label="Remove ' +
-              c.name +
+              name +
               '">&#10005;</button>') +
           "</span>" +
           '<span class="slot-name"><i class="bead"></i><span>' +
-          c.name +
+          name +
           "</span></span>" +
           '<span class="slot-parts" role="group" aria-label="How much ' +
-          c.name +
+          name +
           '">' +
           '<button type="button" data-part="-1" data-id="' +
           c.id +
           '" aria-label="Less ' +
-          c.name +
+          name +
           '"' +
           (locked || parts <= 1 ? " disabled" : "") +
           ">&minus;</button>" +
@@ -275,7 +281,7 @@ export function startCustomBlend() {
           '<button type="button" data-part="1" data-id="' +
           c.id +
           '" aria-label="More ' +
-          c.name +
+          name +
           '"' +
           (locked || parts >= MAX_PARTS ? " disabled" : "") +
           ">+</button>" +
@@ -283,7 +289,7 @@ export function startCustomBlend() {
           '<span class="slot-bar"></span></div></li>';
       } else {
         html +=
-          '<li><div class="slot"><span class="slot-num">Note ' +
+          '<li><div class="slot"><span class="slot-num">Fragrance ' +
           (k + 1) +
           '</span><span class="slot-empty">' +
           (k === MAX - 1 ? "Optional" : "Choose from the organ") +
@@ -300,28 +306,13 @@ export function startCustomBlend() {
     const n = state.picks.length;
     if (state.phase === "done") return blendName(chosen()) + " is sealed and ready.";
     if (state.phase === "mixing") return "Sealing and blending.";
-    if (state.auto) return "Choosing three notes for you.";
-    if (state.full) return "The flacon is full. Remove a note to change it.";
-    if (n === 0) return "Choose your first note from the organ.";
-    if (n === 1) return "Add a second note to blend.";
-    if (n === 2) return "Ready to blend, or add a third note.";
+    if (state.auto) return "Choosing three fragrances for you.";
+    if (!notes.length) return "The organ is being refilled. Please come back shortly.";
+    if (state.full) return "The flacon is full. Remove one to change it.";
+    if (n === 0) return "Choose your first fragrance from the organ.";
+    if (n === 1) return "Add a second fragrance to blend.";
+    if (n === 2) return "Ready to blend, or add a third.";
     return "Ready to blend. Use + and − to set how much of each.";
-  }
-
-  function renderSizes() {
-    el.sizes.innerHTML = SIZES.map(
-      (z) =>
-        '<button class="size" type="button" data-size="' +
-        z.id +
-        '" aria-pressed="' +
-        (z.id === state.size) +
-        '"><span class="size-vol">' +
-        z.label +
-        '</span><span class="size-pr">' +
-        z.price +
-        "</span></button>",
-    ).join("");
-    el.price.textContent = currentSize().price;
   }
 
   function renderActions() {
@@ -336,7 +327,7 @@ export function startCustomBlend() {
         '" type="button" data-act="mix"' +
         (ready ? "" : " disabled") +
         '><span class="btn-text">' +
-        (n < MIN ? "Choose " + (MIN - n) + " more note" + (MIN - n > 1 ? "s" : "") : "Blend and seal") +
+        (n < MIN ? "Choose " + (MIN - n) + " more fragrance" + (MIN - n > 1 ? "s" : "") : "Blend and seal") +
         "</span></button>";
       return;
     }
@@ -357,7 +348,7 @@ export function startCustomBlend() {
       ", " +
       currentSize().label +
       ". " +
-      partsLabel(list, parts) +
+      escapeHtml(partsLabel(list, parts).replace(/\.$/, "")) +
       '.</p><div class="result-bar">' +
       list.map((c, i) => '<span style="flex:' + parts[i] + ";background:" + c.color + '"></span>').join("") +
       "</div></div>" +
@@ -378,46 +369,63 @@ export function startCustomBlend() {
       "</div>";
   }
 
-  // ---------- The organ: nine notes in three rows, top to base
+  // ---------- The organ: the family that is open, or whatever the search finds in all of them
   const tiles = {};
-  function buildNotes() {
-    el.grid.innerHTML = TIER_ORDER.map((tier) => {
-      const row = NOTES.filter((nt) => nt.tier === tier)
-        .map(
-          (nt) =>
-            '<li><button class="note" type="button" data-id="' +
-            nt.id +
-            '" aria-pressed="false" style="--c:' +
-            nt.color +
-            '"><span class="note-img"><i class="bead"></i></span><span class="note-meta"><span class="note-name">' +
-            nt.name +
-            '</span><span class="note-fam">' +
-            nt.family +
-            '</span><span class="note-origin">' +
-            nt.origin +
-            "</span></span></button></li>",
-        )
-        .join("");
-      return (
-        '<li class="note-tier"><span>' +
-        TIER_LABEL[tier] +
-        " notes</span><small>" +
-        TIER_HINT[tier] +
-        "</small></li>" +
-        row
-      );
-    }).join("");
+  const plain = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const searchable = new Map(notes.map((n) => [n.id, plain([n.name, n.group, n.family, n.detail].join(" "))]));
 
-    NOTES.forEach((nt) => {
-      tiles[nt.id] = el.grid.querySelector('[data-id="' + nt.id + '"]');
-    });
+  function buildNotes() {
+    const words = plain(state.search).split(/\s+/).filter(Boolean);
+    const shown = notes.filter((n) =>
+      words.length ? words.every((w) => searchable.get(n.id).includes(w)) : state.group === ALL || n.group === state.group,
+    );
+    const headed = words.length > 0 || state.group === ALL;
+    let group = null;
+
+    el.grid.innerHTML = shown
+      .map((nt) => {
+        const head =
+          headed && nt.group !== group ? '<li class="note-tier"><span>' + escapeHtml((group = nt.group)) + "</span></li>" : "";
+        return (
+          head +
+          '<li><button class="note" type="button" data-id="' +
+          escapeHtml(nt.id) +
+          '" aria-pressed="false" style="--c:' +
+          nt.color +
+          '"><span class="note-img"><i class="bead"></i></span><span class="note-meta"><span class="note-name">' +
+          escapeHtml(nt.name) +
+          '</span><span class="note-fam">' +
+          nt.family +
+          '</span><span class="note-origin">' +
+          escapeHtml(nt.detail) +
+          "</span></span></button></li>"
+        );
+      })
+      .join("");
+    el.grid.scrollTop = 0;
+    el.none.hidden = shown.length > 0;
+    el.none.textContent = notes.length
+      ? "Nothing on the organ matches that. Try a note such as rose, amber or leather."
+      : "The organ is being refilled. Please come back shortly.";
+
+    Object.keys(tiles).forEach((id) => delete tiles[id]);
+    el.grid.querySelectorAll(".note").forEach((b) => (tiles[b.dataset.id] = b));
+  }
+
+  function buildGroups() {
+    const option = (value, label, count) =>
+      '<option value="' + escapeHtml(value) + '">' + escapeHtml(label) + " (" + count + ")</option>";
+    el.group.innerHTML =
+      groups.map((g) => option(g, g, notes.filter((n) => n.group === g).length)).join("") +
+      option(ALL, "All fragrances", notes.length);
+    el.group.value = state.group;
   }
 
   function renderNotes() {
     const n = state.picks.length;
     const locked = state.phase !== "build" || state.auto;
 
-    NOTES.forEach((nt) => {
+    notes.forEach((nt) => {
       const b = tiles[nt.id];
       if (!b) return;
       const idx = state.picks.indexOf(nt.id);
@@ -442,7 +450,7 @@ export function startCustomBlend() {
       }
     });
 
-    el.surprise.disabled = state.auto || state.phase === "mixing";
+    el.surprise.disabled = state.auto || state.phase === "mixing" || notes.length < MIN;
   }
 
   function renderSteps() {
@@ -578,17 +586,24 @@ export function startCustomBlend() {
     render();
   }
 
-  // Three notes chosen at random: one top, one heart, one base
+  // Three fragrances chosen at random, each of a different character where there are enough
   function surprise() {
     if (state.auto) return;
     reset();
-    const pool = TIER_ORDER.map((tier) => {
-      const row = NOTES.filter((n) => n.tier === tier);
-      return row[Math.floor(Math.random() * row.length)].id;
+    const shuffled = notes
+      .map((n) => [Math.random(), n])
+      .sort((a, b) => a[0] - b[0])
+      .map(([, n]) => n);
+    const pool = [];
+    shuffled.forEach((n) => {
+      if (pool.length < MAX && !pool.some((p) => p.family === n.family)) pool.push(n);
+    });
+    shuffled.forEach((n) => {
+      if (pool.length < MAX && !pool.includes(n)) pool.push(n);
     });
     state.auto = true;
     render();
-    pool.forEach((id, k) => {
+    pool.forEach(({ id }, k) => {
       later(() => flyThenAdd(id), 350 + k * 1200);
     });
     later(() => {
@@ -597,20 +612,21 @@ export function startCustomBlend() {
     }, 4500);
   }
 
-  // A drop arcs from the note's tile into the neck of the flacon, then the note is added
+  // A drop arcs from the fragrance's tile into the neck of the flacon, then it is added. One in a
+  // family that is not open has no tile: its drop leaves from "Surprise me".
   const flying = {};
   let flyingAnimations = [];
   function flyThenAdd(id) {
     const tile = tiles[id];
     const c = find(id);
-    if (!tile || !c || flying[id]) return;
+    if (!c || flying[id]) return;
 
     if (reduceMotion || !document.body.animate) {
       add(id);
       return;
     }
 
-    const from = tile.querySelector(".note-img").getBoundingClientRect();
+    const from = (tile ? tile.querySelector(".note-img") : el.surprise).getBoundingClientRect();
     const to = el.frame.getBoundingClientRect();
     const neck = flacon ? flacon.neckPoint() : { x: to.left + to.width / 2, y: to.top + to.height * 0.2 };
     const x0 = from.left + from.width / 2;
@@ -737,17 +753,6 @@ export function startCustomBlend() {
     const x = e.target.closest("[data-remove]");
     if (x) remove(x.dataset.remove);
   });
-  el.sizes.addEventListener("click", (e) => {
-    const b = e.target.closest(".size");
-    if (!b) return;
-    state.size = b.dataset.size;
-    state.added = false;
-    state.cartError = "";
-    renderSizes();
-    renderActions();
-    paintBottle();
-    el.sizes.querySelector('[data-size="' + state.size + '"]')?.focus();
-  });
   el.actions.addEventListener("click", (e) => {
     const b = e.target.closest("[data-act]");
     if (!b) return;
@@ -759,6 +764,17 @@ export function startCustomBlend() {
     else if (act === "share") copyLink();
   });
   el.surprise.addEventListener("click", surprise);
+  el.group.addEventListener("change", () => {
+    state.group = el.group.value;
+    state.search = el.search.value = "";
+    buildNotes();
+    renderNotes();
+  });
+  el.search.addEventListener("input", () => {
+    state.search = el.search.value;
+    buildNotes();
+    renderNotes();
+  });
   if (el.resetBtn) el.resetBtn.addEventListener("click", reset);
 
   // The name on the label
@@ -776,8 +792,8 @@ export function startCustomBlend() {
     });
   }
 
+  buildGroups();
   buildNotes();
-  renderSizes();
   render();
 
   // ---------- The flacon follows the pointer on the stage

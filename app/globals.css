@@ -552,6 +552,34 @@ select.field {
   background-position: right 22px center;
 }
 
+/* Email + button on one line: letters and drop alerts */
+.signup {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  max-width: 520px;
+}
+
+.signup .btn {
+  flex-shrink: 0;
+}
+
+.signup-note {
+  margin-top: 12px;
+  min-height: 1.5em;
+  font-size: var(--t-small);
+}
+
+.signup-note[data-state="error"] {
+  font-weight: 500;
+}
+
+@media (max-width: 520px) {
+  .signup {
+    flex-direction: column;
+  }
+}
+
 /* ---------- Small marks */
 
 .tag {
@@ -1449,7 +1477,7 @@ body:has(.done-page) .site-footer {
   padding-top: 0;
 }
 
-/* The way to the letters would only get in the way on these pages and in the bag */
+/* The letters sign-up would only get in the way on these pages and in the bag */
 body:has(.done-page) .footer-top,
 body:has(.bag-page) .footer-top {
   display: none;
@@ -1704,6 +1732,12 @@ body:has(.bag-page) .footer-name {
   grid-template-columns: var(--event-date) minmax(0, 1.5fr) minmax(0, 1fr) auto;
   align-items: start;
   gap: 12px clamp(20px, 3vw, 48px);
+}
+
+.event-pic {
+  width: min(100%, 360px);
+  margin-top: 16px;
+  aspect-ratio: 3 / 2;
 }
 
 .event-date {

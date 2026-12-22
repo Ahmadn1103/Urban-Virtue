@@ -7,7 +7,7 @@ import FlaconAhead from "@/components/hero/FlaconAhead";
 import { OPENING, openingAge, openingIsDown, whenOpeningLifts } from "@/components/site/opening";
 import { site } from "@/content/site";
 import { whenSettled } from "@/lib/afterIntro";
-import { SIZES, findNote, formulaName, labelNotes, mixColor, tierFills } from "@/lib/catalog";
+import { HERO_BLEND, SIZES, formulaName, labelNotes, mixColor, tierFills } from "@/lib/catalog";
 
 /* The home page opens on a gold field with "Create your perfect perfume" set as large as the
    screen allows, and the studio's own flacon standing in the middle of the words. The letters are
@@ -33,13 +33,8 @@ import { SIZES, findNote, formulaName, labelNotes, mixColor, tierFills } from "@
    unseen, lifts its cap and is filled. Built as the page arrived, it made a refresh lag. */
 
 // The house sells all three of these as single-note oils
-const BLEND = [
-  { note: findNote("lavender")!, parts: 1 },
-  { note: findNote("rose")!, parts: 2 },
-  { note: findNote("sandalwood")!, parts: 2 },
-];
-const NOTES = BLEND.map((b) => b.note);
-const PARTS = BLEND.map((b) => b.parts);
+const NOTES = HERO_BLEND;
+const PARTS = HERO_BLEND.map((b) => b.parts);
 const NAME = formulaName(NOTES);
 const STUDIO_LINK = `/custom-studio?notes=${NOTES.map((n) => n.id).join(",")}&parts=${PARTS.join(",")}`;
 
@@ -188,9 +183,8 @@ export default function HeroStage() {
         if (cancelled) return;
         const made = createFlacon3D({
           host,
-          // The hero only ever shows the 50 ml flacon: build just that one
-          sizes: SIZES.filter((z) => z.id === "50"),
-          sizeId: "50",
+          sizes: SIZES,
+          sizeId: SIZES[0].id,
           reduceMotion,
           // Thin enough to read the headline through
           liquidOpacity: 0.66,
@@ -334,7 +328,7 @@ export default function HeroStage() {
               ))}
             </p>
             <p>
-              <strong>{NAME}</strong>: {NOTES[0].name.toLowerCase()}, {NOTES[1].name} and {NOTES[2].name},{" "}
+              <strong>{NAME}</strong>: {NOTES[0].name.toLowerCase()}, {NOTES[1].name} and {NOTES[2].name.toLowerCase()},{" "}
               {sealed ? "sealed and blended." : "poured as you watch."}
             </p>
             <Link className="btn btn-ivory btn-xl" href={STUDIO_LINK}>

@@ -1,19 +1,26 @@
 import type { Metadata } from "next";
 import CustomBlend from "@/components/hero/CustomBlend";
 import { site } from "@/content/site";
+import { toNotes } from "@/lib/organ";
+import { getProducts } from "@/lib/products";
 import "./studio.css";
 
 export const metadata: Metadata = {
   title: "Custom blend",
   description:
-    "Compose your own Urban Virtue perfume: choose two or three notes, set how much of each goes in, watch the flacon fill, then seal and name it.",
+    "Compose your own Urban Virtue perfume: choose two or three of the house's fragrances, set how much of each goes in, watch the flacon fill, then seal and name it.",
 };
 
-// Static: the studio boots in the browser behind its skeletons
-export default function CustomStudioPage() {
+// The organ is the house's own collection, read from Square at most every five minutes. The studio
+// itself boots in the browser behind its skeletons.
+export const revalidate = 300;
+
+export default async function CustomStudioPage() {
+  const notes = toNotes(await getProducts());
+
   return (
     <main id="main">
-      <CustomBlend />
+      <CustomBlend notes={notes} />
 
       <section className="wrap section studio-more" aria-labelledby="inperson-title">
         <div data-reveal>

@@ -1,41 +1,59 @@
-import { STANDING, type HouseEvent } from "@/content/events";
+import Picture from "@/components/site/Picture";
+import { STANDING } from "@/content/events";
 import { site } from "@/content/site";
-import { dayParts, formatTime } from "@/lib/format";
+import { dayParts } from "@/lib/format";
+import type { Happening } from "@/lib/happenings";
 
-// One upcoming event: the date set large, then what, where and a way in
-export default function EventRow({ event }: { event: HouseEvent }) {
-  const d = dayParts(event.startsAt);
+// One upcoming event, as the house wrote it in Square: the date set large, then what, where and a
+// way in. A month, a season or no date at all is set smaller, in words.
+export default function EventRow({ event }: { event: Happening }) {
+  const d = event.precision === "day" && event.startsAt ? dayParts(event.startsAt) : null;
+  // "March 14 to 16, 2027": the large date is only the first day
+  const several = event.dateLabel.includes(" to ") ? event.dateLabel : "";
+  const where = [
+    several || d?.weekday,
+    event.time,
+    event.place,
+    event.city !== event.place && event.city,
+  ].filter(Boolean);
   return (
     <li className="event-row">
-      <time className="event-date" dateTime={event.startsAt}>
-        <span className="event-day num">{d.day}</span>
-        <span className="event-month">{d.month}</span>
-      </time>
+      {d ? (
+        <time className="event-date" dateTime={event.startsAt!}>
+          <span className="event-day num">{d.day}</span>
+          <span className="event-month">{d.month}</span>
+        </time>
+      ) : (
+        <p className="event-date event-date-open">
+          {(event.dateLabel || "Date soon").split(" ").map((w) => (
+            <span key={w} className="event-month">
+              {w}
+            </span>
+          ))}
+        </p>
+      )}
       <div className="event-what">
-        <h3>
-          {event.title}
-          {event.sample && <span className="tag tag-sample">Sample</span>}
-        </h3>
-        <p>{event.summary}</p>
+        <h3>{event.title}</h3>
+        {event.summary && <p>{event.summary}</p>}
+        {event.image && (
+          <div className="plate-img event-pic">
+            <Picture src={event.image} alt={event.imageAlt} fill sizes="(max-width: 520px) 100vw, 360px" />
+          </div>
+        )}
       </div>
       <p className="event-where">
-        {d.weekday}, {formatTime(event.startsAt)}
-        <br />
-        {event.venue}
-        {event.venue !== event.city && (
-          <>
-            <br />
-            {event.city}
-          </>
-        )}
+        {where.map((w, i) => (
+          <span key={i}>
+            {i > 0 && <br />}
+            {w}
+          </span>
+        ))}
       </p>
       <div className="event-action">
-        {event.href ? (
+        {event.href && (
           <a className="btn btn-small" href={event.href} target="_blank" rel="noreferrer">
-            Details
+            Details<span className="sr-only"> of {event.title}</span>
           </a>
-        ) : (
-          <span className="tag">{event.kind}</span>
         )}
       </div>
     </li>

@@ -1,35 +1,72 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import PendingBar from "@/components/PendingBar";
+import Collab from "@/components/site/Collab";
 import PageHead from "@/components/site/PageHead";
 import Picture from "@/components/site/Picture";
 import { WORKS } from "@/content/culture";
-import { site, visible } from "@/content/site";
+import { site } from "@/content/site";
 import { story } from "@/content/story";
+import { byTime, getHappenings } from "@/lib/happenings";
 import "../house.css";
 
 export const metadata: Metadata = {
-  title: "Art & culture",
+  title: "Portfolio & Collaborations",
   description:
-    "The photographs, collaborations and activations of Urban Virtue: a house of art and expression as much as a perfumery.",
+    "The collaborations, photographs and activations of Urban Virtue, past and upcoming: a house of art and expression as much as a perfumery.",
 };
 
-// The portfolio: the house's own pictures, hung like a wall (entries are in content/culture.ts)
-export default function CulturePage() {
-  const works = visible(WORKS);
+// The collaborations first, those still to come ahead of those that have been: the house adds them
+// in Square (lib/happenings.ts), read at most every five minutes. Then its own pictures, hung like a
+// wall (content/culture.ts).
+export const revalidate = 300;
+
+export default async function CulturePage() {
+  const all = await getHappenings();
+  const { upcoming, past } = byTime(all.filter((h) => h.kind === "Collaboration"), Date.now());
 
   return (
     <main id="main">
-      <PageHead title="Art & culture">
+      <PageHead title="Portfolio & Collaborations">
         <p className="lede">{story.craft}</p>
       </PageHead>
 
-      <section className="wrap cu-wall" aria-label="Portfolio">
-        {works.map((w, i) => (
+      {upcoming.length > 0 && (
+        <section className="wrap co-section" aria-labelledby="next-title">
+          <h2 id="next-title" className="display-l">
+            Coming up
+          </h2>
+          <ul className="co-next">
+            {upcoming.map((c) => (
+              <Collab key={c.id} collab={c} feature />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {past.length > 0 && (
+        <section className="wrap co-section" aria-labelledby="collab-title">
+          <h2 id="collab-title" className="display-l">
+            Collaborations
+          </h2>
+          <ul className="ev-past">
+            {past.map((c) => (
+              <Collab key={c.id} collab={c} />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {upcoming.length + past.length > 0 && (
+        <div className="wrap co-section-head">
+          <h2 className="display-l">Photographs</h2>
+        </div>
+      )}
+      <section className="wrap cu-wall" aria-label="Photographs">
+        {WORKS.map((w, i) => (
           <figure key={w.slug} className={`plate cu-${w.shape}`}>
             <div className="plate-img">
               <Picture src={w.image} alt={w.alt} fill preload={i < 3} sizes="(max-width: 560px) 100vw, (max-width: 900px) 50vw, 32vw" />
-              {w.sample && <span className="tag tag-sample cu-sample">Sample</span>}
             </div>
             <figcaption>
               <span className="cu-title">{w.title}</span>

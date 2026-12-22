@@ -2,18 +2,18 @@ import Link from "next/link";
 import PendingBar from "@/components/PendingBar";
 import HeroStage from "@/components/home/HeroStage";
 import StudioFlacon from "@/components/shop/StudioFlacon";
+import { collabMeta } from "@/components/site/Collab";
 import DropBand from "@/components/site/DropBand";
 import EventRow, { StandingRow } from "@/components/site/EventRow";
 import Picture from "@/components/site/Picture";
 import Seal from "@/components/site/Seal";
 import { WORKS } from "@/content/culture";
 import { DROPS } from "@/content/drops";
-import { EVENTS } from "@/content/events";
 import { perfumersChoice, site, visible } from "@/content/site";
 import { story } from "@/content/story";
 import { SIZES } from "@/lib/catalog";
 import { pickDrop } from "@/lib/drops";
-import { isPast } from "@/lib/format";
+import { byTime, getHappenings } from "@/lib/happenings";
 import { NO_PHOTO, getCategories, getProducts } from "@/lib/products";
 import { money } from "@/lib/variants";
 import "./home.css";
@@ -22,7 +22,7 @@ import "./home.css";
 // PERFUMERS_CHOICE in content/site.ts. Any not in the Square catalogue are left out.
 const SIGNATURES = ["araq-al-nabi-by-urban-virtue", "orchid-by-urban-virtue"];
 
-// Three pictures from the portfolio for the art & culture section
+// Three pictures from the portfolio for the portfolio section
 const WALL = ["sudanese-sandal", "prophetic-musk", "lavender-leather"];
 
 // Shown in the drop section when no drop is on the calendar, or a drop has no picture of its own
@@ -53,12 +53,10 @@ export default async function Home() {
   const choice = perfumersChoice(products);
   const signatures = SIGNATURES.map((slug) => products.find((p) => p.slug === slug)).filter((p) => p !== undefined);
   const drop = pickDrop(visible(DROPS), now);
-  const upcoming = visible(EVENTS)
-    .filter((e) => !isPast(e.startsAt, now))
-    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
-    .slice(0, 2);
+  const happenings = await getHappenings();
+  const upcoming = byTime(happenings.filter((h) => h.kind === "Event"), now).upcoming.slice(0, 2);
+  const collabs = byTime(happenings.filter((h) => h.kind === "Collaboration"), now);
   const wall = WALL.map((slug) => WORKS.find((w) => w.slug === slug)).filter((w) => w !== undefined);
-  const blendFrom = Math.min(...SIZES.map((z) => z.rawPrice));
 
   return (
     <main id="main">
@@ -198,10 +196,10 @@ export default async function Home() {
               Only yours
             </h2>
             <p className="statement">
-              Choose two or three notes, set how much of each goes in, and watch the flacon fill. Name it, and it is
-              yours.
+              Choose two or three of our fragrances, set how much of each goes in, and watch the flacon fill. Name
+              it, and it is yours.
             </p>
-            <p className="num">From {money(blendFrom)}</p>
+            <p className="num">{money(SIZES[0].rawPrice)}, {SIZES[0].label}</p>
             <div className="hm-cta">
               <Link className="btn btn-primary" href="/custom-studio">
                 <PendingBar />
@@ -215,16 +213,22 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* ---------- Art & culture: the house's own pictures, overlapping */}
+      {/* ---------- Portfolio: the next collaboration if there is one, and the house's own pictures, overlapping */}
       <section className="section wrap hm-wall" aria-labelledby="wall-title">
         <div className="hm-wall-words" data-reveal>
           <h2 id="wall-title" className="display-xl">
-            Art &amp; culture
+            Portfolio
           </h2>
           <p className="lede">{story.craft}</p>
+          {collabs.upcoming[0] && (
+            <p>
+              Coming up: <strong>{collabs.upcoming[0].title}</strong>
+              {collabMeta(collabs.upcoming[0]) && `. ${collabMeta(collabs.upcoming[0])}`}
+            </p>
+          )}
           <Link className="go" href="/culture">
             <PendingBar />
-            See the portfolio
+            Portfolio and collaborations
           </Link>
         </div>
         <div className="hm-wall-pics" data-reveal>
@@ -249,7 +253,7 @@ export default async function Home() {
         </div>
         <ul className="event-list" data-reveal>
           {upcoming.map((e) => (
-            <EventRow key={e.slug} event={e} />
+            <EventRow key={e.id} event={e} />
           ))}
           <StandingRow />
         </ul>

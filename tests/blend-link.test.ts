@@ -1,23 +1,30 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { blendQuery, parseBlendQuery } from "@/lib/blend-link";
+import { blendQuery, parseBlendQuery as parse } from "@/lib/blend-link";
+
+const ORGAN = ["lavender", "rose", "sandalwood", "oud", "amber", "vanilla", "bergamot"];
+const parseBlendQuery = (search: string) => parse(search, (id) => ORGAN.includes(id));
 
 test("a blend link carries the notes, their parts, the flacon size and the name", () => {
-  assert.deepEqual(parseBlendQuery("?notes=lavender,rose,sandalwood&parts=1,2,2&size=100&name=Night+Garden"), {
+  assert.deepEqual(parseBlendQuery("?notes=lavender,rose,sandalwood&parts=1,2,2&size=60&name=Night+Garden"), {
     notes: ["lavender", "rose", "sandalwood"],
     parts: [1, 2, 2],
-    size: "100",
+    size: "60",
     name: "Night Garden",
   });
 });
 
-test("a link without parts, size or name gets equal parts, the middle flacon and no name", () => {
+test("a link without parts, size or name gets equal parts, the house's flacon and no name", () => {
   assert.deepEqual(parseBlendQuery("?notes=rose,oud"), {
     notes: ["rose", "oud"],
     parts: [1, 1],
-    size: "50",
+    size: "60",
     name: "",
   });
+});
+
+test("a link to a size no longer made opens in the one that is", () => {
+  assert.equal(parseBlendQuery("?notes=rose,oud&size=50").size, "60");
 });
 
 test("notes the organ does not have, repeats and extras beyond three are left out", () => {
@@ -35,15 +42,15 @@ test("the name is tidied and cut to the length the label can print", () => {
 });
 
 test("a link with no usable notes describes an empty flacon", () => {
-  assert.deepEqual(parseBlendQuery("?notes=&size=30"), { notes: [], parts: [], size: "30", name: "" });
-  assert.deepEqual(parseBlendQuery(""), { notes: [], parts: [], size: "50", name: "" });
+  assert.deepEqual(parseBlendQuery("?notes=&size=30"), { notes: [], parts: [], size: "60", name: "" });
+  assert.deepEqual(parseBlendQuery(""), { notes: [], parts: [], size: "60", name: "" });
 });
 
 test("blendQuery writes a link that reads back as the same blend", () => {
-  const blend = { notes: ["bergamot", "amber", "oud"], parts: [2, 1, 3], size: "30", name: "Golden Hour" };
+  const blend = { notes: ["bergamot", "amber", "oud"], parts: [2, 1, 3], size: "60", name: "Golden Hour" };
   assert.deepEqual(parseBlendQuery("?" + blendQuery(blend)), blend);
 });
 
 test("blendQuery leaves out what is already the default", () => {
-  assert.equal(blendQuery({ notes: ["rose", "oud"], parts: [1, 1], size: "50", name: "" }), "notes=rose%2Coud");
+  assert.equal(blendQuery({ notes: ["rose", "oud"], parts: [1, 1], size: "60", name: "" }), "notes=rose%2Coud");
 });

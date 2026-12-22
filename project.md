@@ -15,9 +15,9 @@ Stack: Next.js 16 (App Router, Turbopack), React 19, Three.js for the flacon, pl
 | 5. Categories and navigation | `/shop` (`components/shop/ShopBrowser.tsx`), the families list on the home page |
 | 6. Shopping and checkout | `/shop/[slug]`, `/bag`, `app/api/bag`, `app/api/checkout`, `lib/square.ts` |
 | 7. About | `/about`, with the house's own words in `content/story.ts` |
-| 8. Art, culture, portfolio | `/culture` (`content/culture.ts`), and the three pictures from it on the home page |
-| 9. Newsletters and drops | `/drops` (`content/drops.ts`), the drop band and notice. The site takes no email addresses (see "To confirm with the client", item 10) |
-| 10. Events | `/events` (`content/events.ts`) |
+| 8. Art, culture, portfolio | `/culture`, titled "Portfolio & Collaborations": collaborations from Square (`lib/happenings.ts`), then the photographs (`content/culture.ts`), three of which are on the home page |
+| 9. Newsletters and drops | `/drops` (`content/drops.ts`), the drop band and notice, and the email sign-up, saved to the house's Square customers |
+| 10. Events | `/events`, from Square (`lib/happenings.ts`) |
 | 11. Video walkthrough | Not started: it follows the final photographs |
 
 ## Pages
@@ -28,8 +28,9 @@ Stack: Next.js 16 (App Router, Turbopack), React 19, Three.js for the flacon, pl
 | `/shop` | The collection: a row of family pills, search, sort | Static, rebuilt from Square every 5 minutes |
 | `/shop/[slug]` | One fragrance: sizes, quantity, add to bag, notes | Static, one per Square item, rebuilt every 5 minutes |
 | `/custom-studio` | The blend studio | Static |
-| `/about`, `/culture` | The story and the portfolio | Static |
-| `/events`, `/drops` | Dates, countdown, letters archive | Static, rebuilt hourly |
+| `/about` | The story | Static |
+| `/culture`, `/events` | Collaborations and photographs; dates | Static, rebuilt every 5 minutes |
+| `/drops` | Countdown, letters archive | Static, rebuilt hourly |
 | `/bag` | The bag and the Checkout button | Per request (reads the cookie) |
 | `/checkout/confirmation` | Where Square sends the shopper back | Per request |
 | `/api/bag`, `/api/checkout` | Route handlers | |
@@ -43,27 +44,28 @@ Everything a non-developer would want changed is in `content/`, and the collecti
 - `content/site.ts`: contact details, social links, the booking link, the navigation, the four "Perfumers Choice" fragrances, and the `showSamples` switch.
 - `content/story.ts`: the About copy, word for word from the house's current About page.
 - `content/drops.ts`: drops (name, release date and time, summary) and the letters archive.
-- `content/events.ts`: events. One passes from "Coming up" to "Past events" by itself.
-- `content/culture.ts`: the portfolio.
+- `content/events.ts`: the bookable session, always on offer. Dated events are added in Square.
+- `content/culture.ts`: the photographs in the portfolio.
+- **Events and collaborations are items in Square** (`lib/happenings.ts`). The house makes an item, puts it in a category named "Events" or "Collaborations" and in no other, and gives it a name, a photograph and a description. In the description, `Date:`, `Time:`, `Place:`, `City:`, `With:` and `Link:` may each stand on a line of their own; the rest is the text shown. It appears within five minutes, never in the shop or the studio, moves to the past the day after its date, and goes when the item is archived.
 - **The collection is the house's Square catalogue** (`lib/products.ts`). Each item that sells online at the shop's location is a fragrance: its variations are its sizes and prices, its categories are the families, its first photograph is its picture, its description gives the intro and the notes ("Top Notes: … Middle Notes: … Base Notes: …", or "Scent Profile: a • b Mood: …" for single notes). A size marked sold out at the location is not offered; when all are, the fragrance shows "Sold out". Items set to "not available" online in Square, archived items and variable-priced items are left out. The address `/shop/<slug>` is made from the name ("Top Shotta By Urban Virtue" is `top-shotta-by-urban-virtue`), so renaming an item in Square changes its address. Changes show within five minutes. A fragrance with no photograph in Square shows the emblem.
 - `content/site.ts`: `PERFUMERS_CHOICE` names the four featured fragrances by their address; any not in Square are filled from the rest of the collection. `SIGNATURES` in `app/page.tsx` works the same way.
 
-**Sample content.** The house has not yet sent its events, release calendar, newsletters or collaborations. Entries marked `sample: true` stand in so every layout can be reviewed, and each shows a visible "Sample" tag. `showSamples` is now `false` (since 19 Dec 2026), so they are hidden and the sections show their empty states until real entries replace them.
+**Sample content.** The house has not yet sent its release calendar or newsletters. Entries marked `sample: true` stand in so every layout can be reviewed, and each shows a visible "Sample" tag. `showSamples` is now `false` (since 19 Dec 2026), so they are hidden and the sections show their empty states until real entries replace them.
 
 ## To confirm with the client
 
 These are noted in the code where they apply.
 
-1. **Square keys.** The shop is empty, and checkout and sign-ups run in test mode, until `SQUARE_ACCESS_TOKEN` and `SQUARE_LOCATION_ID` are set (see `.env.example`). The token needs the `ITEMS_READ`, `ORDERS_WRITE`, `ORDERS_READ`, `PAYMENTS_WRITE` and `CUSTOMERS_WRITE` permissions. Done on 19 Dec 2026: the house's production keys are set in Vercel (Production) and the site takes real payments. No order has been paid through the site yet, so watch the first one.
-2. **Custom blend notes and prices.** The nine notes and the $48 / $85 / $145 flacon prices in `lib/catalog.ts` are from the approved demo, not from the house's price list.
+1. **Square keys.** The shop is empty, and checkout and sign-ups run in test mode, until `SQUARE_ACCESS_TOKEN` and `SQUARE_LOCATION_ID` are set (see `.env.example`). The token needs the `ITEMS_READ`, `ORDERS_WRITE`, `ORDERS_READ`, `PAYMENTS_WRITE`, `CUSTOMERS_READ` and `CUSTOMERS_WRITE` permissions. Done on 19 Dec 2026: the house's production keys are set in Vercel (Production) and the site takes real payments. No order has been paid through the site yet, so watch the first one.
+2. **Custom blend.** Settled on 22 Dec 2026: one size, 60 ml, at $100 (`SIZES` in `lib/catalog.ts`), two or three fragrances, from the whole catalogue except Araq Al Nabi, Orchid Oud, Jummah Musk and Citrus Oud (`NOT_FOR_BLENDING` in `lib/organ.ts`). Sold-out fragrances leave the studio until they are back: our choice, not yet put to the client. Six fragrances to a blend, and a price set from Square, are paid extras not built.
 3. **Catalogue details.** The collection, its sizes, prices and photographs are whatever the house's Square catalogue holds. The earlier copy of the catalogue (a CSV and screenshots of the old store) has been removed.
 4. **Address and hours.** The live site shows 1763 Columbia Rd NW Ste 175 as "Location"; Yelp shows 4702 14th St NW; no public page gives opening hours. The site says "by appointment" and labels the Columbia Rd address "Mail".
 5. **Email platform.** Sign-ups are saved as customers in Square. If the house sends email from somewhere else, `saveSignup` in `lib/square.ts` is the one function to replace.
-6. **Shipping, tax, returns, privacy.** Shipping is a flat fee waived over a threshold, set in `content/site.ts` (`shipping`): **$8, free over $100, chosen as a placeholder; the client must confirm both amounts.** Sales tax is every tax switched on in the house's Square account for the location (today DC Sales Tax 6%), read from Square at checkout and applied to the whole order; shipping is not taxed. No returns or privacy policy has been supplied, so the site states none.
+6. **Shipping, tax, returns, privacy.** Shipping is a flat fee waived over a threshold, set in `content/site.ts` (`shipping`): $9, free at $100 and over, as the client confirmed on 22 Dec 2026. Sales tax is every tax switched on in the house's Square account for the location (today DC Sales Tax 6%), read from Square at checkout and applied to the whole order; shipping is not taxed. No returns or privacy policy has been supplied, so the site states none.
 7. **Third-party names.** Three fragrances are listed under other houses' names (Initio, Gissah, Maison Francis Kurkdjian). The site shows the catalogue as supplied; how these should be described is the client's call.
 8. **The colour scheme.** The agreement asks for "deep navy blue and foil gold ... applied across the whole site". The first build did that with navy backgrounds; the client then asked for the blue backgrounds to go and for three colours with clear roles. The site now uses both of the agreement's colours the other way round: gold for the fields, navy for the buttons, the emblem and the type. If the agreement is to match the site, that sentence wants a line in writing.
 9. **The opening's navy card.** The opening starts on the emblem's own navy, with the name in gold, for about a second and a half before the gold fills the screen. That is the one navy field on the site, and the client asked for the blue backgrounds to go (item 8), so it wants showing to them (`demo/opener/`). To start on another colour, change `--intro-card` in `app/intro.css` and `card` in `components/site/opening.ts`, and the colour of the name on it (`.intro-card-foil`).
-10. **No email sign-up.** The house has no way yet of writing to addresses the site collects, so the form was taken off (the footer, the home page's drop section, the Drops page) and "Read our letters" points to the letters kept on `/drops#letters` instead. The agreement's item 9 names "a signup": this wants the client's word in writing. Letters are still the entries in `content/drops.ts`; reading them from Square (a "Letters" category) is the planned next step. To bring the form back, revert the commit "Take the email sign-up off the site".
+10. **Email sign-up.** Back since 22 Dec 2026 at the client's request: the footer, the home page's drop section and the Drops page. Each address is saved as a customer in Square with the reference "website-newsletter" or "website-drop-alert"; someone already a customer has it noted on their profile (`saveSignup` in `lib/square.ts`). The site sends no email itself, and does not enrol anyone in Square Loyalty. Letters shown on the site are the entries in `content/drops.ts`.
 
 ## Client review, 29 November
 
@@ -79,17 +81,18 @@ The 3D render of the real bottle waited for the new bottles; it arrived in Decem
 
 ## Photographs
 
-The fragrances' photographs come from Square: upload them to each item there (`lib/square-images.ts` lists the hosts the site will show pictures from). The pictures left in `public/images` are used only as photographs on the home, about, culture, events and drops pages. When the December photographs arrive, put them in `public/images` and update the image paths in `content/culture.ts`, `content/events.ts`, `content/drops.ts` and the ones named in `app/page.tsx` and `app/about/page.tsx`.
+The fragrances' photographs come from Square: upload them to each item there (`lib/square-images.ts` lists the hosts the site will show pictures from). The pictures left in `public/images` are used only as photographs on the home, about, culture, events and drops pages. When the December photographs arrive, put them in `public/images` and update the image paths in `content/culture.ts`, `content/drops.ts` and the ones named in `app/page.tsx` and `app/about/page.tsx`.
 
 The sources were resized to at most 1800 px on the long edge (41 MB down to 30 MB); the full-size originals are in `assests/images-originals/`, which is not committed. Pictures are served as AVIF or WebP and kept for 31 days (`images` in `next.config.ts`). The optimised copies cannot be invalidated: a replaced picture needs a new file name (or `.next/cache/images` cleared).
 
-On the home page each family's round picture is the photograph of one of its fragrances in Square, a different one for each family where it can be. The three pictures in the art and culture section are chosen by hand (`WALL`).
+On the home page each family's round picture is the photograph of one of its fragrances in Square, a different one for each family where it can be. The three pictures in the portfolio section are chosen by hand (`WALL`).
 
 ## The custom blend studio
 
 - `components/hero/CustomBlend.tsx` renders the frame and its loading skeletons. `blend.js` fills and drives it. The flacon itself comes from `flacon.js`, which picks the design the site shows (see "The 2026 flacon" below). Both scripts load after the page, so the controls are usable before the 3D arrives.
-- A blend is two or three notes, each in 1 to 4 **parts**. The flacon's layers and the accord balance follow the parts as they change. The arithmetic is in `lib/catalog.ts` (`tierFills`, `mixColor`, `accordsOf`).
-- A blend can be written into the address, so it can be shared or linked to: `/custom-studio?notes=lavender,rose,sandalwood&parts=1,2,2&size=50&name=Night+Garden` (`lib/blend-link.ts`). "Copy link" in the studio produces it, and the home page uses one to open the studio on the blend it shows.
+- The organ is the shop's own collection (`lib/organ.ts`): every perfume in stock that the house will blend, by family, with a search. Square holds no colours or accords, so they are read from each fragrance's name and notes by the list of ingredients there; a new fragrance needs nothing done.
+- A blend is two or three fragrances, each in 1 to 4 **parts**. The flacon's layers and the accord balance follow the parts as they change. The arithmetic is in `lib/catalog.ts` (`tierFills`, `mixColor`, `accordsOf`).
+- A blend can be written into the address, so it can be shared or linked to: `/custom-studio?notes=lavender,taifi-rose,sandalwood&parts=1,2,2&name=Night+Garden` (`lib/blend-link.ts`). "Copy link" in the studio produces it, and the home page uses one to open the studio on the blend it shows.
 - `lib/flaconStills.ts` renders still pictures of sealed flacons for the bag, the shop card and the home page. Bump `VERSION` there whenever the flacon's look changes, so cached pictures are redrawn.
 - The flacon is drawn on a transparent canvas with no ground under it, lit to stand on gold. `liquidOpacity` thins the perfume: the home page uses it so the headline reads through the flacon.
 - Above 1100 px wide the studio fills one screen: `--chrome-h` is the measured height of the notice and header, set by `blend.js`. Once a blend is sealed the three slots give way to the result, so "Add to bag" stays on screen.
@@ -104,7 +107,7 @@ Since 22 December 2026 the site shows the house's real bottle: the 30 ml square 
 - **Measured, not drawn by eye.** `tools/bottle-2026/measure/` solves the camera of each photograph and one bottle that fits them all (`joint.py`; within a few pixels in a thousand). In widths of the bottle (1 = 4.15 cm): depth 0.543, shoulder 1.264 with an arch and a dome, cap 0.444 across and 0.861 tall. The numbers are in `tools/bottle-2026/shape.json`. The label on the photographed sample was stuck on 1.35° askew; the 3D label is straight.
 - **The label's print** (`public/hero/bottle-2026-label.webp`; full size in `tools/bottle-2026/label-art.png`) was lifted from four of the photographs: flattened, registered to each other, freed of the lighting, and separated into its purple, green and black inks (`rectify.py`, `inks.py`, `art.py`). It is the print over white; the shader lays the ink over the film.
 - **Built in Blender.** `blender -b -P tools/bottle-2026/model.py` builds the glass, cap, collar and actuator from `shape.json`, saves `tools/bottle-2026/bottle-2026.blend` (with Cycles materials, the cavity, dip tube and label) and exports `public/hero/bottle-2026.glb`; `node tools/bottle-2026/pack.mjs` then packs it (16-bit positions, 8-bit normals, 147 KB) and puts the measurements in it. `-- --render 0401 0328` renders Cycles pictures from the photographs' own cameras, to lay over them. Blender 5.2 was used; it is not a dependency of the site.
-- **In the browser** (`flacon2026.js`) only the outside of the glass and the gold are meshes. The glass's shader traces each ray through the thick walls and base, the hollow, the perfume's layers, the dip tube and the label from behind, so the walls bend what is behind them. The film on the front is translucent and carries opaque ink; the cap, collar and actuator are the first flacon's gold in the first flacon's room. The three sizes are the photographed flacon scaled by volume (only the 30 ml was photographed).
+- **In the browser** (`flacon2026.js`) only the outside of the glass and the gold are meshes. The glass's shader traces each ray through the thick walls and base, the hollow, the perfume's layers, the dip tube and the label from behind, so the walls bend what is behind them. The film on the front is translucent and carries opaque ink; the cap, collar and actuator are the first flacon's gold in the first flacon's room. The 60 ml is the photographed flacon, drawn at the scale the stills were rendered at.
 - A blend of one's own is named on the label in the clear space between "Perfumery" and "Extrait de Parfum"; the house's flacon in the hero is left exactly as printed. The cap lifts higher and steps less far aside than the first flacon's, so the larger real cap stays inside the studio's frame.
 - **New files, new names.** Browsers keep everything in `/hero` for a week (`vercel.json`), so a changed picture or model that keeps its name goes on showing the old one to anyone who has visited. The still was renamed `flacon-still-2026` (then `-v2` to `-v4`) for this reason, and the tent `tent-env-v2` (the old flacon's still had shown on first visits); give the model, the label or the tent a new name too if they change.
 - `tools/flacon/render-still.mjs` renders the hero's still from whichever flacon `flacon.js` names; it now encodes with sharp (no ffmpeg). Where a Chromium's software GL cannot draw (some builds lose the context at once), `STILL_GPU=1` draws on the machine's graphics chip. The still also stands in for the studio's flacon without WebGL.
@@ -160,7 +163,7 @@ Motion:
 ```bash
 npm install --legacy-peer-deps   # eslint-config-next is pinned to 14.x; see below
 npm run dev                      # http://localhost:3000
-npm test                         # 93 tests, Node's own test runner, no extra dependencies
+npm test                         # 111 tests, Node's own test runner, no extra dependencies
 npx tsc --noEmit                 # type check
 npm run build                    # production build
 ```

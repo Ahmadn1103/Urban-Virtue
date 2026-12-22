@@ -13,11 +13,22 @@ import {
   type Lookup,
   type StoredItem,
 } from "@/lib/bag-core";
-import { MAX_QTY } from "@/lib/catalog";
+import { MAX_QTY, type Note } from "@/lib/catalog";
+import { shippingFor } from "@/lib/checkout";
 import { parseSizes } from "@/lib/variants";
+
+// The fragrances on the organ, for these tests
+const accords = { floral: 0, woody: 100, fresh: 0, gourmand: 0, oriental: 0 };
+const ORGAN: Record<string, Note> = Object.fromEntries(
+  ["taifi-rose", "amberwood-musk", "black-oud"].map((id) => [
+    id,
+    { id, name: id, group: "Single Notes", family: "Woody", detail: "", color: "#683925", adj: "Velvet", noun: "Oud", accords },
+  ]),
+);
 
 // A two-product catalogue standing in for the Square catalogue
 const lookup: Lookup = {
+  note: (id) => ORGAN[id],
   product(slug) {
     if (slug === "top-shotta-by-urban-virtue") {
       return {
@@ -45,7 +56,7 @@ function added(body: unknown): StoredItem[] {
 }
 
 const topShotta = { kind: "product", slug: "top-shotta-by-urban-virtue", variant: "10ml-oil-roll-on" };
-const blend = { notes: ["rose", "oud"], size: "50", inscription: "  Velvet   Night " };
+const blend = { notes: ["taifi-rose", "black-oud"], size: "60", inscription: "  Velvet   Night " };
 
 test("a ready-made fragrance is added at the chosen size and priced from the catalogue", () => {
   const bag = toBag(added({ ...topShotta, price: 0.01 }), lookup);
@@ -93,8 +104,8 @@ test("a custom blend keeps its notes, parts, size and tidied inscription", () =>
   assert.equal(line.kind, "blend");
   assert.equal(line.name, "Velvet Night");
   assert.deepEqual(line.kind === "blend" && line.parts, [2, 1]);
-  assert.deepEqual(line.kind === "blend" && line.notes.map((x) => x.id), ["rose", "oud"]);
-  assert.equal(line.unitPrice, 85);
+  assert.deepEqual(line.kind === "blend" && line.notes.map((x) => x.id), ["taifi-rose", "black-oud"]);
+  assert.equal(line.unitPrice, 100);
 });
 
 test("a blend without parts is mixed in equal parts", () => {
@@ -103,9 +114,9 @@ test("a blend without parts is mixed in equal parts", () => {
 });
 
 test("a blend needs at least two different notes from the organ", () => {
-  assert.ok("error" in parseAdd({ ...blend, notes: ["rose"] }, lookup));
-  assert.ok("error" in parseAdd({ ...blend, notes: ["rose", "rose"] }, lookup));
-  assert.ok("error" in parseAdd({ ...blend, notes: ["rose", "moonlight"] }, lookup));
+  assert.ok("error" in parseAdd({ ...blend, notes: ["taifi-rose"] }, lookup));
+  assert.ok("error" in parseAdd({ ...blend, notes: ["taifi-rose", "taifi-rose"] }, lookup));
+  assert.ok("error" in parseAdd({ ...blend, notes: ["taifi-rose", "moonlight"] }, lookup));
 });
 
 test("the same notes in different parts are two different blends", () => {
@@ -122,8 +133,8 @@ test("the bag totals every line and counts every bottle", () => {
   items = addItem(items, parsed.item, makeId).items;
   const bag = toBag(items, lookup);
   assert.equal(bag.count, 3);
-  assert.equal(bag.subtotal, 164.98);
-  assert.equal(bag.subtotalLabel, "$164.98");
+  assert.equal(bag.subtotal, 179.98);
+  assert.equal(bag.subtotalLabel, "$179.98");
 });
 
 test("the bag holds a limited number of different lines", () => {
@@ -152,13 +163,25 @@ test("a bag survives being written to the cookie and read back", () => {
   assert.deepEqual(decode(encode(items), lookup), items);
 });
 
-test("bags saved before fragrances could be added are still read as blends", () => {
-  const legacy = [{ id: "abc123def456", notes: ["rose", "amber", "oud"], size: "30", inscription: "", qty: 2 }];
+test("blends saved before their parts were kept are read as equal parts", () => {
+  const legacy = [{ id: "abc123def456", notes: ["taifi-rose", "amberwood-musk", "black-oud"], size: "60", inscription: "", qty: 2 }];
   const raw = Buffer.from(JSON.stringify(legacy), "utf8").toString("base64url");
   const [item] = decode(raw, lookup);
   assert.equal(item.kind, "blend");
   assert.deepEqual(item.kind === "blend" && item.parts, [1, 1, 1]);
   assert.equal(item.qty, 2);
+});
+
+test("a blend in a size no longer made, or with a fragrance no longer blended, is dropped", () => {
+  const old = [
+    { id: "abc123def456", notes: ["taifi-rose", "black-oud"], size: "50", inscription: "", qty: 1 },
+    { id: "abc123def457", notes: ["rose", "oud"], size: "60", inscription: "", qty: 1 },
+  ];
+  assert.deepEqual(decode(Buffer.from(JSON.stringify(old), "utf8").toString("base64url"), lookup), []);
+});
+
+test("one custom blend is enough for free shipping", () => {
+  assert.equal(shippingFor(toBag(added(blend), lookup).subtotal), 0);
 });
 
 test("lines for fragrances that have left the catalogue are dropped when the cookie is read", () => {

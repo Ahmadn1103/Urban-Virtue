@@ -1,16 +1,18 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- the still shown where WebGL is unavailable */
-import { useEffect, type MouseEvent } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { preload } from "react-dom";
 import { useRouter } from "next/navigation";
-import { ACCORDS } from "@/lib/catalog";
+import { ACCORDS, MAX, SIZES, type Note } from "@/lib/catalog";
 import { FLACON_PRELOAD } from "./flaconAssets";
 
 // The custom blend studio, on gold: the formula on an ivory sheet to the left, the 3D flacon in
-// the middle, the note organ on a second sheet to the right. This renders the frame and its
+// the middle, the organ on a second sheet to the right. This renders the frame and its
 // loading skeletons; blend.js fills and drives it.
-export default function CustomBlend() {
+export default function CustomBlend({ notes }: { notes: Note[] }) {
+  // The organ as it was when the page opened, so a refreshed page never restarts a blend in hand
+  const [organ] = useState(notes);
   const router = useRouter();
   // What the flacon is drawn from, fetched with the page
   FLACON_PRELOAD.forEach(({ href, as }) => preload(href, as === "fetch" ? { as: "fetch", crossOrigin: "anonymous" } : { as: "image" }));
@@ -21,7 +23,7 @@ export default function CustomBlend() {
     let stop: (() => void) | undefined;
     let cancelled = false;
     import("./blend").then(({ startCustomBlend }) => {
-      if (!cancelled) stop = startCustomBlend();
+      if (!cancelled) stop = startCustomBlend({ notes: organ });
     });
     // Start fetching three.js alongside, rather than after blend.js asks for it
     import("./flacon");
@@ -29,7 +31,7 @@ export default function CustomBlend() {
       cancelled = true;
       stop?.();
     };
-  }, []);
+  }, [organ]);
 
   // blend.js renders plain <a> tags (such as "View your bag"): route them client-side
   const onClick = (e: MouseEvent) => {
@@ -53,8 +55,8 @@ export default function CustomBlend() {
                   Your blend
                 </h1>
                 <div className="counter-reset-wrap">
-                  <span className="tier-counter" id="count" aria-label="Notes chosen">
-                    0 of 3
+                  <span className="tier-counter" id="count" aria-label="Fragrances chosen">
+                    0 of {MAX}
                   </span>
                   <button className="reset-btn" id="resetBtn" type="button" disabled>
                     Reset
@@ -88,7 +90,7 @@ export default function CustomBlend() {
               </ol>
 
               <p className="status-narrative" id="status" aria-live="polite">
-                Choose your first note from the organ.
+                Choose your first fragrance from the organ.
               </p>
 
               <div className="accord-box" id="accordBreakdown" aria-label="Accord balance">
@@ -102,15 +104,10 @@ export default function CustomBlend() {
               </div>
 
               <div className="flacon-tier-selector">
-                <span className="price-val" id="price">
-                  $85.00
+                <span className="price-val">{SIZES[0].price}</span>
+                <span className="size-vol">
+                  {SIZES[0].label} {SIZES[0].name.toLowerCase()}
                 </span>
-                <div className="sizes-pill-group" role="group" aria-label="Flacon size" id="sizes" />
-                <div className="sizes-pill-group skel-after" aria-hidden="true">
-                  {[0, 1, 2].map((i) => (
-                    <span key={i} className="size skel-shimmer skel-pill" />
-                  ))}
-                </div>
               </div>
 
               <div className="personalize-box">
@@ -136,10 +133,10 @@ export default function CustomBlend() {
 
           {/* ---------- Centre: the flacon */}
           <div className="stage" id="stageContainer">
-            {/* The chosen notes, named beside the flacon (filled by blend.js) */}
+            {/* The chosen fragrances, named beside the flacon (filled by blend.js) */}
             <div className="botanical-stage" id="botanicalStage" aria-hidden="true" />
 
-            {/* Real-time 3D render (30 / 50 / 100 ml), mounted by flacon.js */}
+            {/* Real-time 3D render, mounted by flacon.js */}
             <div className="bottle" id="bottle" role="img" aria-label="Your flacon, in 3D. Drag to turn it.">
               <div className="bottle-frame" id="frame">
                 <img className="flacon-fallback" src="/hero/flacon-still-2026-v4.webp" alt="" width={720} height={900} />
@@ -161,19 +158,24 @@ export default function CustomBlend() {
               </button>
             </div>
 
+            <div className="organ-find">
+              <label className="sr-only" htmlFor="organGroup">
+                Family
+              </label>
+              <select className="field" id="organGroup" />
+              <label className="sr-only" htmlFor="organSearch">
+                Search the organ
+              </label>
+              <input className="field" type="search" id="organSearch" placeholder="Search" autoComplete="off" />
+            </div>
+
             <ul className="note-grid" id="noteGrid" />
             <ul className="note-grid skel-after" aria-hidden="true">
-              {[0, 1, 2].map((row) => (
-                <li key={row} className="note-row-skel">
-                  <span className="skel-line skel-line-short skel-shimmer" />
-                  <span className="note-row-skel-tiles">
-                    {[0, 1, 2].map((i) => (
-                      <span key={i} className="note skel-shimmer" />
-                    ))}
-                  </span>
-                </li>
+              {Array.from({ length: 12 }, (_, i) => (
+                <li key={i} className="note skel-shimmer" />
               ))}
             </ul>
+            <p className="organ-none" id="organNone" role="status" hidden />
           </aside>
         </div>
       </section>

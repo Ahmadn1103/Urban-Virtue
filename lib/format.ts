@@ -31,7 +31,3 @@ export function dayParts(iso: string): { day: string; month: string; weekday: st
   const parts = Object.fromEntries(PARTS.formatToParts(new Date(iso)).map((p) => [p.type, p.value]));
   return { day: parts.day, month: parts.month, weekday: parts.weekday };
 }
-
-export function isPast(iso: string, now: number): boolean {
-  return Date.parse(iso) < now;
-}

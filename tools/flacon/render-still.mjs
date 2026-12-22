@@ -44,8 +44,8 @@ const OUT = path.resolve(process.argv[2] ?? path.join(ROOT, "public", "hero"));
 // The frame the still is drawn in, in CSS pixels; the picture is twice that each way
 const FRAME = { width: 720, height: 900 };
 
-// As components/home/HeroStage.tsx has it: the 50 ml, its label as the house prints it
-const SIZE = SIZES.filter((z) => z.id === "50");
+// As components/home/HeroStage.tsx has it: the 60 ml, its label as the house prints it
+const SIZE = SIZES;
 
 // The site's fonts, from the build: the Latin files of Oswald and Jost
 const css = readdirSync(path.join(ROOT, ".next", "static", "chunks"))
@@ -79,7 +79,7 @@ window.draw = async ({ sizes }) => {
   const flacon = createFlacon3D({
     host: document.getElementById("host"),
     sizes,
-    sizeId: "50",
+    sizeId: "60",
     logoSrc: "/brand/uv-logo-512.jpg",
     reduceMotion: true,
     still: true,
@@ -94,7 +94,7 @@ window.draw = async ({ sizes }) => {
 };
 // As lib/flaconStills.ts poses a blend: its size, label and perfume, blended and sealed
 window.drawSample = async ({ sizes, sample }) => {
-  const flacon = createFlacon3D({ host: document.getElementById("sample"), sizes, sizeId: "50", reduceMotion: true, still: true });
+  const flacon = createFlacon3D({ host: document.getElementById("sample"), sizes, sizeId: "60", reduceMotion: true, still: true });
   await flacon.ready;
   flacon.setLabel(sample.label);
   flacon.setLiquid(sample.colors, sample.fills, sample.mixed);

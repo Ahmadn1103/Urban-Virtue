@@ -1,6 +1,7 @@
 import Link from "next/link";
 import PendingBar from "@/components/PendingBar";
 import { site } from "@/content/site";
+import SignupForm from "./SignupForm";
 
 const SHOP = [
   { href: "/shop", label: "All fragrances" },
@@ -12,14 +13,13 @@ const SHOP = [
 
 const HOUSE = [
   { href: "/about", label: "About" },
-  { href: "/culture", label: "Art & culture" },
+  { href: "/culture", label: "Portfolio & Collaborations" },
   { href: "/events", label: "Events" },
   { href: "/drops", label: "Drops and letters" },
 ];
 
-// The close of every page (see app/layout.tsx), on gold: the way to the house's letters, the
-// house's name set as large as the page allows, then the ways in. (The site takes no email
-// addresses: the house has no way of writing to them yet. See project.md.)
+// The close of every page (see app/layout.tsx), on gold: the letters sign-up, the house's name
+// set as large as the page allows, then the ways in.
 export default function SiteFooter() {
   return (
     <footer className="site-footer gold">
@@ -29,11 +29,7 @@ export default function SiteFooter() {
             <h2 className="display-l">Letters from the house</h2>
             <p className="lede">New fragrances, limited drops and where to find us in person.</p>
           </div>
-          {/* A button, not a bar: it keeps its own width in the column the form used to fill */}
-          <Link className="btn btn-primary btn-xl" href="/drops#letters" style={{ justifySelf: "start" }}>
-            <PendingBar />
-            Read our letters
-          </Link>
+          <SignupForm source="newsletter" cta="Join the list" hint="Unsubscribe at any time." />
         </div>
 
         <p className="footer-name" aria-hidden="true">

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   THE HOUSE: About, Art & culture, Events and Drops
+   THE HOUSE: About, Portfolio & Collaborations, Events and Drops
    ========================================================================== */
 
 /* ---------- About: the story beside its picture, the emblem set on the picture's corner */
@@ -161,7 +161,66 @@
   }
 }
 
-/* ---------- Art & culture: the portfolio, hung like a wall in three columns */
+/* ---------- Portfolio & Collaborations: what is coming, set large; what has been; then the
+   photographs, hung like a wall in three columns */
+
+.co-section,
+.co-section-head {
+  margin-bottom: clamp(56px, 7vw, 104px);
+}
+
+.co-section > h2 {
+  margin-bottom: clamp(28px, 3.4vw, 44px);
+}
+
+.co-section-head {
+  margin-bottom: clamp(28px, 3.4vw, 44px);
+}
+
+.co-next {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: clamp(36px, 4.4vw, 60px);
+}
+
+.co-feature {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  align-items: center;
+  gap: 24px clamp(32px, 6vw, 96px);
+}
+
+.co-feature.is-plain {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.co-feature .plate-img {
+  aspect-ratio: 4 / 3;
+}
+
+.co-words {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.co-words p {
+  max-width: 54ch;
+}
+
+.co-words .text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (max-width: 900px) {
+  .co-feature {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 
 .cu-wall {
   columns: 3;
@@ -225,12 +284,6 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-}
-
-.cu-sample {
-  position: absolute;
-  left: 12px;
-  top: 12px;
 }
 
 /* An invitation at the foot of a page: the words on one side, one button on the other */
@@ -344,6 +397,11 @@
   font-weight: 500;
   line-height: 1.16;
   text-transform: uppercase;
+}
+
+.dr-form {
+  width: 100%;
+  max-width: 520px;
 }
 
 .dr-hero-pic {

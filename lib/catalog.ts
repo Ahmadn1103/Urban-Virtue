@@ -1,134 +1,26 @@
-/* Urban Virtue: the custom blend studio's notes, flacon sizes and blend arithmetic, shared by
-   the studio (browser) and the bag API (server). The server prices blends from this file, never
-   from what the browser sends.
+/* Urban Virtue: the custom blend's bottle and price, and the blend arithmetic, shared by the studio
+   (browser) and the bag API (server). The server prices blends from this file, never from what the
+   browser sends. The fragrances that can be blended are the house's own, read from Square: see
+   lib/organ.ts.
 
-   TO CONFIRM with the client: the nine notes, their origins and the three flacon prices below
-   are the ones from the demo they approved. They are not taken from the house's price list. */
+   The house bottles its custom blends in one size, 60 ml, at $100 (the client, 22 Dec 2026). To
+   change the price, change it here: nothing else holds it. */
 
-export const NOTES = [
-  {
-    id: "rose",
-    name: "Taifi Rose",
-    family: "Floral",
-    mood: "velvet petals & honeyed dew",
-    origin: "Taif, Saudi Arabia",
-    tier: "heart",
-    color: "#e25c80",
-    accent: "#f48fb1",
-    adj: "Velvet",
-    noun: "Rose",
-    accords: { floral: 85, fresh: 15, woody: 0, oriental: 0, gourmand: 0 },
-  },
-  {
-    id: "bergamot",
-    name: "Calabrian Bergamot",
-    family: "Citrus",
-    mood: "sunlit zest & sparkling peel",
-    origin: "Calabria, Italy",
-    tier: "top",
-    color: "#e89f28",
-    accent: "#ffd54f",
-    adj: "Golden",
-    noun: "Citron",
-    accords: { floral: 0, fresh: 80, woody: 0, oriental: 0, gourmand: 20 },
-  },
-  {
-    id: "oud",
-    name: "Cambodian Oud",
-    family: "Woody",
-    mood: "ancient smoke & dark resin",
-    origin: "Koh Kong, Cambodia",
-    tier: "base",
-    color: "#683925",
-    accent: "#a0522d",
-    adj: "Royal",
-    noun: "Oud",
-    accords: { floral: 0, fresh: 0, woody: 75, oriental: 25, gourmand: 0 },
-  },
-  {
-    id: "vanilla",
-    name: "Bourbon Vanilla",
-    family: "Gourmand",
-    mood: "caramelized pod & silken cream",
-    origin: "Madagascar",
-    tier: "base",
-    color: "#dca74e",
-    accent: "#ffe082",
-    adj: "Silken",
-    noun: "Vanilla",
-    accords: { floral: 10, fresh: 0, woody: 0, oriental: 30, gourmand: 60 },
-  },
-  {
-    id: "lavender",
-    name: "Highland Lavender",
-    family: "Aromatic",
-    mood: "wild herbs & twilight haze",
-    origin: "Provence, France",
-    tier: "top",
-    color: "#896bc8",
-    accent: "#b39ddb",
-    adj: "Twilight",
-    noun: "Lavender",
-    accords: { floral: 40, fresh: 50, woody: 10, oriental: 0, gourmand: 0 },
-  },
-  {
-    id: "seasalt",
-    name: "Atlantic Sea Salt",
-    family: "Fresh",
-    mood: "coastal breeze & mineral tide",
-    origin: "Brittany, France",
-    tier: "top",
-    color: "#3fa7ba",
-    accent: "#80deea",
-    adj: "Azure",
-    noun: "Tide",
-    accords: { floral: 0, fresh: 90, woody: 10, oriental: 0, gourmand: 0 },
-  },
-  {
-    id: "sandalwood",
-    name: "Sudanese Sandalwood",
-    family: "Woody",
-    mood: "creamy timber & sacred warmth",
-    origin: "Sudan",
-    tier: "base",
-    color: "#ba7b43",
-    accent: "#ffcc80",
-    adj: "Imperial",
-    noun: "Sandal",
-    accords: { floral: 0, fresh: 0, woody: 70, oriental: 20, gourmand: 10 },
-  },
-  {
-    id: "amber",
-    name: "Gilded Amber",
-    family: "Oriental",
-    mood: "molten glow & balsamic warmth",
-    origin: "Socotra Island",
-    tier: "heart",
-    color: "#c96218",
-    accent: "#ffab91",
-    adj: "Gilded",
-    noun: "Amber",
-    accords: { floral: 10, fresh: 0, woody: 20, oriental: 70, gourmand: 0 },
-  },
-  {
-    id: "vetiver",
-    name: "Haitian Vetiver",
-    family: "Earthy",
-    mood: "verdant roots & petrichor rain",
-    origin: "Les Cayes, Haiti",
-    tier: "heart",
-    color: "#547e3f",
-    accent: "#a5d6a7",
-    adj: "Verdant",
-    noun: "Vetiver",
-    accords: { floral: 0, fresh: 30, woody: 60, oriental: 10, gourmand: 0 },
-  },
-];
+// One fragrance as the studio's organ shows it (lib/organ.ts makes these from the shop's collection)
+export type Note = {
+  id: string; // the fragrance's address in the shop: "taifi-rose"
+  name: string;
+  group: string; // the family it is listed under: "Single Notes"
+  family: string; // its strongest accord: "Floral"
+  detail: string; // a few of its notes: "Bergamot, Leather"
+  color: string;
+  adj: string; // the words a blend is named from: "Velvet" ... "Rose"
+  noun: string;
+  accords: Accords;
+};
 
 export const SIZES = [
-  { id: "30", label: "30 ml", volume: "1.0 FL. OZ.", name: "Travel Flacon", price: "$48.00", rawPrice: 48 },
-  { id: "50", label: "50 ml", volume: "1.7 FL. OZ.", name: "Signature Flacon", price: "$85.00", rawPrice: 85 },
-  { id: "100", label: "100 ml", volume: "3.4 FL. OZ.", name: "Grand Flacon", price: "$145.00", rawPrice: 145 },
+  { id: "60", label: "60 ml", volume: "2.0 FL. OZ.", name: "Extrait de Parfum", price: "$100.00", rawPrice: 100 },
 ];
 
 export const MIN = 2;
@@ -137,33 +29,25 @@ export const MAX = 3;
 export const INSCRIPTION_MAX = 24;
 export const MAX_QTY = 10; // per formula in the bag
 
-export type Note = (typeof NOTES)[number];
 export type Size = (typeof SIZES)[number];
-
-export function findNote(id: string): Note | undefined {
-  return NOTES.find((n) => n.id === id);
-}
 
 export function findSize(id: string): Size | undefined {
   return SIZES.find((z) => z.id === id);
 }
 
 // "Velvet Rose", or the patron's inscription when they've written one
-export function formulaName(notes: Note[], inscription?: string): string {
+export function formulaName(notes: Pick<Note, "adj" | "noun">[], inscription?: string): string {
   const custom = inscription ? inscription.trim() : "";
   if (custom) return custom;
   if (!notes.length) return "Your Blend";
   return notes[0].adj + " " + notes[notes.length - 1].noun;
 }
 
-// Stable two-digit formula number derived from the note order
-export function formulaNumber(notes: Note[]): string {
+// Stable two-digit formula number, from the fragrances in the order they were poured
+export function formulaNumber(notes: Pick<Note, "id">[]): string {
   let n = 0;
-  notes.forEach((c) => {
-    n = n * 7 + NOTES.indexOf(c) + 1;
-  });
-  n = (n % 97) + 1;
-  return (n < 10 ? "0" : "") + n;
+  for (const ch of notes.map((c) => c.id).join("+")) n = (n * 31 + ch.charCodeAt(0)) % 9973;
+  return String((n % 97) + 1).padStart(2, "0");
 }
 
 // ---------- Parts
@@ -245,16 +129,27 @@ export function accordsOf(notes: { accords: Accords }[], parts?: number[]): Acco
   return Object.fromEntries(keys.map((k, i) => [k, out[i]])) as Accords;
 }
 
-// Note line printed on the flacon label, e.g. "Bergamot · Rose · Cambodian Oud"
+// The blend's fragrances in a line: "Taifi Rose · Amberwood Musk · Sandalwood"
 export function labelNotes(notes: { name: string }[]): string {
-  return notes
-    .map((c) => c.name.replace("Calabrian ", "").replace("Bourbon ", "").replace("Taifi ", ""))
-    .join(" · ");
+  return notes.map((c) => c.name).join(" · ");
 }
 
 export function formatPrice(dollars: number): string {
   return "$" + dollars.toFixed(2);
 }
 
-// Sample sealed blend shown in the shop's custom-studio hero and card (50 ml)
-export const SAMPLE_BLEND: Note[] = ["rose", "amber", "oud"].map((id) => findNote(id)!);
+/* The blend the home page's flacon composes: three of the house's single-note oils, by their
+   addresses in the shop. Written out here because the flacon is filled before anything is read from
+   Square. The names and colours are the ones lib/organ.ts gives them (tests/organ.test.ts checks). */
+export const HERO_BLEND = [
+  { id: "lavender", name: "Lavender", color: "#896bc8", adj: "Twilight", noun: "Lavender", parts: 1 },
+  { id: "taifi-rose", name: "Taifi Rose", color: "#e25c80", adj: "Velvet", noun: "Rose", parts: 2 },
+  { id: "sandalwood", name: "Sandalwood", color: "#ba7b43", adj: "Imperial", noun: "Sandal", parts: 2 },
+];
+
+// The blend in the studio's still picture (tools/flacon/render-still.mjs draws it)
+export const SAMPLE_BLEND = [
+  { name: "Taifi Rose", color: "#e25c80", adj: "Velvet", noun: "Rose" },
+  { name: "Amber", color: "#c96218", adj: "Gilded", noun: "Amber" },
+  { name: "Oud", color: "#683925", adj: "Royal", noun: "Oud" },
+];

@@ -1,21 +1,22 @@
 /* Urban Virtue: links to a blend.
    A blend can be written into the studio's address, so it can be shared, bookmarked or opened
-   from elsewhere on the site:  /custom-studio?notes=lavender,rose,sandalwood&parts=1,2,2
+   from elsewhere on the site:  /custom-studio?notes=lavender,taifi-rose,sandalwood&parts=1,2,2
    Pure, and tolerant: anything in a link that doesn't make sense is dropped. */
 
-import { INSCRIPTION_MAX, MAX, cleanParts, findNote, findSize } from "./catalog";
+import { INSCRIPTION_MAX, MAX, SIZES, cleanParts, findSize } from "./catalog";
 
 export type BlendLink = { notes: string[]; parts: number[]; size: string; name: string };
 
-const DEFAULT_SIZE = "50";
+const DEFAULT_SIZE = SIZES[0].id;
 
-export function parseBlendQuery(search: string): BlendLink {
+// `known` says whether a fragrance is one that can be blended today
+export function parseBlendQuery(search: string, known: (id: string) => boolean): BlendLink {
   const q = new URLSearchParams(search);
 
   const notes: string[] = [];
   for (const id of (q.get("notes") ?? "").split(",")) {
     if (notes.length >= MAX) break;
-    if (findNote(id) && !notes.includes(id)) notes.push(id);
+    if (known(id) && !notes.includes(id)) notes.push(id);
   }
 
   const size = q.get("size") ?? "";

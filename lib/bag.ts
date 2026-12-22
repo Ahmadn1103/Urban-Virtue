@@ -19,6 +19,7 @@ import {
   type NewItem,
   type StoredItem,
 } from "./bag-core";
+import { toNotes } from "./organ";
 import { getProducts } from "./products";
 
 import { SquareError } from "./square";
@@ -37,8 +38,11 @@ const COOKIE_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
    an error) rather than going on with an empty catalogue, which would drop every fragrance from
    the shopper's bag the next time the cookie is written. */
 async function getLookup(): Promise<Lookup> {
-  const bySlug = new Map((await getProducts()).map((p) => [p.slug, p]));
+  const products = await getProducts();
+  const bySlug = new Map(products.map((p) => [p.slug, p]));
+  const notes = new Map(toNotes(products).map((n) => [n.id, n]));
   return {
+    note: (id) => notes.get(id),
     product(slug) {
       const p = bySlug.get(slug);
       return p && { slug: p.slug, name: p.name, image: p.image, soldOut: p.soldOut, variants: p.variants };

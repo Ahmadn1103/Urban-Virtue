@@ -20,8 +20,10 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 const SWAP_TIME = 1.15; // seconds for one half-turn of the size carousel
 const CAP_TIME = 0.9; // seconds for the cap to glide off, or back on
 
-// The photographed flacon is the 30 ml. The larger ones are the same flacon, scaled by volume.
-const SCALE = { 30: 1, 50: Math.cbrt(50 / 30), 100: Math.cbrt(100 / 30) };
+// How large each size stands in the frame. The house bottles its blends in the 60 ml alone (the
+// photographed flacon), drawn at the scale the site's stills were rendered at, so the live flacon
+// lines up with them. FRAME is the scale the camera leaves room for.
+const SCALE = { 60: Math.cbrt(50 / 30), FRAME: Math.cbrt(100 / 30) };
 
 // How many of the screen's own pixels a flacon may fill. It is drawn at the screen's full
 // density, and more when the page is zoomed (browser zoom, or a pinch), so the label stays sharp
@@ -769,7 +771,7 @@ export function createFlacon3D({ host, sizes, sizeId, reduceMotion, still = fals
   const volumes = {};
   sizes.forEach((z) => (volumes[z.id] = z.label.toUpperCase() + " · " + z.volume));
   const flacons = {};
-  let activeId = flacons[sizeId] !== undefined || order.includes(sizeId) ? sizeId : order.includes("50") ? "50" : order[0];
+  let activeId = flacons[sizeId] !== undefined || order.includes(sizeId) ? sizeId : order[0];
   let active = null;
   let shape = null;
 
@@ -1069,7 +1071,7 @@ export function createFlacon3D({ host, sizes, sizeId, reduceMotion, still = fals
     const sway = 1 - THREE.MathUtils.smoothstep(life - lastActivity, REST_AFTER - 4, REST_AFTER);
 
     const own = active.a.frameH;
-    frameH = damp(frameH, frameOf("100", shape) * 0.25 + own * 0.75, 5, dt);
+    frameH = damp(frameH, frameOf("FRAME", shape) * 0.25 + own * 0.75, 5, dt);
     const viewH = frameH / 0.86;
 
     const radius = viewH * camera.aspect * 0.3;
@@ -1322,7 +1324,7 @@ export function createFlacon3D({ host, sizes, sizeId, reduceMotion, still = fals
         tier.color.copy(tier.goal);
       });
       capLift = capFrom = capTo = capOpen ? 1 : 0;
-      frameH = frameOf("100", shape) * 0.25 + active.a.frameH * 0.75;
+      frameH = frameOf("FRAME", shape) * 0.25 + active.a.frameH * 0.75;
       pourAt = shakeAt = pingAt = shineAt = -1;
       stream.visible = false;
       step(0);

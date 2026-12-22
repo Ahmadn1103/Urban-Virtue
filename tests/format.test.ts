@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dayParts, formatDay, formatDayYear, formatTime, isPast } from "@/lib/format";
+import { dayParts, formatDay, formatDayYear, formatTime } from "@/lib/format";
 
 // Dates are always shown in Washington, DC time, whatever the server's or the visitor's zone
 
@@ -24,10 +24,4 @@ test("formatTime gives the hour and says it is Eastern time", () => {
 
 test("dayParts splits a date for a calendar-style block", () => {
   assert.deepEqual(dayParts("2026-12-12T12:00:00-05:00"), { day: "12", month: "Dec", weekday: "Saturday" });
-});
-
-test("isPast compares a date with the moment given", () => {
-  const now = Date.parse("2026-11-24T12:00:00-05:00");
-  assert.equal(isPast("2026-10-03T17:00:00-04:00", now), true);
-  assert.equal(isPast("2026-12-12T12:00:00-05:00", now), false);
 });

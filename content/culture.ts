@@ -1,22 +1,19 @@
-/* Urban Virtue: the portfolio shown on the Art & culture page.
+/* Urban Virtue: the pictures on the Portfolio & Collaborations page. The
+   collaborations above them are added by the house in Square: see lib/happenings.ts.
 
    The "Photograph" entries are real: each is the picture the house made for one of its own
    fragrances, and the one collaboration credit comes from that fragrance's own description.
-   Captions say only what the picture shows.
-
-   TO REPLACE: the house has not sent its projects, collaborations and activations yet, so the
-   two entries at the end are samples (each shows a "Sample" tag on the site). */
+   Captions say only what the picture shows. */
 
 export type Work = {
   slug: string;
   title: string;
-  kind: "Photograph" | "Collaboration" | "Activation" | "Project";
+  kind: "Photograph" | "Collaboration";
   image: string;
   alt: string;
   caption: string;
   product?: string; // slug of the fragrance it was made for
   shape: "tall" | "wide" | "square"; // how it hangs on the wall
-  sample?: boolean;
 };
 
 export const WORKS: Work[] = [
@@ -99,25 +96,5 @@ export const WORKS: Work[] = [
     caption: "Blue light and a Virginia cap, photographed for VA Tobacco Co.",
     product: "va-tobacco-co-by-urban-virtue",
     shape: "square",
-  },
-  {
-    slug: "sample-collaboration",
-    title: "A collaboration with a local artist",
-    kind: "Collaboration",
-    image: "/images/06_pspice-by-urban-virtue.webp",
-    alt: "A hand holding a perfume bottle in front of a painted magenta wall",
-    caption: "Who it was with, what was made, and when.",
-    shape: "square",
-    sample: true,
-  },
-  {
-    slug: "sample-activation",
-    title: "A pop-up or activation",
-    kind: "Activation",
-    image: "/images/07_one-and-only-by-gissah.webp",
-    alt: "A hand holding a perfume bottle on a city avenue",
-    caption: "Where it was held, who came, and what people took home.",
-    shape: "square",
-    sample: true,
   },
 ];

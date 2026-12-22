@@ -10,7 +10,6 @@ import {
   MAX_QTY,
   MIN,
   cleanParts,
-  findNote,
   findSize,
   formulaName,
   formulaNumber,
@@ -29,7 +28,10 @@ export type ProductLite = {
   variants: Variant[];
 };
 
-export type Lookup = { product(slug: string): ProductLite | undefined };
+export type Lookup = {
+  product(slug: string): ProductLite | undefined;
+  note(id: string): Note | undefined; // a fragrance that can be blended (lib/organ.ts)
+};
 
 // ---------- What is stored
 
@@ -50,7 +52,7 @@ export type NewItem = Omit<StoredBlend, "id"> | Omit<StoredProduct, "id">;
 
 // ---------- What pages are given
 
-export type BagNote = Pick<Note, "id" | "name" | "tier" | "color" | "family">;
+export type BagNote = Pick<Note, "id" | "name" | "color" | "family">;
 
 type LineBase = {
   id: string;
@@ -91,10 +93,10 @@ function cleanInscription(raw: unknown): string {
     .slice(0, INSCRIPTION_MAX);
 }
 
-function validNotes(raw: unknown): string[] | null {
+function validNotes(raw: unknown, lookup: Lookup): string[] | null {
   if (!Array.isArray(raw)) return null;
   if (raw.length < MIN || raw.length > MAX) return null;
-  if (!raw.every((id) => typeof id === "string" && findNote(id))) return null;
+  if (!raw.every((id) => typeof id === "string" && lookup.note(id))) return null;
   if (new Set(raw).size !== raw.length) return null;
   return raw as string[];
 }
@@ -126,8 +128,8 @@ export function parseAdd(body: unknown, lookup: Lookup): { item: NewItem } | { e
     return { item: { kind: "product", slug: product.slug, variant: b.variant, qty } };
   }
 
-  const notes = validNotes(b.notes);
-  if (!notes) return { error: `Choose ${MIN} to ${MAX} different notes from the organ.` };
+  const notes = validNotes(b.notes, lookup);
+  if (!notes) return { error: `Choose ${MIN} to ${MAX} different fragrances from the organ.` };
   if (typeof b.size !== "string" || !findSize(b.size)) return { error: "Choose a flacon size." };
   return {
     item: {
@@ -216,7 +218,7 @@ export function decode(raw: string | undefined, lookup: Lookup): StoredItem[] {
     }
 
     // Blends, including bags saved before fragrances could be added (those rows have no "kind")
-    const notes = validNotes(r.notes);
+    const notes = validNotes(r.notes, lookup);
     if (!notes || typeof r.size !== "string" || !findSize(r.size)) continue;
     items.push({
       kind: "blend",
@@ -257,16 +259,17 @@ function toLine(item: StoredItem, lookup: Lookup): BagLine | null {
     };
   }
 
-  const notes = item.notes.map((id) => findNote(id)!);
-  const size = findSize(item.size)!;
+  const notes = item.notes.map((id) => lookup.note(id)).filter((n) => n !== undefined);
+  const size = findSize(item.size);
+  if (!size || notes.length !== item.notes.length) return null;
   const total = (cents(size.rawPrice) * item.qty) / 100;
   return {
     kind: "blend",
     id: item.id,
     name: formulaName(notes, item.inscription),
-    detail: size.label + " flacon",
+    detail: size.label + " " + size.name.toLowerCase(),
     formulaNo: formulaNumber(notes),
-    notes: notes.map(({ id, name, tier, color, family }) => ({ id, name, tier, color, family })),
+    notes: notes.map(({ id, name, color, family }) => ({ id, name, color, family })),
     parts: item.parts,
     size: { id: size.id, label: size.label, volume: size.volume, name: size.name },
     inscription: item.inscription,

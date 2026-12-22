@@ -5,8 +5,8 @@ import { orderLines, paymentLinkRequest, shippingFor, toCents } from "@/lib/chec
 
 const bag: Bag = {
   count: 3,
-  subtotal: 164.98,
-  subtotalLabel: "$164.98",
+  subtotal: 179.98,
+  subtotalLabel: "$179.98",
   items: [
     {
       kind: "product",
@@ -26,20 +26,20 @@ const bag: Bag = {
       kind: "blend",
       id: "aaaaaa000002",
       name: "Velvet Night",
-      detail: "50 ml flacon",
+      detail: "60 ml extrait de parfum",
       formulaNo: "09",
       notes: [
-        { id: "rose", name: "Taifi Rose", tier: "heart", color: "#e25c80", family: "Floral" },
-        { id: "oud", name: "Cambodian Oud", tier: "base", color: "#683925", family: "Woody" },
+        { id: "rose", name: "Taifi Rose", color: "#e25c80", family: "Floral" },
+        { id: "oud", name: "Cambodian Oud", color: "#683925", family: "Woody" },
       ],
       parts: [2, 1],
-      size: { id: "50", label: "50 ml", volume: "1.7 FL. OZ.", name: "Signature Flacon" },
+      size: { id: "60", label: "60 ml", volume: "2.0 FL. OZ.", name: "Extrait de Parfum" },
       inscription: "Velvet Night",
       qty: 1,
-      unitPrice: 85,
-      lineTotal: 85,
-      unitPriceLabel: "$85.00",
-      lineTotalLabel: "$85.00",
+      unitPrice: 100,
+      lineTotal: 100,
+      unitPriceLabel: "$100.00",
+      lineTotalLabel: "$100.00",
     },
   ],
 };
@@ -59,13 +59,22 @@ test("a custom blend's order line carries the recipe the perfumer needs", () => 
   const line = orderLines(bag)[1];
   assert.ok("name" in line);
   assert.equal(line.name, "Custom blend: Velvet Night");
-  assert.equal(line.variation_name, "50 ml flacon");
+  assert.equal(line.variation_name, "60 ml extrait de parfum");
   assert.equal(line.quantity, "1");
-  assert.deepEqual(line.base_price_money, { amount: 8500, currency: "USD" });
+  assert.deepEqual(line.base_price_money, { amount: 10000, currency: "USD" });
   assert.equal(
     line.note,
     "Formula No. 09. 2 parts Taifi Rose, 1 part Cambodian Oud. Inscription: Velvet Night",
   );
+});
+
+test("a fragrance whose name ends in a full stop does not double it in the recipe", () => {
+  const line = structuredClone(bag.items[1]);
+  assert.ok(line.kind === "blend");
+  line.notes[1].name = "VA Tobacco Co.";
+  line.inscription = "";
+  const [sent] = orderLines({ ...bag, items: [line] });
+  assert.ok("note" in sent && sent.note.endsWith("1 part VA Tobacco Co."));
 });
 
 test("the payment link request asks Square to collect the shipping address and return to the site", () => {
@@ -85,11 +94,11 @@ test("the payment link request asks Square to collect the shipping address and r
 });
 
 test("shipping is the flat fee below the free threshold and nothing from it up", () => {
-  const rule = { fee: 8, freeOver: 100 };
-  assert.equal(shippingFor(19.99, rule), 8);
-  assert.equal(shippingFor(99.99, rule), 8);
+  const rule = { fee: 9, freeOver: 100 };
+  assert.equal(shippingFor(19.99, rule), 9);
+  assert.equal(shippingFor(99.99, rule), 9);
   assert.equal(shippingFor(100, rule), 0);
-  assert.equal(shippingFor(164.98, rule), 0);
+  assert.equal(shippingFor(179.98, rule), 0);
   assert.equal(shippingFor(0, rule), 0);
 });
 
@@ -100,12 +109,12 @@ test("the payment link request carries the house's taxes and the shipping fee", 
     redirectUrl: "https://www.urbanvirtue.co/checkout/confirmation",
     idempotencyKey: "key-2",
     taxIds: ["TAX_DC"],
-    shipping: 8,
+    shipping: 9,
   });
   assert.deepEqual(body.order.taxes, [{ uid: "tax-1", catalog_object_id: "TAX_DC", scope: "ORDER" }]);
   assert.deepEqual(body.checkout_options.shipping_fee, {
     name: "Shipping",
-    charge: { amount: 800, currency: "USD" },
+    charge: { amount: 900, currency: "USD" },
   });
 });
 

@@ -80,7 +80,7 @@ export default function DropsPage() {
             ))}
           </ul>
         ) : (
-          <p className="empty-note">The first letter has not gone out yet. It will be kept here to read.</p>
+          <p className="empty-note">The first letter has not gone out yet. Join the list below to receive it.</p>
         )}
       </section>
     </main>

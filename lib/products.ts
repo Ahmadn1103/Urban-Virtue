@@ -8,8 +8,10 @@
    reads Square through lib/square.ts, which caches the catalogue for five minutes. Without Square
    keys (test mode) the collection is empty. Server-only. Client components may `import type`. */
 
+import { isHappening } from "./happenings";
 import { listCatalog, type CatalogObject } from "./square";
 import { isSquareImage } from "./square-images";
+import { isShouting, slugify, stripHtml, titleCase } from "./text";
 import { fromPrice, money, toVariant, type Variant } from "./variants";
 
 // Stands in for a fragrance Square has no photograph of
@@ -42,36 +44,6 @@ export type Product = {
 };
 
 // ---------- Text helpers
-
-const SMALL_WORDS = new Set(["and", "of", "the", "by", "for", "de", "du"]);
-const KEEP_UPPER = new Set(["VA", "UV", "AKA"]);
-
-function titleCase(raw: string): string {
-  return raw
-    .trim()
-    .split(/\s+/)
-    .map((word, i) => {
-      const bare = word.replace(/[^A-Za-z]/g, "");
-      if (KEEP_UPPER.has(bare)) return word;
-      const lower = word.toLowerCase();
-      if (i > 0 && SMALL_WORDS.has(lower)) return lower;
-      return lower.replace(/[a-z]/, (ch) => ch.toUpperCase());
-    })
-    .join(" ");
-}
-
-export function slugify(s: string): string {
-  return s
-    .toLowerCase()
-    .replace(/&/g, "and")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-}
-
-function isShouting(s: string): boolean {
-  const letters = s.replace(/[^A-Za-z]/g, "");
-  return letters.length >= 3 && letters === letters.toUpperCase();
-}
 
 function splitList(s: string): string[] {
   return s
@@ -157,6 +129,7 @@ function toProduct(item: CatalogObject, byId: Map<string, CatalogObject>, locati
   if (!data?.name || data.is_archived || item.is_deleted) return null;
   if (data.ecom_visibility && OFFLINE.has(data.ecom_visibility)) return null;
   if (data.product_type === "APPOINTMENTS_SERVICE") return null;
+  if (isHappening(item, byId)) return null; // an event or a collaboration: see lib/happenings.ts
   if (!atLocation(item, locationId)) return null;
 
   // Sizes: priced, sellable variations at this location, in Square's order
@@ -233,16 +206,6 @@ function toProduct(item: CatalogObject, byId: Map<string, CatalogObject>, locati
       .join(" ")
       .toLowerCase(),
   };
-}
-
-function stripHtml(html: string): string {
-  return html
-    .replace(/<br\s*\/?>|<\/p>/gi, " ")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'");
 }
 
 /* The collection from a Square catalogue: products sorted by name, each with a slug unique in the

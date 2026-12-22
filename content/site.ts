@@ -30,16 +30,17 @@ export const site = {
   booking: "https://book.squareup.com/appointments/imaratj8bkmlpb/location/LF6KBXEHKBXR2/services",
 
   /* Sample content
-     Events, drops, letters and some portfolio entries are waiting on material from the client.
+     Drops and letters are waiting on material from the client.
      Until it arrives, entries marked `sample: true` in content/*.ts stand in so each layout can
      be reviewed, and every one of them carries a visible "Sample" tag.
      Set this to false to hide them all: the sections then show their empty states. */
   showSamples: false,
 
   /* Shipping on website orders, in dollars: a flat fee, waived when the bag's subtotal reaches
-     freeOver. TO CONFIRM with the client: these two amounts. Sales tax is not set here: checkout
-     applies whatever taxes are switched on in the house's Square account. */
-  shipping: { fee: 8, freeOver: 100 },
+     freeOver, so one $100 custom blend ships free. Both amounts are the client's (22 Dec 2026).
+     Sales tax is not set here: checkout applies whatever taxes are switched on in the house's
+     Square account. */
+  shipping: { fee: 9, freeOver: 100 },
 } as const;
 
 export type NavItem = { href: string; label: string };
@@ -51,7 +52,7 @@ export const NAV: NavItem[] = [
   { href: "/custom-studio", label: "Custom blend" },
   { href: "/drops", label: "Drops" },
   { href: "/about", label: "About" },
-  { href: "/culture", label: "Art & culture" },
+  { href: "/culture", label: "Portfolio" },
   { href: "/events", label: "Events" },
 ];
 

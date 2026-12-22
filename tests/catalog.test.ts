@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MAX_PARTS, accordsOf, cleanParts, findNote, mixColor, partsLabel, shares, tierFills } from "@/lib/catalog";
+import { MAX_PARTS, accordsOf, cleanParts, mixColor, partsLabel, shares, tierFills } from "@/lib/catalog";
 
-const note = (id: string) => findNote(id)!;
+const NOTES = {
+  rose: { name: "Taifi Rose", accords: { floral: 85, fresh: 15, woody: 0, oriental: 0, gourmand: 0 } },
+  oud: { name: "Cambodian Oud", accords: { floral: 0, fresh: 0, woody: 75, oriental: 25, gourmand: 0 } },
+};
+const note = (id: keyof typeof NOTES) => NOTES[id];
 
 test("shares turns parts into fractions of the whole", () => {
   assert.deepEqual(shares([1, 2, 1]), [0.25, 0.5, 0.25]);

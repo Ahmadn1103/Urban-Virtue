@@ -227,7 +227,13 @@
   line-height: 1.25;
 }
 
+.slot-name > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .slot-name .bead {
+  flex-shrink: 0;
   width: 12px;
   height: 12px;
   margin-top: 3px;
@@ -381,55 +387,9 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-.sizes-pill-group {
-  display: flex;
-  gap: 4px;
-}
-
-.size {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-width: 72px;
-  min-height: 48px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: var(--surface);
-  line-height: 1.15;
-  transition: background-color var(--quick) var(--ease), color var(--quick) var(--ease),
-    transform 120ms var(--ease);
-}
-
 .size-vol {
   font-size: var(--t-small);
   font-weight: 500;
-}
-
-.size-pr {
-  font-size: 0.8125rem;
-  color: var(--ink-soft);
-  font-variant-numeric: tabular-nums;
-}
-
-@media (hover: hover) {
-  .size:hover {
-    background: var(--surface-2);
-  }
-}
-
-.size:active {
-  transform: scale(0.96);
-  transition-duration: 0s;
-}
-
-.size[aria-pressed="true"] {
-  background: var(--navy-800);
-  color: var(--ivory-50);
-}
-
-.size[aria-pressed="true"] .size-pr {
-  color: inherit;
 }
 
 /* Name for the label */
@@ -655,6 +615,22 @@
   gap: 12px;
 }
 
+/* The family that is open, and the search across them all */
+.organ-find {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 4px;
+}
+
+.organ-find .field {
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.organ-none {
+  color: var(--ink-soft);
+}
+
 .note-grid {
   list-style: none;
   margin: 0;
@@ -664,7 +640,7 @@
   gap: 4px;
 }
 
-/* A row heading: top, heart or base */
+/* A family's heading, when more than one is showing */
 .note-tier {
   grid-column: 1 / -1;
   display: flex;
@@ -685,11 +661,6 @@
   font-weight: 500;
   line-height: 1.2;
   text-transform: uppercase;
-}
-
-.note-tier small {
-  font-size: 0.8125rem;
-  color: var(--ink-soft);
 }
 
 .note {
@@ -795,26 +766,8 @@
   display: none;
 }
 
-.skel-pill {
-  min-width: 72px;
-  min-height: 48px;
-  border-radius: 999px;
-}
-
 .skel-btn {
   width: 100%;
-}
-
-.note-row-skel {
-  grid-column: 1 / -1;
-  display: grid;
-  gap: 8px;
-}
-
-.note-row-skel-tiles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
 }
 
 /* ---------- Below the studio */
@@ -975,6 +928,19 @@
     min-height: 600px;
   }
 
+  /* The organ is as tall as the flacon, and a long family scrolls inside it */
+  .notes-console {
+    align-self: start;
+    max-height: max(600px, calc(100svh - var(--chrome-h, 120px) - 40px));
+  }
+
+  .note-grid {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
   /* The canvas spans the whole centre column, so the size carousel is never clipped */
   .bottle {
     width: 100%;
@@ -999,10 +965,6 @@
 
   .accord-box {
     gap: 5px;
-  }
-
-  .size {
-    min-height: 44px;
   }
 
   .personalize-box .field {
