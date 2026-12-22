@@ -5,7 +5,10 @@
 // (tools/bottle-2026), and its label's print, lifted from the same photographs
 export const BOTTLE_2026 = {
   model: "/hero/bottle-2026.glb",
-  label: "/hero/bottle-2026-label.webp",
+  // its label's print, 2048 wide so it stays sharp up close (AVIF, 120 KB); the 1024-wide
+  // WebP stands in where AVIF cannot be read
+  label: "/hero/bottle-2026-label-2048.avif",
+  labelFallback: "/hero/bottle-2026-label.webp",
   // the light tent its gold reflects (tools/bottle-2026/bake-tent.mjs)
   env: "/hero/tent-env-v2.webp",
 };

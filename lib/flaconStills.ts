@@ -15,7 +15,7 @@ export type FlaconLook = {
   width?: number; // CSS px of the 3:4 frame (default 180, the bag card); rendered at 2x
 };
 
-const VERSION = "10"; // bump when the flacon's look changes, to drop stale stills
+const VERSION = "11"; // bump when the flacon's look changes, to drop stale stills
 const STORE_PREFIX = "uv_still:";
 const memory = new Map<string, string>();
 

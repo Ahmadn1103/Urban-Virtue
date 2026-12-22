@@ -23,8 +23,11 @@ const CAP_TIME = 0.9; // seconds for the cap to glide off, or back on
 // The photographed flacon is the 30 ml. The larger ones are the same flacon, scaled by volume.
 const SCALE = { 30: 1, 50: Math.cbrt(50 / 30), 100: Math.cbrt(100 / 30) };
 
-// See flacon3d.js: how many of the screen's own pixels a live flacon may fill
-const FINE = 1.3e6;
+// How many of the screen's own pixels a flacon may fill. It is drawn at the screen's full
+// density, and more when the page is zoomed (browser zoom, or a pinch), so the label stays sharp
+// up close; within this many pixels. Where the pixels are coarse each is traced with four rays,
+// where they are fine with one: the work stays about the same, the picture gets sharper.
+const FINE = 4.5e6;
 
 /* ---------- The model
    A GLB written by tools/bottle-2026 (Blender, then pack.mjs): four meshes in widths of the
@@ -90,7 +93,11 @@ function loadArt() {
     const img = new Image();
     img.decoding = "async";
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("The label's print did not arrive"));
+    // AVIF first; a browser that cannot read it gets the smaller WebP
+    img.onerror = () => {
+      if (img.src.endsWith(BOTTLE_2026.labelFallback)) reject(new Error("The label's print did not arrive"));
+      else img.src = BOTTLE_2026.labelFallback;
+    };
     img.src = BOTTLE_2026.label;
   });
   return artLoading;
@@ -622,10 +629,12 @@ export function createFlacon3D({ host, sizes, sizeId, reduceMotion, still = fals
   canvas.setAttribute("aria-hidden", "true");
 
   const dpr = window.devicePixelRatio || 1;
+  // Read again on every resize: browser zoom changes the density, a pinch the viewport's scale
   const ratioFor = (w, h) => {
-    const within = Math.sqrt((still ? FINE * 2 : FINE) / Math.max(1, w * h));
-    if (still) return Math.min(3, Math.max(2, dpr), Math.max(2, within));
-    return Math.max(1, Math.min(dpr, 3, Math.max(1.5, within)));
+    const zoom = window.visualViewport ? Math.max(1, window.visualViewport.scale) : 1;
+    const wanted = still ? Math.max(2, window.devicePixelRatio || 1) : Math.min(4, (window.devicePixelRatio || 1) * zoom);
+    const within = Math.sqrt(FINE / Math.max(1, w * h));
+    return Math.max(1, Math.min(wanted, within));
   };
   const touch = !!window.matchMedia && matchMedia("(pointer: coarse)").matches;
   const renderer = new THREE.WebGLRenderer({
@@ -679,7 +688,8 @@ export function createFlacon3D({ host, sizes, sizeId, reduceMotion, still = fals
   // so type set on it stays sharp when the flacon is seen up close
   const LABEL_W = 1024;
   const LABEL_H = 1447;
-  const LABEL_SCALE = 1.5;
+  // twice on a desktop, where the page can be zoomed far in; half as large again on a phone
+  const LABEL_SCALE = touch ? 1.5 : 2;
   const labelCanvas = document.createElement("canvas");
   labelCanvas.width = Math.round(LABEL_W * LABEL_SCALE);
   labelCanvas.height = Math.round(LABEL_H * LABEL_SCALE);
@@ -727,7 +737,7 @@ export function createFlacon3D({ host, sizes, sizeId, reduceMotion, still = fals
         uPumpB: { value: new THREE.Vector3() },
         uShine: { value: 0 },
         // Rays a pixel: four where the screen's pixels are coarse, one on a dense phone screen
-        uSamples: { value: still || (!touch && dpr < 2.5) ? 4 : 1 },
+        uSamples: { value: 4 },
       },
     }),
   };
@@ -837,44 +847,32 @@ export function createFlacon3D({ host, sizes, sizeId, reduceMotion, still = fals
     labelCtx.fillText("Extrait de Parfum", 498, 1374);
 
     // A blend of one's own carries its name on a navy tag in the clear space between
-    // "Perfumery" and "Extrait de Parfum", in gold, as large as the space allows. The house's
-    // own flacon, unnamed, is left as it is printed.
+    // "Perfumery" and "Extrait de Parfum", in gold, as large as the space allows: the name only,
+    // so it can be read at the size the flacon is seen (its notes are named beside it). The
+    // house's own flacon, unnamed, is left as it is printed.
     const name = (labelText.name || "").trim().toUpperCase();
     if (name) {
-      const notes = (labelText.notes || "").trim();
       const cx = 505;
       const w = 556;
       // One line if it can be set large; otherwise two, broken at the space nearest the middle
       let lines = [name];
-      if (fit(name, 64, 20, w - 56, 600, 3) < 46 && name.includes(" ")) {
+      if (fit(name, 84, 24, w - 52, 600, 3) < 60 && name.includes(" ")) {
         const spaces = [...name.matchAll(/ /g)].map((m) => m.index);
         const at = spaces.reduce((best, i) => (Math.abs(i - name.length / 2) < Math.abs(best - name.length / 2) ? i : best));
         lines = [name.slice(0, at), name.slice(at + 1)];
       }
-      let size = Math.min(...lines.map((l) => fit(l, lines.length > 1 ? 52 : 64, 20, w - 56, 600, 3)));
-      const lead = size * 1.05;
-      // The notes, kept readable: on two lines (broken between notes) rather than set tiny
-      let noteLines = notes ? [notes] : [];
-      if (notes && fit(notes, 30, 16, w - 48, 500, 1) < 27 && notes.includes(" · ")) {
-        const parts = notes.split(" · ");
-        const cut = Math.ceil(parts.length / 2);
-        noteLines = [parts.slice(0, cut).join(" · "), parts.slice(cut).join(" · ")];
-      }
-      const noteSize = noteLines.length ? Math.min(...noteLines.map((l) => fit(l, 30, 16, w - 48, 500, 1))) : 0;
-      const top = noteLines.length > 1 || lines.length > 1 ? 1118 : 1134;
-      const h = 36 + lead * lines.length + noteLines.length * (noteSize + 8) + (noteLines.length ? 14 : 0) + 14;
+      const size = Math.min(...lines.map((l) => fit(l, lines.length > 1 ? 62 : 84, 24, w - 52, 600, 3)));
+      const lead = size * 1.08;
+      const h = 30 + lead * lines.length + 16;
+      const top = 1318 - 14 - h;
       labelCtx.beginPath();
-      labelCtx.roundRect(cx - w / 2, top, w, h, 18);
+      labelCtx.roundRect(cx - w / 2, top, w, h, 20);
       labelCtx.fillStyle = "#14213d";
       labelCtx.fill();
       labelCtx.fillStyle = "#e4bf5f";
       labelCtx.letterSpacing = "3px";
       labelCtx.font = `600 ${size}px ${fontBody}`;
-      lines.forEach((l, i) => labelCtx.fillText(l, cx, top + 26 + lead * (i + 0.82)));
-      labelCtx.fillStyle = "#d9b45a";
-      labelCtx.letterSpacing = "1px";
-      labelCtx.font = `500 ${noteSize}px ${fontBody}`;
-      noteLines.forEach((l, i) => labelCtx.fillText(l, cx, top + 26 + lead * lines.length + 14 + (noteSize + 8) * (i + 0.85)));
+      lines.forEach((l, i) => labelCtx.fillText(l, cx, top + 22 + lead * (i + 0.8)));
     }
     labelCtx.setTransform(1, 0, 0, 1, 0, 0);
     art.needsUpdate = true;
@@ -887,7 +885,7 @@ export function createFlacon3D({ host, sizes, sizeId, reduceMotion, still = fals
     .catch(() => {});
   const fontsReady =
     document.fonts && document.fonts.load
-      ? Promise.all([document.fonts.load("600 64px " + fontBody), document.fonts.load("500 30px " + fontBody)]).catch(() => {})
+      ? Promise.all([document.fonts.load("600 84px " + fontBody), document.fonts.load("500 62px " + fontBody)]).catch(() => {})
       : Promise.resolve();
   const labelsReady = Promise.all([artReady, fontsReady]).then(printLabel);
 
@@ -942,6 +940,8 @@ export function createFlacon3D({ host, sizes, sizeId, reduceMotion, still = fals
     const r = host.getBoundingClientRect();
     if (!r.width || !r.height) return;
     const ratio = ratioFor(r.width, r.height);
+    // four rays a pixel where the pixels are coarse; one where they are fine
+    U.uSamples.value = ratio < 1.9 ? 4 : 1;
     if (ratio !== renderer.getPixelRatio()) renderer.setPixelRatio(ratio);
     renderer.setSize(r.width, r.height, false);
     camera.aspect = r.width / r.height;
@@ -950,6 +950,10 @@ export function createFlacon3D({ host, sizes, sizeId, reduceMotion, still = fals
     wake();
   }
   const ro = new ResizeObserver(resize);
+  // Browser zoom and a pinch change the density without always changing the box
+  const rezoom = () => resize();
+  window.addEventListener("resize", rezoom);
+  window.visualViewport?.addEventListener("resize", rezoom);
   ro.observe(host);
   resize();
 
@@ -1345,6 +1349,8 @@ export function createFlacon3D({ host, sizes, sizeId, reduceMotion, still = fals
       cancelAnimationFrame(raf);
       raf = 0;
       ro.disconnect();
+      window.removeEventListener("resize", rezoom);
+      window.visualViewport?.removeEventListener("resize", rezoom);
       io.disconnect();
       // The model's geometry is shared by every flacon on the page and kept with it
       stream.geometry.dispose();

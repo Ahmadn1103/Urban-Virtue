@@ -698,10 +698,10 @@ select.field {
    frames the flacon by the frame's height, so the still is sized by height too and lines up. */
 .hm-hero .hm-flacon .hm-flacon-frame,
 .hm-hero .hm-flacon.is-flat .hm-flacon-frame {
-  background: url("/hero/flacon-still-2026-v3.webp") center / auto 100% no-repeat;
+  background: url("/hero/flacon-still-2026-v4.webp") center / auto 100% no-repeat;
   background-image: image-set(
-    url("/hero/flacon-still-2026-v3.avif") type("image/avif"),
-    url("/hero/flacon-still-2026-v3.webp") type("image/webp")
+    url("/hero/flacon-still-2026-v4.avif") type("image/avif"),
+    url("/hero/flacon-still-2026-v4.webp") type("image/webp")
   );
 }
 

@@ -41,7 +41,7 @@ k2=cv2.resize(k,(W*2,H*2),interpolation=cv2.INTER_CUBIC); g=cv2.GaussianBlur(k2,
 kk=soft(cv2.GaussianBlur(k2,(0,0),1.8),.60,.74); ex=soft(cv2.GaussianBlur(k2,(0,0),1.6),.52,.68); kk[3580:3830,720:2020]=ex[3580:3830,720:2020]
 kk=(kk*biggest((kk>.4).astype(np.uint8),260)).astype(np.float32) if 0 else kk
 m=biggest(cv2.dilate((kk>.35).astype(np.uint8),np.ones((3,3))),420); kk=(kk*m).astype(np.float32)
-OW,OH=1024,int(round(1024*H/W)); f=lambda a:np.clip(cv2.resize(a.astype(np.float32),(OW,OH),interpolation=cv2.INTER_AREA),0,1)
+OW=2048; OH=int(round(OW*H/W)); f=lambda a:np.clip(cv2.resize(a.astype(np.float32),(OW,OH),interpolation=cv2.INTER_AREA if a.shape[1]>OW else cv2.INTER_CUBIC),0,1)
 ap,ag,kk=f(ap),f(ag),f(kk); PC=np.array([186,58,190])/255.; GC=np.array([122,184,66])/255.; KC=np.array([28,28,30])/255.
 A=1-(1-ap)*(1-ag)*(1-kk); w=np.stack([ap,ag,kk],-1); w=np.where(w.sum(-1,keepdims=True)>.02,w,0)
 # colour runs a little past each ink's edge so nothing fringes when scaled
@@ -49,5 +49,5 @@ num=sum(cv2.GaussianBlur(w[...,i],(0,0),3)[...,None]*c for i,c in enumerate((PC,
 near_=w.sum(-1,keepdims=True); own=(w[...,0:1]*PC+w[...,1:2]*GC+w[...,2:3]*KC)/np.maximum(near_,1e-4)
 C=np.where(near_>.08,own,num/np.maximum(den,1e-5)); C=np.where(den<1e-4,PC,C)
 from PIL import Image
-im=Image.fromarray((np.dstack([np.clip(C,0,1),A])*255).round().astype(np.uint8),'RGBA'); im.save('label-art.png')
-bgc=Image.new('RGBA',im.size,(232,231,228,255)); bgc.alpha_composite(im); bgc.convert('RGB').save('ref/art-on-film.png'); print(im.size)
+im=Image.fromarray((np.dstack([np.clip(C,0,1),A])*255).round().astype(np.uint8),'RGBA'); im.save('label-art-2048.png')
+bgc=Image.new('RGBA',im.size,(232,231,228,255)); bgc.alpha_composite(im); bgc.convert('RGB').save('ref/art-on-film-2048.png'); print(im.size)
