@@ -227,6 +227,16 @@
   aspect-ratio: 3 / 2;
 }
 
+/* Three or four stand in a row */
+.co-more.is-row {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+.co-more.is-row .plate-img {
+  aspect-ratio: 4 / 5;
+}
+
 .co-words {
   display: grid;
   justify-items: start;
@@ -254,6 +264,15 @@
 
   .co-more.is-pair .plate-img:last-child {
     aspect-ratio: 4 / 5;
+  }
+
+  .co-more.is-row {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .co-more.is-row .plate-img:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 

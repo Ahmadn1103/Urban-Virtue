@@ -9,12 +9,12 @@ export function collabMeta(c: Happening): string {
 }
 
 // One collaboration or event: its picture, then who, when and what. `feature` sets it across the
-// page, picture beside words, with up to two more of its pictures beneath.
+// page, picture beside words, with up to four more of its pictures beneath.
 export default function Collab({ collab, feature = false, coming = false }: { collab: Happening; feature?: boolean; coming?: boolean }) {
   // "Coming 2027": a month, a season or a year alone does not say it is still to come
   const meta = (coming && collab.precision === "period" ? "Coming " : "") + collabMeta(collab);
   const [first, ...rest] = collab.images;
-  const more = feature ? rest.slice(0, 2) : [];
+  const more = feature ? rest.slice(0, 4) : [];
   return (
     <li className={feature ? "co-feature" + (first ? "" : " is-plain") : undefined}>
       {first && (
@@ -38,10 +38,10 @@ export default function Collab({ collab, feature = false, coming = false }: { co
         )}
       </div>
       {more.length > 0 && (
-        <div className={"co-more" + (more.length > 1 ? " is-pair" : "")}>
+        <div className={"co-more" + (more.length === 2 ? " is-pair" : more.length > 2 ? " is-row" : "")}>
           {more.map((p) => (
             <div key={p.src} className="plate-img">
-              <Picture src={p.src} alt={p.alt} fill sizes="(max-width: 900px) 100vw, 66vw" />
+              <Picture src={p.src} alt={p.alt} fill sizes={more.length > 2 ? "(max-width: 900px) 50vw, 32vw" : "(max-width: 900px) 100vw, 66vw"} />
             </div>
           ))}
         </div>

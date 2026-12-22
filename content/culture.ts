@@ -25,7 +25,25 @@ export const COLLABS: Happening[] = [
     city: "",
     partner: "",
     href: null,
-    images: [],
+    images: [
+      {
+        src: "/images/al-faris-conversation.webp",
+        alt: "Two men in traditional dress talking on red wooden stools in a field at dusk, a saddled horse beside them",
+      },
+      { src: "/images/safy-riding-company.webp", alt: "SAFY Riding Company" },
+      {
+        src: "/images/al-faris-rider.webp",
+        alt: "A man in white robes and turban on a bay horse, with the crew around him",
+      },
+      {
+        src: "/images/al-faris-filming.webp",
+        alt: "The two men and the horse being filmed at sunset",
+      },
+      {
+        src: "/images/al-faris-horses.webp",
+        alt: "Two horses in blankets behind a wooden fence at sunset",
+      },
+    ],
   },
   {
     id: "lasso-by-7spurs",
