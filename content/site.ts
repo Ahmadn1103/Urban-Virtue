@@ -13,8 +13,8 @@ export const site = {
   promise: "Pure. Hand crafted. Rooted in heritage. Designed for your identity.",
 
   email: "hello@urbanvirtue.co",
-  phone: "(571) 621-3916",
-  phoneHref: "tel:+15716213916",
+  phone: "(571) 536-0058",
+  phoneHref: "tel:+15715360058",
 
   // Shown on the current site under "Location & Hours". It reads as a mailing address, so the
   // site labels it "Mail". TO CONFIRM with the client: the address visitors should be given

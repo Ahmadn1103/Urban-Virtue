@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import CustomBlend from "@/components/hero/CustomBlend";
 import { site } from "@/content/site";
-import { toNotes } from "@/lib/organ";
+import { toOrgan } from "@/lib/organ";
 import { getProducts } from "@/lib/products";
 import "./studio.css";
 
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export const revalidate = 300;
 
 export default async function CustomStudioPage() {
-  const notes = toNotes(await getProducts());
+  const notes = toOrgan(await getProducts());
 
   return (
     <main id="main">

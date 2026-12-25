@@ -697,8 +697,13 @@
   color: var(--ivory-50);
 }
 
-.note.is-dim {
+.note.is-dim,
+.note.is-off {
   opacity: 0.45;
+}
+
+.note.is-off {
+  cursor: default;
 }
 
 .note-img {

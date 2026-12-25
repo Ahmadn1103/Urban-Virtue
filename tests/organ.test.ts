@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ACCORDS, HERO_BLEND } from "@/lib/catalog";
-import { NOT_FOR_BLENDING, canBlend, toNote, toNotes } from "@/lib/organ";
+import { NOT_FOR_BLENDING, canBlend, toNote, toNotes, toOrgan } from "@/lib/organ";
 import { fromCatalog } from "@/lib/products";
 import type { CatalogObject } from "@/lib/square";
 
@@ -66,6 +66,21 @@ test("incense, skincare, things not sold by the millilitre and sold-out perfumes
     [],
   );
   assert.equal(canBlend(products([{ name: "LEMON" }])[0]), true);
+});
+
+test("the organ shows every perfume, saying why some cannot be chosen", () => {
+  const organ = toOrgan(
+    products([
+      { name: "TAIFI ROSE" },
+      { name: "ROSE WATER", soldOut: true },
+      { name: "ORCHID OUD By Urban Virtue", cat: "GRAIL" },
+      { name: "ORGANIC SHEEP TALLOW", cat: "CARE", size: "60 mL" },
+    ]),
+  );
+  assert.deepEqual(
+    organ.map((n) => [n.name, n.off]),
+    [["Rose Water", "Sold out"], ["Taifi Rose", undefined], ["Orchid Oud", "Not blended"]],
+  );
 });
 
 test("a fragrance takes its colour and character from its name, then its notes", () => {

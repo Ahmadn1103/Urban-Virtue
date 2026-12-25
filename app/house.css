@@ -340,6 +340,42 @@
   min-height: 44px;
 }
 
+/* On a desktop every picture is kept small and even, so none fills the screen: a collaboration's
+   words, then its pictures as one row of equal squares; the photographs four to a row. */
+@media (min-width: 901px) {
+  .co-feature:not(.is-plain) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: clamp(16px, 1.6vw, 24px);
+  }
+
+  .co-feature .co-words {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+
+  .co-feature .co-more {
+    display: contents;
+  }
+
+  .co-feature .plate-img,
+  .co-feature .co-more .plate-img,
+  .co-feature .co-more.is-pair .plate-img:first-child {
+    aspect-ratio: 1;
+  }
+
+  .cu-wall {
+    columns: auto;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: start;
+    column-gap: clamp(16px, 1.6vw, 24px);
+  }
+
+  .cu-wall .plate-img {
+    aspect-ratio: 4 / 5;
+  }
+}
+
 /* An invitation at the foot of a page: the words on one side, one button on the other */
 .cu-work {
   display: flex;

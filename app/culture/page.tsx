@@ -78,7 +78,7 @@ export default async function CulturePage() {
         {WORKS.map((w, i) => (
           <figure key={w.slug} className={`plate cu-${w.shape}`}>
             <div className="plate-img">
-              <Picture src={w.image} alt={w.alt} fill preload={i < 3} sizes="(max-width: 560px) 100vw, (max-width: 900px) 50vw, 32vw" />
+              <Picture src={w.image} alt={w.alt} fill preload={i < 3} sizes="(max-width: 560px) 100vw, (max-width: 900px) 50vw, 25vw" />
             </div>
             <figcaption>
               <span className="cu-title">{w.title}</span>

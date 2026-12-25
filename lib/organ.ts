@@ -1,7 +1,8 @@
-/* Urban Virtue: the fragrances the custom blend studio offers, made from the shop's collection.
-   Anything the house sells as a perfume can be blended (the client, 22 Dec 2026), except the few
-   named in NOT_FOR_BLENDING below. So the organ keeps itself up to date: a fragrance added in Square
-   appears here, one marked sold out leaves until it is back, and a new name or description follows.
+/* Urban Virtue: the fragrances the custom blend studio shows, made from the shop's collection.
+   Every perfume the house sells is on the organ. Each can be blended (the client, 22 Dec 2026),
+   except those sold out and the few named in NOT_FOR_BLENDING below, which are shown but cannot be
+   chosen. So the organ keeps itself up to date: a fragrance added in Square appears here, one marked
+   sold out waits until it is back, and a new name or description follows.
 
    Square says nothing of a fragrance's colour or accords, so they are read from its name and its
    notes, by the list of ingredients below. Pure: tests/organ.test.ts covers it. */
@@ -18,11 +19,20 @@ const NOT_PERFUME = /bakhoor|skin\s*care|incense|candle|gift|merch/i;
 
 const barred = new Set(NOT_FOR_BLENDING.map(slugify));
 
-export function canBlend(p: Product): boolean {
-  if (p.soldOut || barred.has(slugify(p.name))) return false;
+function isPerfume(p: Product): boolean {
   if (p.categories.some((c) => NOT_PERFUME.test(c.label))) return false;
   // Perfume is sold by the millilitre
   return p.variants.some((v) => /\d\s*ml\b/i.test(v.label));
+}
+
+// Why a perfume cannot go into a blend today, or nothing if it can
+function whyNot(p: Product): Note["off"] {
+  if (barred.has(slugify(p.name))) return "Not blended";
+  return p.soldOut ? "Sold out" : undefined;
+}
+
+export function canBlend(p: Product): boolean {
+  return isPerfume(p) && !whyNot(p);
 }
 
 // ---------- What an ingredient looks and smells like
@@ -147,11 +157,19 @@ export function toNote(p: Product): Note {
   };
 }
 
-// Everything on the organ: the single notes first, then the perfumes, family by family
+// The single notes first, then the perfumes, family by family
+const rank = (n: Note) => (/single note/i.test(n.group) ? "0" : "1") + n.group;
+const inOrder = (a: Note, b: Note) => rank(a).localeCompare(rank(b)) || a.name.localeCompare(b.name);
+
+// The fragrances that can be blended: what the bag accepts
 export function toNotes(products: Product[]): Note[] {
-  const rank = (n: Note) => (/single note/i.test(n.group) ? "0" : "1") + n.group;
+  return products.filter(canBlend).map(toNote).sort(inOrder);
+}
+
+// Everything on the organ: every perfume in the shop, those that cannot be blended marked with why
+export function toOrgan(products: Product[]): Note[] {
   return products
-    .filter(canBlend)
-    .map(toNote)
-    .sort((a, b) => rank(a).localeCompare(rank(b)) || a.name.localeCompare(b.name));
+    .filter(isPerfume)
+    .map((p) => ({ ...toNote(p), off: whyNot(p) }))
+    .sort(inOrder);
 }

@@ -49,7 +49,9 @@ export function startCustomBlend({ notes }) {
 
   const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const byId = new Map(notes.map((n) => [n.id, n]));
+  // The organ shows every perfume; only these can be chosen
+  const open = notes.filter((n) => !n.off);
+  const byId = new Map(open.map((n) => [n.id, n]));
   const groups = [...new Set(notes.map((n) => n.group))];
 
   // ---------- State
@@ -67,7 +69,7 @@ export function startCustomBlend({ notes }) {
     cartError: "",
     customName: preset.name,
     copied: false,
-    group: groups[0] || ALL, // the family open on the organ
+    group: ALL, // the family open on the organ
     search: "",
   };
 
@@ -307,7 +309,7 @@ export function startCustomBlend({ notes }) {
     if (state.phase === "done") return blendName(chosen()) + " is sealed and ready.";
     if (state.phase === "mixing") return "Sealing and blending.";
     if (state.auto) return "Choosing three fragrances for you.";
-    if (!notes.length) return "The organ is being refilled. Please come back shortly.";
+    if (!open.length) return "The organ is being refilled. Please come back shortly.";
     if (state.full) return "The flacon is full. Remove one to change it.";
     if (n === 0) return "Choose your first fragrance from the organ.";
     if (n === 1) return "Add a second fragrance to blend.";
@@ -320,15 +322,19 @@ export function startCustomBlend({ notes }) {
     const list = chosen();
 
     if (state.phase === "build") {
-      const ready = n >= MIN && !state.auto;
+      // No button until there is enough to blend: the line above says what to do. The empty span
+      // keeps the loading skeleton from coming back.
+      if (n < MIN) {
+        el.actions.innerHTML = "<span hidden></span>";
+        return;
+      }
+      const ready = !state.auto;
       el.actions.innerHTML =
         '<button class="btn btn-primary btn-wide' +
         (ready ? " is-ready" : "") +
         '" type="button" data-act="mix"' +
         (ready ? "" : " disabled") +
-        '><span class="btn-text">' +
-        (n < MIN ? "Choose " + (MIN - n) + " more fragrance" + (MIN - n > 1 ? "s" : "") : "Blend and seal") +
-        "</span></button>";
+        '><span class="btn-text">Blend and seal</span></button>';
       return;
     }
 
@@ -388,14 +394,16 @@ export function startCustomBlend({ notes }) {
           headed && nt.group !== group ? '<li class="note-tier"><span>' + escapeHtml((group = nt.group)) + "</span></li>" : "";
         return (
           head +
-          '<li><button class="note" type="button" data-id="' +
+          '<li><button class="note' +
+          (nt.off ? " is-off" : "") +
+          '" type="button" data-id="' +
           escapeHtml(nt.id) +
           '" aria-pressed="false" style="--c:' +
           nt.color +
           '"><span class="note-img"><i class="bead"></i></span><span class="note-meta"><span class="note-name">' +
           escapeHtml(nt.name) +
           '</span><span class="note-fam">' +
-          nt.family +
+          (nt.off || nt.family) +
           '</span><span class="note-origin">' +
           escapeHtml(nt.detail) +
           "</span></span></button></li>"
@@ -416,8 +424,8 @@ export function startCustomBlend({ notes }) {
     const option = (value, label, count) =>
       '<option value="' + escapeHtml(value) + '">' + escapeHtml(label) + " (" + count + ")</option>";
     el.group.innerHTML =
-      groups.map((g) => option(g, g, notes.filter((n) => n.group === g).length)).join("") +
-      option(ALL, "All fragrances", notes.length);
+      option(ALL, "All fragrances", notes.length) +
+      groups.map((g) => option(g, g, notes.filter((n) => n.group === g).length)).join("");
     el.group.value = state.group;
   }
 
@@ -431,8 +439,8 @@ export function startCustomBlend({ notes }) {
       const idx = state.picks.indexOf(nt.id);
       const isOn = idx >= 0;
       b.setAttribute("aria-pressed", String(isOn));
-      b.classList.toggle("is-dim", !isOn && (n >= MAX || locked));
-      b.disabled = locked;
+      b.classList.toggle("is-dim", !isOn && !nt.off && (n >= MAX || locked));
+      b.disabled = locked || Boolean(nt.off);
 
       const img = b.querySelector(".note-img");
       let badge = img.querySelector(".note-badge");
@@ -450,7 +458,7 @@ export function startCustomBlend({ notes }) {
       }
     });
 
-    el.surprise.disabled = state.auto || state.phase === "mixing" || notes.length < MIN;
+    el.surprise.disabled = state.auto || state.phase === "mixing" || open.length < MIN;
   }
 
   function renderSteps() {
@@ -590,7 +598,7 @@ export function startCustomBlend({ notes }) {
   function surprise() {
     if (state.auto) return;
     reset();
-    const shuffled = notes
+    const shuffled = open
       .map((n) => [Math.random(), n])
       .sort((a, b) => a[0] - b[0])
       .map(([, n]) => n);

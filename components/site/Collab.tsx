@@ -23,7 +23,7 @@ export default function Collab({ collab, feature = false, coming = false }: { co
             src={first.src}
             alt={first.alt}
             fill
-            sizes={feature ? "(max-width: 900px) 100vw, 50vw" : "(max-width: 520px) 100vw, (max-width: 900px) 50vw, 32vw"}
+            sizes={feature ? "(max-width: 900px) 100vw, 20vw" : "(max-width: 520px) 100vw, (max-width: 900px) 50vw, 32vw"}
           />
         </div>
       )}
@@ -41,7 +41,7 @@ export default function Collab({ collab, feature = false, coming = false }: { co
         <div className={"co-more" + (more.length === 2 ? " is-pair" : more.length > 2 ? " is-row" : "")}>
           {more.map((p) => (
             <div key={p.src} className="plate-img">
-              <Picture src={p.src} alt={p.alt} fill sizes={more.length > 2 ? "(max-width: 900px) 50vw, 32vw" : "(max-width: 900px) 100vw, 66vw"} />
+              <Picture src={p.src} alt={p.alt} fill sizes={more.length > 2 ? "(max-width: 900px) 50vw, 20vw" : "(max-width: 900px) 100vw, 20vw"} />
             </div>
           ))}
         </div>

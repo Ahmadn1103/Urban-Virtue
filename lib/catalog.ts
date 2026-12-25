@@ -17,6 +17,7 @@ export type Note = {
   adj: string; // the words a blend is named from: "Velvet" ... "Rose"
   noun: string;
   accords: Accords;
+  off?: "Sold out" | "Not blended"; // shown on the organ, but it cannot be chosen
 };
 
 export const SIZES = [
